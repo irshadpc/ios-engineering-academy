@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/Sources" "$work/Tests"
+cp "$root/swift-labs/Package.swift" "$work/"
+cp -R "$root/swift-labs/Sources/AcademyCore" "$work/Sources/"
+cp -R "$root/swift-labs/Tests/AcademyCoreTests" "$work/Tests/"
+(cd "$work" && swift build && swift test list)
+if (cd "$work" && swift test); then echo 'Unexpected: starter passed all tests'; exit 1; fi
+cp "$root/solutions/AcademyCore.swift" "$work/Sources/AcademyCore/AcademyCore.swift"
+(cd "$work" && swift test)

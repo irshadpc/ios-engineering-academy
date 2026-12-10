@@ -1,0 +1,894 @@
+{
+  "title": "iOS Engineering Academy",
+  "modules": [
+    {
+      "id": "01",
+      "title": "First principles & tooling",
+      "topics": [
+        {
+          "title": "Machine model: memory, CPU, processes, threads",
+          "lesson": null
+        },
+        {
+          "title": "Swift values and money",
+          "lesson": "values"
+        },
+        {
+          "title": "Collections, optionals and error handling",
+          "lesson": null
+        },
+        {
+          "title": "Git, SwiftPM, LLDB and reproducible builds",
+          "lesson": null
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "title": "Swift language & runtime",
+      "topics": [
+        {
+          "title": "Protocols, generics and dependency inversion",
+          "lesson": null
+        },
+        {
+          "title": "ARC and closure ownership",
+          "lesson": "arc"
+        },
+        {
+          "title": "Copy-on-write, exclusivity and dynamic dispatch",
+          "lesson": null
+        },
+        {
+          "title": "Structured errors, result builders and macros",
+          "lesson": null
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "title": "iOS platform & interface",
+      "topics": [
+        {
+          "title": "Application and scene lifecycle",
+          "lesson": null
+        },
+        {
+          "title": "SwiftUI state, identity and rendering",
+          "lesson": "state"
+        },
+        {
+          "title": "UIKit layout, reuse and interoperability",
+          "lesson": null
+        },
+        {
+          "title": "Accessibility, localization and adaptive layouts",
+          "lesson": null
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "title": "Concurrency & responsiveness",
+      "topics": [
+        {
+          "title": "Tasks, cancellation and structured concurrency",
+          "lesson": null
+        },
+        {
+          "title": "Actor isolation and reentrancy",
+          "lesson": "actors"
+        },
+        {
+          "title": "AsyncSequence, backpressure and continuations",
+          "lesson": null
+        },
+        {
+          "title": "Swift 6 migration and legacy GCD integration",
+          "lesson": null
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "title": "Networking & persistence",
+      "topics": [
+        {
+          "title": "HTTP, URLSession and failure semantics",
+          "lesson": "http"
+        },
+        {
+          "title": "Offline outbox and idempotency",
+          "lesson": "outbox"
+        },
+        {
+          "title": "SQLite, SwiftData and migrations",
+          "lesson": null
+        },
+        {
+          "title": "Authentication, pagination, cache consistency and sync",
+          "lesson": null
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "title": "Architecture & systems design",
+      "topics": [
+        {
+          "title": "Boundaries, dependency injection and testability",
+          "lesson": "boundaries"
+        },
+        {
+          "title": "Feature modules, navigation and composition",
+          "lesson": null
+        },
+        {
+          "title": "Mobile distributed systems and conflict resolution",
+          "lesson": null
+        },
+        {
+          "title": "SDK design, API evolution and compatibility",
+          "lesson": null
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "title": "Security & privacy",
+      "topics": [
+        {
+          "title": "Threat modeling, Keychain and data protection",
+          "lesson": "security"
+        },
+        {
+          "title": "Authorization, session rotation and biometrics",
+          "lesson": null
+        },
+        {
+          "title": "Cryptography, TLS and secure logging",
+          "lesson": null
+        },
+        {
+          "title": "Privacy manifests, permissions and supply chain",
+          "lesson": null
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "title": "Quality & operations",
+      "topics": [
+        {
+          "title": "Deterministic tests and failure injection",
+          "lesson": "testing"
+        },
+        {
+          "title": "Instruments, memory and energy profiling",
+          "lesson": "performance"
+        },
+        {
+          "title": "CI, signing, provisioning and App Store delivery",
+          "lesson": null
+        },
+        {
+          "title": "Observability, staged rollout and incident response",
+          "lesson": null
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "title": "Professional mastery",
+      "topics": [
+        {
+          "title": "Architecture defense: resilient payment client",
+          "lesson": "lead"
+        },
+        {
+          "title": "Technical leadership and migration strategy",
+          "lesson": null
+        },
+        {
+          "title": "On-device intelligence and privacy constraints",
+          "lesson": null
+        },
+        {
+          "title": "Capstone review and interview loops",
+          "lesson": null
+        }
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "id": "values",
+      "module": "01",
+      "title": "Swift values and money",
+      "prerequisites": [],
+      "objectives": [
+        "Distinguish identity from value semantics",
+        "Represent money exactly and reject invalid arithmetic",
+        "Test boundaries without a device"
+      ],
+      "definition": "Value semantics mean that independent copies behave independently when mutated. Reference semantics mean multiple variables can refer to the same object. Neither definition dictates a fixed stack or heap allocation.",
+      "firstPrinciples": "A payment amount is a quantity plus a currency and a scale. Start from integer minor units and explicit domain rules, not UI formatting. A struct may contain a reference, so the keyword alone does not guarantee deep independence.",
+      "mentalModel": [
+        "Original amount: 1250",
+        "Copy: 1250",
+        "Change copy: 1500",
+        "Original still 1250"
+      ],
+      "mechanism": "Swift assignments of value types preserve value semantics; standard collections may share storage until mutation (copy-on-write). Int64 arithmetic traps on overflow unless reporting-overflow operations are used. Convert external decimal text with explicit currency scale and rounding policy.",
+      "workedExample": "var a = [1250, 500]\nvar b = a\nb.append(250)\n// a.count == 2; b.count == 3\nlet (sum, overflow) = Int64.max.addingReportingOverflow(1)\n// overflow == true; do not use sum",
+      "guided": "From swift-labs run swift test --filter testMoney. Open Sources/AcademyCore/AcademyCore.swift. Implement Money.adding; reject mixed currencies and overflow. Initializer inputs are assumed validated.",
+      "independent": "Implement subtraction for a new debit use case; reject currency mismatches, overflow and negative resulting balances when required by the domain.",
+      "failure": "A balance displays a rounded value but the API sends a different amount. Reproduce with fractional decimal input; inspect the conversion boundary instead of changing display formatting.",
+      "edgeCases": "Zero, Int64.max, invalid currency, negative amount, non-two-decimal currencies, inconsistent server scale.",
+      "performance": "An array copy may be cheap until mutation; measure allocations in a Release build rather than assuming structs are free.",
+      "security": "Never treat client-side balance checks as payment authorization. Server-side validation remains authoritative; do not log sensitive transaction data.",
+      "tradeoffs": "Integer minor units are exact for fixed scales but need explicit rounding for exchange rates. Decimal can represent base-10 fractions but still needs rounding and range policies.",
+      "production": "PocketLedger domain model: amount validation and ledger consistency before UI or networking.",
+      "misconception": "“All structs live on the stack and all classes on the heap.” Allocation is an implementation detail; semantics are observable behavior.",
+      "question": "What should adding INR 100 to USD 100 do without an exchange policy?",
+      "options": [
+        "Return 200",
+        "Reject the operation",
+        "Convert using the device locale"
+      ],
+      "answer": 1,
+      "feedback": "Currency is part of the amount type; locale is not an exchange rate.",
+      "interview": "Explain value versus reference semantics, COW and why a struct containing a class may still share mutable state.",
+      "challenge": "Pass testMoney and ledger replay/overflow tests; document currency scale and rejection policy. Currency code and scale validation are independent extensions.",
+      "references": [
+        "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/classesandstructures/",
+        "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/basicoperators/"
+      ],
+      "lab": "money",
+      "status": "pilot — editorial review pending"
+    },
+    {
+      "id": "arc",
+      "module": "02",
+      "title": "ARC and closure ownership",
+      "prerequisites": [
+        "values"
+      ],
+      "objectives": [
+        "Draw an ownership graph",
+        "Reproduce and remove a retain cycle",
+        "Choose weak versus unowned safely"
+      ],
+      "definition": "Automatic Reference Counting manages the lifetime of class instances using ownership. A strong reference keeps an object alive; a weak reference is non-owning and becomes nil when the object dies. An unowned reference assumes the referent is alive when accessed.",
+      "firstPrinciples": "Object reachability and object ownership are different: a mutually retaining group can survive even when the application has no useful path to it.",
+      "mentalModel": [
+        "Controller owns service",
+        "Service stores callback",
+        "Callback captures controller",
+        "Cycle prevents deinit"
+      ],
+      "mechanism": "ARC inserts ownership operations according to compiler rules. A stored escaping closure may retain captured references. A weak capture breaks the strong edge but requires handling nil; an unowned capture can trap if its lifetime assumption fails.",
+      "workedExample": "class Screen {\n    var onFinish: (() -> Void)?\n    func connect() {\n        onFinish = { [weak self] in self?.refresh() }\n    }\n    func refresh() {}\n}",
+      "guided": "Create a small SwiftPM test with a class Owner holding an escaping callback. Use a weak probe and compare strong capture with weak capture. The current starter does not include an ARC exercise.",
+      "independent": "Create a delegate cycle example; compare weak delegate, explicit invalidation and lifetime-bound unowned reference using tests.",
+      "failure": "A dismissed receipt view is never deinitialized. Inspect the memory graph and find a path that returns to the owner; remove only the ownership edge that should be non-owning.",
+      "edgeCases": "A closure may be called after dismissal; weak references can be nil. Tasks and observers can extend lifetimes without forming permanent cycles.",
+      "performance": "Compare retained instance count after repeated navigation in Instruments. A high retain count alone is not proof of a leak.",
+      "security": "Leaked controllers can retain account data beyond session logout. Cancel observation and clear sensitive state as part of lifecycle handling.",
+      "tradeoffs": "Weak capture can hide a required completion; explicit lifecycle cancellation may be clearer. Use unowned only with a proven lifetime invariant.",
+      "production": "Navigation coordinators, delegates, timers and networking callback adapters.",
+      "misconception": "“Use weak self in every closure.” A synchronous nonescaping callback does not create a stored closure cycle by itself.",
+      "question": "Which change directly breaks the strong controller → closure → controller cycle?",
+      "options": [
+        "Make the callback capture weak",
+        "Add a second strong variable",
+        "Move the callback to a different source file"
+      ],
+      "answer": 0,
+      "feedback": "The weak capture removes the callback’s owning edge.",
+      "interview": "How would you distinguish a retain cycle from expected caching or an outstanding task?",
+      "challenge": "Provide a before/after ownership diagram and a deterministic weak-reference regression test.",
+      "references": [
+        "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/automaticreferencecounting/"
+      ],
+      "lab": "ownership",
+      "status": "pilot — editorial review pending"
+    },
+    {
+      "id": "state",
+      "module": "03",
+      "title": "SwiftUI state, identity and rendering",
+      "prerequisites": [
+        "values"
+      ],
+      "objectives": [
+        "Locate the source of truth",
+        "Predict state loss when identity changes",
+        "Design a stable list identity"
+      ],
+      "definition": "SwUI state is framework-managed storage associated with a view identity. A View value describes UI; its repeated construction is not equivalent to destroying all persistent state.",
+      "firstPrinciples": "UI is a projection of state. The framework can recompute the description whenever dependencies change; side effects must not be triggered simply by computing body.",
+      "mentalModel": [
+        "User action",
+        "State mutation",
+        "Dependency invalidation",
+        "New view description → reconciliation"
+      ],
+      "mechanism": "@State stores view-owned state; Binding provides access to another owner’s value. Stable explicit IDs help correlate list elements through updates. The framework manages identity from structure and explicit IDs; changing identity can reset local storage.",
+      "workedExample": "import SwiftUI\nstruct Counter: View {\n    @State private var count = 0\n    var body: some View {\n        Button(\"Count: \\(count)\") { count += 1 }\n    }\n}",
+      "guided": "In an iOS app target, add Counter. Place it under a parent with a separate toggle. Observe that changing the parent does not necessarily reset the counter; now attach .id(toggle) to Counter.",
+      "independent": "Build a receipt list whose editable row state follows stable transaction IDs after a reorder. Add an accessibility label for the edit control.",
+      "failure": "Rows show edits on the wrong transaction after sorting. Log stable IDs rather than row indices and reproduce inserting at the start.",
+      "edgeCases": "Duplicate IDs, conditional branches, identity changes, Dynamic Type, VoiceOver and asynchronous updates after navigation.",
+      "performance": "Use Instruments to inspect expensive updates; avoid decoding images or doing synchronous I/O in body. Do not infer runtime cost from body call counts alone.",
+      "security": "Hide sensitive amounts on logout and ensure accessibility labels do not leak redacted values. Model authorization separately from view visibility.",
+      "tradeoffs": "Local state reduces plumbing but cannot be shared reliably across unrelated screens. Lift shared state to the smallest appropriate owner.",
+      "production": "PocketLedger transaction list, filters and editable receipt views.",
+      "misconception": "“A SwiftUI View struct is a persistent screen object.” Identity and state storage are managed separately from transient view values.",
+      "question": "Which identity is safest for a reorderable transaction list?",
+      "options": [
+        "Array index",
+        "New UUID each render",
+        "Stable transaction ID"
+      ],
+      "answer": 2,
+      "feedback": "Stable identity survives reordering and correlates row state.",
+      "interview": "Explain identity, state ownership and why expensive computation in body harms responsiveness.",
+      "challenge": "On a Mac, capture a reorder test and a large-text screenshot; document which state belongs to each feature.",
+      "references": [
+        "https://developer.apple.com/documentation/swiftui/state",
+        "https://developer.apple.com/documentation/swiftui/performance-analysis"
+      ],
+      "lab": "identity",
+      "status": "pilot — editorial review pending"
+    },
+    {
+      "id": "actors",
+      "module": "04",
+      "title": "Actor isolation and reentrancy",
+      "prerequisites": [
+        "values",
+        "arc"
+      ],
+      "objectives": [
+        "Distinguish data races from logical races",
+        "Predict interleaving across await",
+        "Protect an invariant using an atomic state transition"
+      ],
+      "definition": "An actor isolates its mutable state; actor-isolated operations execute without concurrent access to that isolated state. Reentrancy allows other work to enter the actor when an operation suspends. A logical race can remain even without a data race.",
+      "firstPrinciples": "An await marks a potential suspension, not a guaranteed thread switch. If a decision relies on state read before a suspension, that assumption may be invalid when execution resumes.",
+      "mentalModel": [
+        "A checks balance 100",
+        "A awaits validation",
+        "B spends 80",
+        "A resumes with stale decision"
+      ],
+      "mechanism": "Use synchronous actor-isolated mutation for check-and-commit, or reserve funds before suspension and reconcile afterward. Swift 6 language-mode checking and Sendable boundaries help prevent data races; they do not prove financial invariants. Swift 6.2 async isolation defaults depend on compiler settings (SE-0461).",
+      "workedExample": "actor Counter {\n    private var value = 0\n    func increment() { value += 1 }\n    func snapshot() -> Int { value }\n}\n// Outside the actor: await counter.increment()",
+      "guided": "In swift-labs, run swift test --filter testOutbox. Implement PendingOutbox.enqueue, snapshot and acknowledge in Sources/AcademyCore/AcademyCore.swift. Keep the state change non-suspending.",
+      "independent": "Design reservation and release for an asynchronous payment verification. Use a test-controlled gate to force competing requests and demonstrate no overspend.",
+      "failure": "Two requests both check sufficient balance before remote validation. A deterministic interleaving exposes the stale predicate; repair by reserving funds or rechecking atomically.",
+      "edgeCases": "Cancellation after reserve, timeout with unknown outcome, duplicate requests, same key different payload, overflow.",
+      "performance": "Avoid one actor as a global bottleneck without evidence; partition by invariant boundary and measure contention. Never block a cooperative executor with a semaphore waiting for future work.",
+      "security": "Actor isolation is not authorization and cannot replace server-side atomicity across devices.",
+      "tradeoffs": "Optimistic revalidation avoids holding a reservation but may fail late; reservation reduces overspend risk but requires expiry and recovery.",
+      "production": "Local ledger, token-refresh coordination and serialized cache updates.",
+      "misconception": "“Actors make every async function atomic.” Suspension permits interleaving; protect the whole invariant explicitly.",
+      "question": "An actor checks balance, awaits a service, and then debits. What must be considered?",
+      "options": [
+        "No race is possible",
+        "The actor state may have changed during await",
+        "Await locks the actor"
+      ],
+      "answer": 1,
+      "feedback": "Reentrancy allows another operation to mutate state during suspension.",
+      "interview": "Compare actor isolation, mutual exclusion, Sendable and reentrancy. Describe a deterministic test.",
+      "challenge": "Pass the outbox tests. Independently add a concurrent duplicate test and explain why local isolation is not remote exactly-once execution.",
+      "references": [
+        "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0306-actors.md",
+        "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0461-async-function-isolation.md",
+        "https://www.swift.org/documentation/concurrency/"
+      ],
+      "lab": "actor",
+      "status": "pilot — editorial review pending"
+    },
+    {
+      "id": "http",
+      "module": "05",
+      "title": "HTTP, URLSession and failure semantics",
+      "prerequisites": [
+        "values"
+      ],
+      "objectives": [
+        "Separate transport and HTTP errors",
+        "Classify retryable outcomes",
+        "Protect non-idempotent requests against duplicate effects"
+      ],
+      "definition": "HTTP is an application protocol: a successful transport exchange can contain an unsuccessful HTTP status. Idempotency means repeating an operation has the same intended effect as executing it once, not necessarily the same response.",
+      "firstPrinciples": "A timeout does not reveal whether the remote operation committed. Correct recovery starts with the operation’s semantics, not a universal retry count.",
+      "mentalModel": [
+        "Build request",
+        "Transport → response",
+        "Classify status",
+        "Decode or recover"
+      ],
+      "mechanism": "URLSession returns data and response or throws a transport error. Check HTTPURLResponse and the endpoint’s expected status before decoding. Propagate cancellation; apply bounded retries with jitter and Retry-After where appropriate. A payment POST needs a server-enforced idempotency contract and status lookup.",
+      "workedExample": "let (data, response) = try await URLSession.shared.data(for: request)\nguard let http = response as? HTTPURLResponse,\n      (200..<300).contains(http.statusCode) else {\n    throw APIError.unexpectedResponse\n}\n// Decode according to the endpoint contract (204 may have no body).",
+      "guided": "Run swift test --filter testHTTP in swift-labs and implement classify(status:safeToRetry:). Then extend with fixture-based response decoding.",
+      "independent": "Write a transport protocol with a fake that emits timeout, 401, 429, 503 and malformed JSON; ensure cancellation bypasses retry.",
+      "failure": "A payment request times out after the server commits. Blindly submitting with a new key creates a duplicate. Preserve the original operation ID and query its status.",
+      "edgeCases": "204, 304, malformed body, offline, 401 refresh loops, 429 Retry-After, cancellation, ambiguous timeout.",
+      "performance": "Use URLSession metrics and bounded concurrency to measure latency and energy. Avoid decoding large responses on the UI actor.",
+      "security": "Use HTTPS and platform trust validation; never accept all certificates. Redact authorization headers and tokens from logs.",
+      "tradeoffs": "Retry transient reads improves availability but can amplify load; write retries require operation-specific guarantees.",
+      "production": "PocketLedger statement fetching and payment submission with reconciliation.",
+      "misconception": "“URLSession throws for every HTTP 4xx/5xx.” HTTP responses need explicit validation.",
+      "question": "A payment POST times out after sending. What is the safest next action?",
+      "options": [
+        "Generate a new ID and resend",
+        "Treat it as failed forever",
+        "Query status or retry with the same server-supported idempotency key"
+      ],
+      "answer": 2,
+      "feedback": "The outcome is unknown; preserve operation identity and reconcile.",
+      "interview": "Walk through error taxonomy, cancellation, token refresh single-flight and duplicate prevention.",
+      "challenge": "Pass HTTP policy tests and document which outcomes are safe to retry automatically.",
+      "references": [
+        "https://developer.apple.com/documentation/foundation/urlsession",
+        "https://www.rfc-editor.org/rfc/rfc9110"
+      ],
+      "lab": "retry",
+      "status": "pilot — editorial review pending"
+    },
+    {
+      "id": "outbox",
+      "module": "05",
+      "title": "Offline outbox and idempotency",
+      "prerequisites": [
+        "http",
+        "actors"
+      ],
+      "objectives": [
+        "Model durable pending operations",
+        "Distinguish pending from confirmed effects",
+        "Handle restart and duplicate delivery"
+      ],
+      "definition": "An outbox is a persisted set of intended operations, written atomically with the local state change that records them. Idempotent consumption deduplicates a stable operation identity; it does not imply exactly-once network delivery.",
+      "firstPrinciples": "The app can be killed between any two steps. To recover, store enough information before transmission and let the server resolve ambiguous completion.",
+      "mentalModel": [
+        "Create stable operation ID",
+        "Persist pending intent",
+        "Send or retry same ID",
+        "Confirm from authoritative receipt"
+      ],
+      "mechanism": "A local transaction persists the intent. A sync worker reads pending items and submits stable IDs; the server must enforce uniqueness and bind each key to its payload. Acknowledgments transition to confirmed. Unknown outcomes remain pending reconciliation. Device clocks are not reliable conflict authority.",
+      "workedExample": "// State machine vocabulary\nenum SyncState {\n    case pending, sending, unknown, confirmed, rejected\n}\n// Persist transitions with operation identity; recover sending as unknown.",
+      "guided": "Run swift test --filter testOutbox in swift-labs. Sketch a persisted record schema with operation ID, payload hash and state.",
+      "independent": "Implement a SQLite-backed outbox in a Mac/iOS project; simulate process termination after server acceptance but before local acknowledgment.",
+      "failure": "App crashes after remote acceptance. On restart, resubmit using the same key or query status; do not mark failed solely because the local ACK is absent.",
+      "edgeCases": "Corruption, duplicate ACK, rejected payment, device reset, disk full, payload conflict, clock skew.",
+      "performance": "Index pending state and bound batch sizes; measure disk writes and sync throughput with synthetic fixtures before tuning.",
+      "security": "Encrypt or protect sensitive local data according to threat model; never persist raw credentials in an outbox.",
+      "tradeoffs": "Optimistic UI feels faster but must clearly show pending status. Stronger offline guarantees need more storage and reconciliation logic.",
+      "production": "Offline expense records and payment intents; offline client balances are not proof of settlement.",
+      "misconception": "“A retry queue guarantees exactly-once payments.” Delivery and effect guarantees depend on both persistence and the server contract.",
+      "question": "App dies after a server commit but before receiving its ACK. What survives?",
+      "options": [
+        "A durable pending operation with its original key",
+        "Only an in-memory timer",
+        "A new randomly generated retry ID"
+      ],
+      "answer": 0,
+      "feedback": "A durable intent enables recovery without changing operation identity.",
+      "interview": "Design a sync state machine for ambiguous payment outcomes; explain local/remote atomicity boundaries.",
+      "challenge": "Deliver a state diagram, crash-window test plan and persistence implementation on a Mac.",
+      "references": [
+        "https://developer.apple.com/documentation/swiftdata",
+        "https://www.sqlite.org/atomiccommit.html",
+        "https://www.rfc-editor.org/rfc/rfc9110"
+      ],
+      "lab": "retry",
+      "status": "pilot — editorial review pending"
+    },
+    {
+      "id": "boundaries",
+      "module": "06",
+      "title": "Boundaries, dependency injection and testability",
+      "prerequisites": [
+        "values",
+        "http"
+      ],
+      "objectives": [
+        "Identify dependency direction",
+        "Inject fakes at I/O boundaries",
+        "Write an ADR comparing architectural options"
+      ],
+      "definition": "Dependency inversion puts stable policy behind abstractions consumed by higher-level code. Dependency injection supplies collaborators from outside instead of constructing them within the consumer.",
+      "firstPrinciples": "Domain rules should be testable without an OS screen or a live network. An interface is valuable when it expresses a boundary with a meaningful contract, not simply because it is a protocol.",
+      "mentalModel": [
+        "View → use case",
+        "Use case → repository port",
+        "Adapter implements port",
+        "Composition root wires them"
+      ],
+      "mechanism": "Use a protocol at a boundary that has multiple environments or volatile I/O. Inject dependencies through initializers; compose concrete implementations at the edge. Keep DTO mapping, UI state and domain invariants explicit.",
+      "workedExample": "protocol BalanceReading {\n    func balance() async throws -> Int64\n}\nstruct BalanceUseCase {\n    let reader: any BalanceReading\n    func load() async throws -> Int64 { try await reader.balance() }\n}",
+      "guided": "Read swift-labs/Sources/AcademyCore/AcademyCore.swift. Define a balance port and fake in a separate test file; keep domain tests independent of URLSession and SwiftUI.",
+      "independent": "Create two adapters, one fixture-backed and one network-backed, and demonstrate replacing them without editing the use case.",
+      "failure": "Every test requires a live server because the view constructs a concrete API. Move construction to a composition root and test the failure path with a fake.",
+      "edgeCases": "Protocol extension dispatch, actor isolation on ports, fake/real contract mismatch, dependency cycles, module visibility.",
+      "performance": "Abstraction has costs: allocation or dispatch may matter in hot loops. Benchmark representative work and avoid a protocol for every trivial value.",
+      "security": "Enforce authorization at the service boundary; mocks must exercise denied access. Do not place credentials in test fixtures.",
+      "tradeoffs": "Feature-oriented modules reduce coupling but increase build and integration complexity. Start with clear boundaries, split packages when evidence warrants.",
+      "production": "PocketLedger features: domain, sync, UI, security adapter and composition root.",
+      "misconception": "“Clean architecture requires a fixed number of layers.” The objective is understandable dependency and change boundaries.",
+      "question": "Where should real service construction live?",
+      "options": [
+        "Inside every view",
+        "In the composition root",
+        "Inside the fake"
+      ],
+      "answer": 1,
+      "feedback": "The root selects collaborators without binding domain policy to infrastructure.",
+      "interview": "Compare MVC, MVVM and unidirectional state architecture in terms of testability, ownership and migration.",
+      "challenge": "Create an ADR with two alternatives, a dependency diagram and one deterministic fake-based test.",
+      "references": [
+        "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/protocols/",
+        "https://www.swift.org/documentation/package-manager/"
+      ],
+      "lab": "boundary",
+      "status": "pilot — editorial review pending"
+    },
+    {
+      "id": "security",
+      "module": "07",
+      "title": "Threat modeling, Keychain and data protection",
+      "prerequisites": [
+        "http",
+        "boundaries"
+      ],
+      "objectives": [
+        "Identify assets and trust boundaries",
+        "Choose a storage policy based on threats",
+        "Distinguish authentication from authorization"
+      ],
+      "definition": "A threat model describes assets, adversaries, trust boundaries and mitigations. Keychain stores small secrets with access controls. Data Protection governs file access under device-lock conditions; neither grants application-level permission to spend money.",
+      "firstPrinciples": "Assume the client can be observed or modified. Minimize locally retained secrets and validate business permissions at the server. Choose access policies by considering both locked-device behavior and required background work.",
+      "mentalModel": [
+        "Secret issued by server",
+        "Store under access policy",
+        "Use within session",
+        "Revoke and delete at logout"
+      ],
+      "mechanism": "Use Security framework Keychain item APIs and choose an accessibility class deliberately. For example, WhenUnlocked limits use while locked; AfterFirstUnlock permits use after the first unlock until reboot, so it may support background access with a broader exposure window. Handle OSStatus explicitly; avoid storing bearer tokens in UserDefaults.",
+      "workedExample": "// iOS Security framework: conceptual query\nlet query: [String: Any] = [\n    kSecClass as String: kSecClassGenericPassword,\n    kSecAttrService as String: \"example.session\",\n    kSecAttrAccount as String: \"current\"\n]\n// Add explicit accessibility and value for writes; handle duplicate/update.",
+      "guided": "On macOS/Xcode, define a SecureStoring interface and fake. List required item accessibility, logout behavior and errors before implementing SecItemAdd/Update/CopyMatching/Delete.",
+      "independent": "Create a threat matrix for token theft, device lock, restore, log leakage and replay; implement a storage adapter and an integration test using an isolated service identifier.",
+      "failure": "An app logs a bearer token on network failure. Revoke affected credentials, remove logging, assess exposure and add redaction regression tests.",
+      "edgeCases": "Biometric changes, passcode removal, locked device, entitlement mismatch, token rotation, shared access groups.",
+      "performance": "Limit Keychain operations to actual secret access; do not cache secrets indefinitely just to reduce lookup cost. Measure on device.",
+      "security": "Never embed server secrets in an app binary. Biometrics establish local user presence under policy, not server authorization.",
+      "tradeoffs": "WhenUnlocked versus AfterFirstUnlock is a security/availability choice. ThisDeviceOnly classes restrict migration but may complicate device replacement.",
+      "production": "PocketLedger session storage, logout, payment confirmation and diagnostic logging.",
+      "misconception": "“Putting a secret in Keychain makes all use of it secure.” Runtime access, logging and server permissions still matter.",
+      "question": "Which place should hold a refresh token in a normal native app?",
+      "options": [
+        "Plain UserDefaults",
+        "An appropriately configured Keychain item",
+        "A source-code constant"
+      ],
+      "answer": 1,
+      "feedback": "Use Keychain with access policy and lifecycle suited to the threat model.",
+      "interview": "How do you respond to a token exposure, and what is the difference between user presence and authorization?",
+      "challenge": "Produce a threat model, tested fake adapter and a physical-device verification checklist.",
+      "references": [
+        "https://developer.apple.com/documentation/security/keychain-services",
+        "https://support.apple.com/guide/security/welcome/web"
+      ],
+      "lab": "security",
+      "status": "pilot — editorial review pending"
+    },
+    {
+      "id": "testing",
+      "module": "08",
+      "title": "Deterministic tests and failure injection",
+      "prerequisites": [
+        "actors",
+        "http",
+        "boundaries"
+      ],
+      "objectives": [
+        "Write tests that control external inputs",
+        "Separate contract from implementation tests",
+        "Design reproducible concurrency regressions"
+      ],
+      "definition": "A deterministic test gives the same result for the same controlled inputs and schedule. Failure injection intentionally introduces a known fault to test recovery and invariants.",
+      "firstPrinciples": "A test that sometimes passes is not evidence that a race is absent. Replace uncontrolled time, I/O and randomness with injected dependencies or explicit coordination.",
+      "mentalModel": [
+        "Arrange fixture",
+        "Inject failure",
+        "Execute use case",
+        "Assert observable contract"
+      ],
+      "mechanism": "Prefer pure domain tests and fake boundaries, add integration tests for real storage/network contracts and UI tests for user journeys. Synchronize concurrency tests with explicit gates; do not rely on sleeps to arrange an interleaving. Performance tests measure a specified environment, not universal device latency.",
+      "workedExample": "func testMixedCurrencyRejected() throws {\n    let a = try Money(minor: 100, currency: \"INR\")\n    let b = try Money(minor: 100, currency: \"USD\")\n    XCTAssertThrowsError(try a.adding(b))\n}",
+      "guided": "Run swift test in swift-labs. After attempting the starter, compare against solutions/AcademyCore.swift. Add a regression test proving a repeated operation does not change the balance twice.",
+      "independent": "Write a fixture-driven matrix for invalid money, duplicate keys, cancellation and timeout; inject a deterministic clock for retry logic.",
+      "failure": "A CI test intermittently fails because it sleeps 100 ms for completion. Replace sleep with an awaited condition or explicit continuation controlled by the fake.",
+      "edgeCases": "Empty data, duplicate callbacks, cancellation, cleanup, test order, time zone and locale changes.",
+      "performance": "Keep pure tests fast; run device performance tests on representative hardware and record OS/build/configuration. No fabricated benchmark targets.",
+      "security": "Use synthetic data, isolate credentials and avoid making unit tests hit real accounts or production endpoints.",
+      "tradeoffs": "Mocks offer control but can drift from real behavior; integration tests are slower but validate actual contracts.",
+      "production": "PocketLedger CI gates before code review, migration tests and incident regression suites.",
+      "misconception": "“100% coverage proves correctness.” Coverage cannot establish the quality of assertions or coverage of meaningful failure paths.",
+      "question": "How should a reentrancy test force a suspension order?",
+      "options": [
+        "Use a controlled gate or continuation",
+        "Sleep and hope",
+        "Run once in Release mode"
+      ],
+      "answer": 0,
+      "feedback": "A gate provides deterministic evidence for the chosen schedule.",
+      "interview": "Explain testing pyramid trade-offs and show a regression test that catches a previously missed bug.",
+      "challenge": "Submit a reproducible failing-before/passing-after test and the CI log.",
+      "references": [
+        "https://developer.apple.com/documentation/xcode/testing",
+        "https://developer.apple.com/documentation/xcode/writing-and-running-performance-tests"
+      ],
+      "lab": "actor",
+      "status": "pilot — editorial review pending"
+    },
+    {
+      "id": "performance",
+      "module": "08",
+      "title": "Instruments, memory and energy profiling",
+      "prerequisites": [
+        "state",
+        "arc",
+        "actors"
+      ],
+      "objectives": [
+        "Distinguish hangs from hitches",
+        "Trace work on the UI execution path",
+        "Define a measurement protocol before optimizing"
+      ],
+      "definition": "A hang is a period of unresponsiveness; a hitch is a missed or delayed frame. Latency is elapsed time, throughput is work per unit time, and energy is a separate constraint.",
+      "firstPrinciples": "Users experience deadlines, not average CPU utilization. A long synchronous operation on the main execution path can delay events or rendering even when average load is low.",
+      "mentalModel": [
+        "Touch event",
+        "Main-actor work",
+        "Render deadline",
+        "Frame displayed or missed"
+      ],
+      "mechanism": "Use Time Profiler, Hitches, Allocations and OSLog signposts as appropriate. Compare Release builds on the same device with controlled data and warm/cold launch conditions. Move CPU-heavy work off the UI actor when appropriate, but account for Swift compiler isolation settings and result delivery.",
+      "workedExample": "// Simplified budget arithmetic, not a device benchmark\nlet frameBudgetMs = 1000.0 / 60.0\nlet workMs = 24.0\n// Work alone exceeds a nominal 60 Hz frame interval.",
+      "guided": "Use the frame lab to vary refresh rate and work duration. On a Mac, profile a transaction list that performs synchronous sorting in body and move the work to an appropriate model boundary.",
+      "independent": "Create a before/after trace of a large receipt list; report median and tail latency from a fixed scenario with sample count and device details.",
+      "failure": "After a release, scrolling hitches increase. Reproduce with the same data, inspect expensive main-thread stacks, then evaluate one change at a time.",
+      "edgeCases": "Variable refresh rate, thermal throttling, memory pressure, background/foreground, cold versus warm caches.",
+      "performance": "A nominal frame interval is not entirely available to your code; system work and rendering share the budget. Avoid comparing simulator timings to physical-device results as equivalent.",
+      "security": "Never send raw transaction data in performance traces; redact signpost metadata and restrict diagnostic access.",
+      "tradeoffs": "Caching reduces repeated work but consumes memory; batching increases throughput but may hurt latency. Choose based on measured constraints.",
+      "production": "Launch, transaction list scrolling, image decoding and responsiveness in PocketLedger.",
+      "misconception": "“async automatically moves CPU work off the main actor.” Execution depends on isolation and compiler settings.",
+      "question": "At nominal 60 Hz, approximately how long is one frame interval?",
+      "options": [
+        "60 ms",
+        "16.7 ms",
+        "1 ms"
+      ],
+      "answer": 1,
+      "feedback": "1000 / 60 ≈ 16.7 ms; actual application budget can be smaller.",
+      "interview": "Explain your profiling workflow, how you avoid measurement bias, and how you prove a change helped.",
+      "challenge": "On device, capture a trace with reproducible workload and document limits of the result.",
+      "references": [
+        "https://developer.apple.com/documentation/xcode/improving-app-responsiveness",
+        "https://developer.apple.com/documentation/xcode/reducing-your-app-s-launch-time",
+        "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0461-async-function-isolation.md"
+      ],
+      "lab": "frame",
+      "status": "pilot — editorial review pending"
+    },
+    {
+      "id": "lead",
+      "module": "09",
+      "title": "Architecture defense: resilient payment client",
+      "prerequisites": [
+        "outbox",
+        "security",
+        "testing",
+        "performance"
+      ],
+      "objectives": [
+        "Defend trade-offs against failure constraints",
+        "Produce an ADR and release/rollback plan",
+        "Communicate residual risk to a nontechnical stakeholder"
+      ],
+      "definition": "An architectural decision is a reasoned choice among alternatives under constraints, documented with consequences. An invariant is a property that must remain true across valid state transitions.",
+      "firstPrinciples": "The mobile app cannot guarantee remote settlement or continuous execution. Define trust boundaries, ambiguous outcomes, and observable recovery before selecting frameworks.",
+      "mentalModel": [
+        "Client intent → durable outbox",
+        "Authenticated request → server ledger",
+        "Receipt → reconciliation",
+        "Telemetry → release decision"
+      ],
+      "mechanism": "Use stable operation IDs, a durable local outbox, server authorization and idempotency, an explicit state machine and privacy-aware telemetry. Keep pending distinct from confirmed. Define release criteria, feature flags, backwards-compatible API behavior and a rollback path that does not discard durable intents.",
+      "workedExample": "ADR example:\nContext: intermittent connectivity; payment status may be unknown.\nDecision: retain stable operation ID; reconcile with server.\nAlternative: immediate failure on timeout.\nConsequence: extra pending state and support tooling.",
+      "guided": "Draw the client, OS services and remote API boundaries. For each arrow, annotate authorization, data ownership, failure and retry policy.",
+      "independent": "Write a 2-page ADR and incident runbook. Include migration of pending operations, metrics definition and review responsibilities; defend it to a peer.",
+      "failure": "Staged rollout increases duplicate submission reports. Pause rollout; preserve pending intents and keys; reconcile authoritative ledger evidence before remediation.",
+      "edgeCases": "Old client versions, device restore, expired credentials, partial rollout, server schema changes and rollback with migrated data.",
+      "performance": "Define measurable targets from product constraints and device baselines. Do not invent a latency SLO without workload or measurement context.",
+      "security": "Never rely solely on the client for payment authorization, integrity, or settlement. Keep incident data access controlled and auditable.",
+      "tradeoffs": "Native modular monolith versus distributed SDKs, optimistic UI versus confirmed-only, local persistence versus online-only; weigh cost and recovery obligations.",
+      "production": "Technical lead review for a regulated mobile payment client; educational prototype only, no real transactions.",
+      "misconception": "“Architecture is a diagram with named patterns.” A useful architecture specifies contracts, invariants, failures and evidence.",
+      "question": "Which signal justifies confirming a payment in the UI?",
+      "options": [
+        "A request was sent",
+        "An authoritative confirmed status or receipt",
+        "A local animation completed"
+      ],
+      "answer": 1,
+      "feedback": "Remote settlement requires authoritative confirmation.",
+      "interview": "Defend your design against duplicate delivery, stolen token, migration failure and a rollback under pressure.",
+      "challenge": "Produce architecture diagrams, ADR, threat model, trace/test evidence and a 10-minute recorded defense.",
+      "references": [
+        "https://developer.apple.com/documentation/xcode/testing",
+        "https://www.rfc-editor.org/rfc/rfc9110",
+        "https://developer.apple.com/documentation/security/keychain-services"
+      ],
+      "lab": "boundary",
+      "status": "pilot — editorial review pending"
+    }
+  ],
+  "roles": [
+    {
+      "id": "senior",
+      "title": "Senior iOS Engineer",
+      "focus": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "08"
+      ],
+      "evidence": "A working feature with tests, concurrency safety, accessibility and measured performance."
+    },
+    {
+      "id": "architect",
+      "title": "Systems Architect",
+      "focus": [
+        "01",
+        "02",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09"
+      ],
+      "evidence": "Architecture decision records, invariants, failure/recovery diagrams and trade-off defense."
+    },
+    {
+      "id": "lead",
+      "title": "Technical Lead",
+      "focus": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09"
+      ],
+      "evidence": "Migration, design review, incident response and release governance plus technical implementation."
+    }
+  ],
+  "projects": [
+    {
+      "title": "P1 · PocketLedger domain",
+      "lessons": [
+        "values",
+        "arc"
+      ],
+      "criteria": [
+        "Reject mixed currency addition; document input currency and scale validation as an extension",
+        "Conflicting payload rejected",
+        "Overflow leaves balance unchanged",
+        "ARC and currency extensions require learner-authored tests"
+      ],
+      "evidence": "Swift test log and ownership diagram",
+      "command": "cd swift-labs && swift test --filter testLedgerReplayAndConflict && swift test --filter testInvalidIDAndOverflow"
+    },
+    {
+      "title": "P2 · Concurrent ledger core",
+      "lessons": [
+        "actors",
+        "http",
+        "outbox"
+      ],
+      "criteria": [
+        "Snapshot is sorted by ID",
+        "Conflicting pending payload rejected",
+        "Acknowledgement removes only target ID",
+        "HTTP status policy tests pass"
+      ],
+      "evidence": "Test log and outbox state diagram",
+      "command": "cd swift-labs && swift test --filter testOutbox && swift test --filter testHTTP"
+    },
+    {
+      "title": "P3 · Native client (Mac extension)",
+      "lessons": [
+        "state",
+        "boundaries",
+        "security",
+        "testing",
+        "performance"
+      ],
+      "criteria": [
+        "Build a SwiftUI receipt list with stable IDs",
+        "Fake and real adapters satisfy documented contracts",
+        "Verify device-lock and logout behavior",
+        "Capture accessibility and Instruments evidence"
+      ],
+      "evidence": "Xcode project, UI tests, screenshots and trace",
+      "command": "Mac/Xcode required; scaffold and checklist in docs/NATIVE.md"
+    },
+    {
+      "title": "P4 · Architecture defense",
+      "lessons": [
+        "lead"
+      ],
+      "criteria": [
+        "ADR contrasts two alternatives",
+        "Outbox recovery tested across crash window",
+        "Threat model and incident plan reviewed",
+        "Release/rollback plan retains pending operations"
+      ],
+      "evidence": "ADR, threat matrix, runbook and recorded peer defense",
+      "command": "Use docs/CAPSTONE.md; manual review required"
+    }
+  ],
+  "incidents": [
+    {
+      "title": "Double debit after timeout",
+      "symptom": "Two payment confirmations share a user intent but have different operation IDs.",
+      "question": "Which action comes first?",
+      "options": [
+        "Retry with a new key",
+        "Pause affected submission flow and reconcile by original intent",
+        "Clear all local pending records"
+      ],
+      "answer": 1,
+      "feedback": "Contain the flow, preserve evidence and reconcile against the server. Then test stable-key recovery."
+    },
+    {
+      "title": "Memory growth after receipt dismissal",
+      "symptom": "Repeated navigation increases surviving ReceiptController instances.",
+      "question": "Which observation best tests the suspected ownership defect?",
+      "options": [
+        "Retained object graph and deinit behavior after dismissal",
+        "Average network RTT",
+        "Number of view structs constructed"
+      ],
+      "answer": 0,
+      "feedback": "Inspect strong ownership paths; reproduce deterministically and check deallocation."
+    },
+    {
+      "title": "Stale balance during concurrent approval",
+      "symptom": "Two operations each validate against the same old balance.",
+      "question": "What repair preserves the local invariant?",
+      "options": [
+        "Make the actor method async everywhere",
+        "Increase timeout",
+        "Reserve or revalidate and commit within one isolated state transition"
+      ],
+      "answer": 2,
+      "feedback": "Actor isolation prevents data races, not stale decisions across suspension."
+    }
+  ]
+}

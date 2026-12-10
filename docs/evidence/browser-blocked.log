@@ -1,0 +1,37 @@
+Traceback (most recent call last):
+  File "/mnt/data/ios-engineering-academy/tests/test_browser.py", line 11, in <module>
+    q.route('https://academy.test/**', lambda route: route.fulfill(path=str(root / (route.request.url.split('academy.test/',1)[1] or 'index.html')), content_type={'js':'application/javascript','css':'text/css','json':'application/json','html':'text/html'}.get((route.request.url.split('academy.test/',1)[1] or 'index.html').rsplit('.',1)[-1],'text/plain')));q.goto('https://academy.test/');q.get_by_role('heading',name='Think like an iOS engineer.').wait_for();q.get_by_role('searchbox').fill('Swift values');q.get_by_role('link',name='Swift values and money').click();q.get_by_role('heading',name='Swift values and money').wait_for();q.get_by_role('button',name='Run simulation').click();assert q.get_by_text('Original unchanged',exact=False).is_visible();q.get_by_role('button',name='Reveal hint').click();assert q.get_by_text('Save an attempt before revealing the hint.').is_visible();q.get_by_role('textbox',name='Your attempt and evidence').fill('My first attempt');q.get_by_role('button',name='Save my attempt').click();q.get_by_role('button',name='Reveal hint').click();assert q.get_by_text('Hint:',exact=False).is_visible();q.get_by_role('radio').nth(1).check();q.get_by_role('button',name='Check reasoning').click();assert q.get_by_text('Correct.',exact=False).is_visible();q.reload();q.get_by_role('textbox',name='Your attempt and evidence').wait_for();assert q.get_by_role('textbox',name='Your attempt and evidence').input_value()=='My first attempt';assert q.evaluate('document.documentElement.scrollWidth <= innerWidth');q.get_by_role('link',name='Incidents',exact=True).click();q.get_by_role('heading',name='Production incident simulations').wait_for();assert not errors,errors;q.close()
+                                                                                                                                                                                                                                                                                                                                                                      ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py", line 9050, in goto
+    self._sync(
+    ~~~~~~~~~~^
+        self._impl_obj.goto(
+        ^^^^^^^^^^^^^^^^^^^^
+            url=url, timeout=timeout, waitUntil=wait_until, referer=referer
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        )
+        ^
+    )
+    ^
+  File "/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+        "goto", self._navigation_timeout, locals_to_params(locals())
+    )
+  File "/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at https://academy.test/
+Call log:
+  - navigating to "https://academy.test/", waiting until "load"
+

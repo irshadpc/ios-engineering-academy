@@ -1,0 +1,44 @@
+
+> test
+> node --test tests/engine.test.js
+
+TAP version 13
+# Subtest: review progression and immediate remediation
+ok 1 - review progression and immediate remediation
+  ---
+  duration_ms: 1.130503
+  type: 'test'
+  ...
+# Subtest: due queue and prerequisite evidence
+ok 2 - due queue and prerequisite evidence
+  ---
+  duration_ms: 1.342856
+  type: 'test'
+  ...
+# Subtest: replay and conflicting payload
+ok 3 - replay and conflicting payload
+  ---
+  duration_ms: 0.216089
+  type: 'test'
+  ...
+# Subtest: frame budget model
+ok 4 - frame budget model
+  ---
+  duration_ms: 0.525497
+  type: 'test'
+  ...
+# Subtest: content has unique IDs, valid references and questions
+ok 5 - content has unique IDs, valid references and questions
+  ---
+  duration_ms: 0.867461
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 101.007972

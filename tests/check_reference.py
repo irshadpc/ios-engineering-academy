@@ -1,0 +1,8 @@
+from pathlib import Path
+import tempfile, shutil, subprocess
+root=Path(__file__).resolve().parents[1]
+with tempfile.TemporaryDirectory() as tmp:
+    target=Path(tmp)/'swift-labs'
+    shutil.copytree(root/'swift-labs',target,ignore=shutil.ignore_patterns('.build','.swiftpm'))
+    shutil.copy(root/'solutions/AcademyCore.swift',target/'Sources/AcademyCore/AcademyCore.swift')
+    subprocess.run(['swift','test'],cwd=target,check=True)

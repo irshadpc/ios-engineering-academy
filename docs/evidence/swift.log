@@ -1,0 +1,113 @@
+Building for debugging...
+[0/2] Write sources
+[1/2] Write swift-version--1BA0962812E73E12.txt
+[3/4] Emitting module AcademyCore
+[4/4] Compiling AcademyCore AcademyCore.swift
+Build complete! (6.89s)
+[0/1] Planning build
+Building for debugging...
+[0/12] Write sources
+[1/12] Write swift-version--1BA0962812E73E12.txt
+[2/12] Wrapping AST for AcademyCore for debugging
+[4/14] Emitting module AcademyCoreTests
+[5/14] Compiling AcademyCoreTests AcademyCoreTests.swift
+[6/15] /tmp/tmp.yXAlgT3Ax9/.build/x86_64-unknown-linux-gnu/debug/AcademyLabsPackageDiscoveredTests.derived/all-discovered-tests.swift
+[7/15] Write sources
+[8/15] Wrapping AST for AcademyCoreTests for debugging
+[10/18] Compiling AcademyLabsPackageDiscoveredTests AcademyCoreTests.swift
+[11/18] Emitting module AcademyLabsPackageDiscoveredTests
+[12/18] Compiling AcademyLabsPackageDiscoveredTests all-discovered-tests.swift
+[13/19] /tmp/tmp.yXAlgT3Ax9/.build/x86_64-unknown-linux-gnu/debug/AcademyLabsPackageTests.derived/runner.swift
+[14/19] Write sources
+[15/19] Wrapping AST for AcademyLabsPackageDiscoveredTests for debugging
+[17/21] Compiling AcademyLabsPackageTests runner.swift
+[18/21] Emitting module AcademyLabsPackageTests
+[19/22] Wrapping AST for AcademyLabsPackageTests for debugging
+[20/22] Write Objects.LinkFileList
+[21/22] Linking AcademyLabsPackageTests.xctest
+Build complete! (6.56s)
+AcademyCoreTests.AcademyCoreTests/testHTTP
+AcademyCoreTests.AcademyCoreTests/testInvalidIDAndOverflow
+AcademyCoreTests.AcademyCoreTests/testLedgerReplayAndConflict
+AcademyCoreTests.AcademyCoreTests/testMoney
+AcademyCoreTests.AcademyCoreTests/testOutbox
+AcademyCoreTests.AcademyCoreTests/testOwnership
+Building for debugging...
+[0/3] Write swift-version--1BA0962812E73E12.txt
+Build complete! (0.10s)
+Test Suite 'All tests' started at 2026-12-10 22:47:01.691
+Test Suite 'debug.xctest' started at 2026-12-10 22:47:01.698
+Test Suite 'AcademyCoreTests' started at 2026-12-10 22:47:01.698
+Test Case 'AcademyCoreTests.testHTTP' started at 2026-12-10 22:47:01.698
+/tmp/tmp.yXAlgT3Ax9/Tests/AcademyCoreTests/AcademyCoreTests.swift:35: error: AcademyCoreTests.testHTTP : XCTAssertEqual failed: ("terminal") is not equal to ("success") - 
+/tmp/tmp.yXAlgT3Ax9/Tests/AcademyCoreTests/AcademyCoreTests.swift:36: error: AcademyCoreTests.testHTTP : XCTAssertEqual failed: ("terminal") is not equal to ("success") - 
+/tmp/tmp.yXAlgT3Ax9/Tests/AcademyCoreTests/AcademyCoreTests.swift:37: error: AcademyCoreTests.testHTTP : XCTAssertEqual failed: ("terminal") is not equal to ("unauthorized") - 
+/tmp/tmp.yXAlgT3Ax9/Tests/AcademyCoreTests/AcademyCoreTests.swift:38: error: AcademyCoreTests.testHTTP : XCTAssertEqual failed: ("terminal") is not equal to ("retry") - 
+Test Case 'AcademyCoreTests.testHTTP' failed (0.001 seconds)
+Test Case 'AcademyCoreTests.testInvalidIDAndOverflow' started at 2026-12-10 22:47:01.700
+/tmp/tmp.yXAlgT3Ax9/Tests/AcademyCoreTests/AcademyCoreTests.swift:14: error: AcademyCoreTests.testInvalidIDAndOverflow : XCTAssertThrowsError failed: did not throw error - 
+/tmp/tmp.yXAlgT3Ax9/Tests/AcademyCoreTests/AcademyCoreTests.swift:16: error: AcademyCoreTests.testInvalidIDAndOverflow : XCTAssertThrowsError failed: did not throw error - 
+/tmp/tmp.yXAlgT3Ax9/Tests/AcademyCoreTests/AcademyCoreTests.swift:17: error: AcademyCoreTests.testInvalidIDAndOverflow : XCTAssertEqual failed: ("0") is not equal to ("9223372036854775807") - 
+/tmp/tmp.yXAlgT3Ax9/Tests/AcademyCoreTests/AcademyCoreTests.swift:19: error: AcademyCoreTests.testInvalidIDAndOverflow : XCTAssertEqual failed: ("0") is not equal to ("9223372036854775806") - 
+Test Case 'AcademyCoreTests.testInvalidIDAndOverflow' failed (0.0 seconds)
+Test Case 'AcademyCoreTests.testLedgerReplayAndConflict' started at 2026-12-10 22:47:01.700
+/tmp/tmp.yXAlgT3Ax9/Tests/AcademyCoreTests/AcademyCoreTests.swift:8: error: AcademyCoreTests.testLedgerReplayAndConflict : XCTAssertEqual failed: ("0") is not equal to ("100") - 
+/tmp/tmp.yXAlgT3Ax9/Tests/AcademyCoreTests/AcademyCoreTests.swift:9: error: AcademyCoreTests.testLedgerReplayAndConflict : XCTAssertThrowsError failed: did not throw error - 
+/tmp/tmp.yXAlgT3Ax9/Tests/AcademyCoreTests/AcademyCoreTests.swift:10: error: AcademyCoreTests.testLedgerReplayAndConflict : XCTAssertEqual failed: ("0") is not equal to ("100") - 
+Test Case 'AcademyCoreTests.testLedgerReplayAndConflict' failed (0.0 seconds)
+Test Case 'AcademyCoreTests.testMoney' started at 2026-12-10 22:47:01.700
+/tmp/tmp.yXAlgT3Ax9/Tests/AcademyCoreTests/AcademyCoreTests.swift:47: error: AcademyCoreTests.testMoney : XCTAssertEqual failed: ("125") is not equal to ("150") - 
+/tmp/tmp.yXAlgT3Ax9/Tests/AcademyCoreTests/AcademyCoreTests.swift:48: error: AcademyCoreTests.testMoney : XCTAssertThrowsError failed: did not throw error - 
+/tmp/tmp.yXAlgT3Ax9/Tests/AcademyCoreTests/AcademyCoreTests.swift:49: error: AcademyCoreTests.testMoney : XCTAssertThrowsError failed: did not throw error - 
+Test Case 'AcademyCoreTests.testMoney' failed (0.0 seconds)
+Test Case 'AcademyCoreTests.testOutbox' started at 2026-12-10 22:47:01.700
+/tmp/tmp.yXAlgT3Ax9/Tests/AcademyCoreTests/AcademyCoreTests.swift:27: error: AcademyCoreTests.testOutbox : XCTAssertEqual failed: ("[]") is not equal to ("["a", "b"]") - 
+/tmp/tmp.yXAlgT3Ax9/Tests/AcademyCoreTests/AcademyCoreTests.swift:28: error: AcademyCoreTests.testOutbox : failed - conflict accepted
+/tmp/tmp.yXAlgT3Ax9/Tests/AcademyCoreTests/AcademyCoreTests.swift:32: error: AcademyCoreTests.testOutbox : XCTAssertEqual failed: ("[]") is not equal to ("["b"]") - 
+Test Case 'AcademyCoreTests.testOutbox' failed (0.001 seconds)
+Test Case 'AcademyCoreTests.testOwnership' started at 2026-12-10 22:47:01.701
+/tmp/tmp.yXAlgT3Ax9/Tests/AcademyCoreTests/AcademyCoreTests.swift:57: error: AcademyCoreTests.testOwnership : XCTAssertNil failed: "AcademyCore.Owner" - 
+Test Case 'AcademyCoreTests.testOwnership' failed (0.201 seconds)
+Test Suite 'AcademyCoreTests' failed at 2026-12-10 22:47:01.902
+	 Executed 6 tests, with 18 failures (0 unexpected) in 0.204 (0.204) seconds
+Test Suite 'debug.xctest' failed at 2026-12-10 22:47:01.902
+	 Executed 6 tests, with 18 failures (0 unexpected) in 0.204 (0.204) seconds
+Test Suite 'All tests' failed at 2026-12-10 22:47:01.902
+	 Executed 6 tests, with 18 failures (0 unexpected) in 0.204 (0.204) seconds
+◇ Test run started.
+↳ Testing Library Version: 6.2.1 (c9d57c83568b06d)
+↳ Target Platform: x86_64-unknown-linux-gnu
+✔ Test run with 0 tests in 0 suites passed after 0.002 seconds.
+Building for debugging...
+[0/4] Write sources
+[1/4] Write swift-version--1BA0962812E73E12.txt
+[3/6] Emitting module AcademyCore
+[4/6] Compiling AcademyCore AcademyCore.swift
+[5/7] Write Objects.LinkFileList
+[6/7] Linking AcademyLabsPackageTests.xctest
+Build complete! (0.83s)
+Test Suite 'All tests' started at 2026-12-10 22:47:03.219
+Test Suite 'debug.xctest' started at 2026-12-10 22:47:03.221
+Test Suite 'AcademyCoreTests' started at 2026-12-10 22:47:03.221
+Test Case 'AcademyCoreTests.testHTTP' started at 2026-12-10 22:47:03.221
+Test Case 'AcademyCoreTests.testHTTP' passed (0.002 seconds)
+Test Case 'AcademyCoreTests.testInvalidIDAndOverflow' started at 2026-12-10 22:47:03.223
+Test Case 'AcademyCoreTests.testInvalidIDAndOverflow' passed (0.001 seconds)
+Test Case 'AcademyCoreTests.testLedgerReplayAndConflict' started at 2026-12-10 22:47:03.224
+Test Case 'AcademyCoreTests.testLedgerReplayAndConflict' passed (0.101 seconds)
+Test Case 'AcademyCoreTests.testMoney' started at 2026-12-10 22:47:03.325
+Test Case 'AcademyCoreTests.testMoney' passed (0.001 seconds)
+Test Case 'AcademyCoreTests.testOutbox' started at 2026-12-10 22:47:03.325
+Test Case 'AcademyCoreTests.testOutbox' passed (0.001 seconds)
+Test Case 'AcademyCoreTests.testOwnership' started at 2026-12-10 22:47:03.327
+Test Case 'AcademyCoreTests.testOwnership' passed (0.0 seconds)
+Test Suite 'AcademyCoreTests' passed at 2026-12-10 22:47:03.327
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.105 (0.105) seconds
+Test Suite 'debug.xctest' passed at 2026-12-10 22:47:03.327
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.105 (0.105) seconds
+Test Suite 'All tests' passed at 2026-12-10 22:47:03.327
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.105 (0.105) seconds
+◇ Test run started.
+↳ Testing Library Version: 6.2.1 (c9d57c83568b06d)
+↳ Target Platform: x86_64-unknown-linux-gnu
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.
