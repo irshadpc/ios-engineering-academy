@@ -1,10 +1,10 @@
 from playwright.sync_api import sync_playwright
-import mimetypes
+import mimetypes, os
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 try:
     with sync_playwright() as p:
-        browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+        browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'),args=['--no-sandbox'])
         page=browser.new_page(viewport={'width':390,'height':844}); errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
         def serve(route):
             from urllib.parse import urlsplit
@@ -21,6 +21,50 @@ try:
         page.get_by_role('button',name='Demonstrate',exact=True).click();page.fill('#evidence','local test attempt');page.click('#record');page.reload();page.get_by_role('button',name='Demonstrate',exact=True).click();page.wait_for_selector('#evidence');assert page.locator('#evidence').input_value()=='local test attempt'
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
         page.goto('https://academy.test/#incidents');page.get_by_role('heading',name='Incident studio').wait_for();page.locator('[data-incident="0"][data-answer="1"]').click();assert 'Correct' in page.locator('#incident-0').inner_text()
+        for width in (320,390,768,1440):
+            page.set_viewport_size({'width':width,'height':844})
+            page.goto('https://academy.test/#playground')
+            card=page.locator('article').filter(has=page.get_by_role('heading',name='ARC and closure ownership'))
+            card.get_by_role('link').click()
+            page.get_by_role('heading',name='ARC and closure ownership').wait_for()
+            lab=page.locator('section[aria-labelledby="arc-lab-title"]')
+            assert not lab.is_visible()
+            practice=page.get_by_role('button',name='Practice',exact=True)
+            practice.focus(); page.keyboard.press('Enter')
+            lab.wait_for()
+            result=lab.get_by_role('status')
+            reveal=lab.get_by_role('button',name='Reveal outcome')
+            reveal.focus(); page.keyboard.press('Enter')
+            assert result.inner_text()=='' and not lab.locator('select[name=prediction]').evaluate('(el)=>el.validity.valid')
+            for dark in (False,True):
+                page.evaluate("(dark)=>document.documentElement.dataset.theme=dark?'dark':'light'",dark)
+                for capture, message in (
+                    ('strong','can refresh it after dismissal'),
+                    ('weak','weak self is nil'),
+                    ('none','cannot refresh the screen')
+                ):
+                    lab.locator('select[name=capture]').select_option(capture)
+                    for queued in (False,True):
+                        lab.get_by_role('checkbox').set_checked(queued)
+                        assert result.inner_text()==''
+                        lab.locator('select[name=prediction]').select_option(
+                            'alive' if (capture=='strong' and queued) else 'deinit')
+                        reveal.focus(); page.keyboard.press('Enter')
+                        assert result.inner_text().startswith('Correct.')
+                        assert (message if queued else 'No callback was queued') in result.inner_text()
+                        assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                lab.locator('select[name=prediction]').select_option('alive')
+                reveal.click()
+                assert result.inner_text().startswith('Not quite.')
+                lab.get_by_role('button',name='Reset').click()
+                assert lab.locator('select[name=capture]').input_value()=='strong'
+                assert lab.get_by_role('checkbox').is_checked()
+                assert lab.locator('select[name=prediction]').input_value()==''
+                assert result.inner_text()==''
+            page.reload()
+            page.get_by_role('button',name='Practice',exact=True).click()
+            assert result.inner_text()==''
+        print('PASS: ARC lesson and Playground, prediction gate, six cases, reset, keyboard, light/dark and four viewport sizes')
         assert not errors,errors
         browser.close();print('PASS: mobile viewport, navigation, role path, quiz feedback, replay, persistence, incident, no page errors')
 finally: pass

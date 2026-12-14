@@ -269,7 +269,7 @@
       ],
       "mechanism": "ARC inserts ownership operations according to compiler rules. A stored escaping closure may retain captured references. A weak capture breaks the strong edge but requires handling nil; an unowned capture can trap if its lifetime assumption fails.",
       "workedExample": "class Screen {\n    var onFinish: (() -> Void)?\n    func connect() {\n        onFinish = { [weak self] in self?.refresh() }\n    }\n    func refresh() {}\n}",
-      "guided": "Create a small SwiftPM test with a class Owner holding an escaping callback. Use a weak probe and compare strong capture with weak capture. The current starter does not include an ARC exercise.",
+      "guided": "From swift-labs, run swift test --filter testOwnership. The starter is expected to fail. Fix the callback capture and use the weak probe in the test to verify that the owner is released. Then compare the test’s stored closure cycle with the Playground’s temporary queue ownership.",
       "independent": "Create a delegate cycle example; compare weak delegate, explicit invalidation and lifetime-bound unowned reference using tests.",
       "failure": "A dismissed receipt view is never deinitialized. Inspect the memory graph and find a path that returns to the owner; remove only the ownership edge that should be non-owning.",
       "edgeCases": "A closure may be called after dismissal; weak references can be nil. Tasks and observers can extend lifetimes without forming permanent cycles.",
