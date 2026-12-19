@@ -8,7 +8,7 @@ root=Path(__file__).resolve().parents[1]/'site'
 html=(root/'index.html').read_text()
 html=re.sub(r'<link rel="stylesheet" href="([^"]+)">',lambda m:'<style>'+ (root/m[1]).read_text()+'</style>',html)
 html=re.sub(r'<script type="module" src="[^"]+"></script>','',html)
-js='\n'.join((root/'platform'/f).read_text() for f in ['engine.js','studio.js','app.js'])
+js='\n'.join((root/'platform'/f).read_text() for f in ['engine.js','studio.js','ownership.js','copy-on-write.js','app.js'])
 js=re.sub(r'^import .*?;\n','',js,flags=re.M);js=re.sub(r'^export ','',js,flags=re.M)
 data=json.loads((root/'content/ios.json').read_text())
 with sync_playwright() as p:

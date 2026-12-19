@@ -65,6 +65,40 @@ try:
             page.get_by_role('button',name='Practice',exact=True).click()
             assert result.inner_text()==''
         print('PASS: ARC lesson and Playground, prediction gate, six cases, reset, keyboard, light/dark and four viewport sizes')
+        for width in (320,390,768,1440):
+            page.set_viewport_size({'width':width,'height':844})
+            page.goto('https://academy.test/#playground')
+            card=page.locator('article').filter(has=page.get_by_role('heading',name='Swift values and money',exact=True))
+            card.get_by_role('link').click()
+            lab=page.locator('section[aria-labelledby="cow-title"]')
+            assert not lab.is_visible()
+            page.get_by_role('button',name='Practice',exact=True).press('Enter')
+            lab.wait_for()
+            target=lab.locator('#cow-target')
+            prediction=lab.locator('#cow-prediction')
+            reveal=lab.get_by_role('button',name='Reveal array values')
+            status=lab.get_by_role('status')
+            reveal.press('Enter')
+            assert not prediction.evaluate('(el)=>el.validity.valid') and not status.inner_text()
+            for theme in ('dark','light'):
+                page.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                for action in ('copy','original','neither'):
+                    target.select_option(action)
+                    prediction.select_option(action)
+                    reveal.press('Enter')
+                    a='1250, 500'+(', 250' if action=='original' else '')
+                    b='1250, 500'+(', 250' if action=='copy' else '')
+                    assert status.inner_text().startswith(f'Correct. Original: [{a}]. Copy: [{b}].')
+                    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                prediction.select_option('both')
+                reveal.click()
+                assert status.inner_text().startswith('Not quite.')
+                lab.get_by_role('button',name='Reset').click()
+                assert not status.inner_text() and not prediction.input_value() and target.input_value()=='copy'
+            page.reload()
+            page.get_by_role('button',name='Practice',exact=True).click()
+            assert not status.inner_text()
+        print('PASS: copy-on-write, prediction gate, three outcomes, reset, keyboard, both themes and four widths')
         assert not errors,errors
         browser.close();print('PASS: mobile viewport, navigation, role path, quiz feedback, replay, persistence, incident, no page errors')
 finally: pass
