@@ -402,6 +402,8 @@ try:
             for theme in ('light','dark'):
                 page.set_viewport_size({'width':width,'height':844})
                 page.goto('https://academy.test/#values/practice')
+                # The preceding suite can leave this exact URL on Demonstrate. Reload exercises the actual deep link.
+                page.reload()
                 grid=page.locator('.practice-grid');grid.wait_for()
                 page.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
                 page.emulate_media(reduced_motion='reduce')
