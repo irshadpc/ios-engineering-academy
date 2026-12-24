@@ -99,6 +99,47 @@ try:
             page.get_by_role('button',name='Practice',exact=True).click()
             assert not status.inner_text()
         print('PASS: copy-on-write, prediction gate, three outcomes, reset, keyboard, both themes and four widths')
+        for width in (320,390,768,1440):
+            for theme in ('dark','light'):
+                page.set_viewport_size({'width':width,'height':844})
+                page.goto('https://academy.test/#review')
+                heading=page.get_by_role('heading',name='Review queue')
+                heading.wait_for()
+                page.evaluate("(t)=>{localStorage.setItem('uea-theme',t);document.documentElement.dataset.theme=t}",theme)
+                recorded=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")
+                history_length=page.evaluate('history.length')
+                skip=page.get_by_role('link',name='Skip to learning')
+                skip.focus()
+                skip.press('Enter')
+                assert page.evaluate("location.hash")=='#review'
+                assert page.evaluate('history.length')==history_length
+                assert page.evaluate("document.activeElement.id")=='main'
+                assert heading.is_visible()
+                if width<=760 and not page.locator('#search').is_visible():
+                    page.locator('#curriculum-toggle').click()
+                page.fill('#search','copy-on-write')
+                nav=page.locator('#nav')
+                live=nav.get_by_role('link',name='Copy-on-write · Values → Practice')
+                assert live.is_visible()
+                assert nav.get_by_text('Copy-on-write, exclusivity and dynamic dispatch · planned',exact=True).is_visible()
+                assert nav.get_by_role('link',name='Copy-on-write, exclusivity and dynamic dispatch').count()==0
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                live.press('Enter')
+                page.get_by_role('heading',name='Swift values and money').wait_for()
+                page.get_by_role('button',name='Practice',exact=True).press('Enter')
+                page.select_option('#cow-target','copy')
+                page.select_option('#cow-prediction','copy')
+                page.get_by_role('button',name='Reveal array values').press('Enter')
+                assert page.locator('#cow-result').inner_text().startswith('Correct. Original: [1250, 500]. Copy: [1250, 500, 250].')
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                page.reload()
+                page.get_by_role('button',name='Demonstrate',exact=True).click()
+                assert page.locator('#evidence').input_value()==recorded
+                assert page.locator('html').get_attribute('data-theme')==theme
+                page.locator('.primary-nav a[href="#home"]').click()
+                resume=page.locator('.hero .action-primary')
+                assert 'Resume learning' in resume.inner_text() and resume.get_attribute('href')=='#values'
+        print('PASS: keyboard skip preserves route/history, live lab search and planned topic, real copy mutation, resume/evidence/theme across reload, eight viewport/theme cases')
         assert not errors,errors
         browser.close();print('PASS: mobile viewport, navigation, role path, quiz feedback, replay, persistence, incident, no page errors')
 finally: pass
