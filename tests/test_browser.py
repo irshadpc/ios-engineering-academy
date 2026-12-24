@@ -13,6 +13,40 @@ try:
             if f.is_file(): route.fulfill(status=200,body=f.read_bytes(),content_type=mimetypes.guess_type(f.name)[0] or 'application/octet-stream')
             else: route.fulfill(status=404,body='not found')
         page.route('https://academy.test/**',serve)
+        # Home regression: exercise new preview and resume in every supported layout.
+        for width in (320,390,768,1440):
+            page.set_viewport_size({'width':width,'height':844})
+            page.goto('https://academy.test/#home')
+            page.locator('#resume-title').wait_for()
+            for theme in ('light','dark'):
+                page.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                page.emulate_media(reduced_motion='reduce')
+                preview=page.locator('.home-preview')
+                assert preview.is_visible()
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                copy=preview.get_by_role('button',name='Only copy',exact=True)
+                wrong=preview.get_by_role('button',name='Both',exact=True)
+                assert copy.evaluate('(e)=>e.getBoundingClientRect().height>=44')
+                wrong.focus()
+                assert wrong.evaluate('(e)=>e.matches(":focus-visible")')
+                assert copy.evaluate('''e => {
+                    const css=getComputedStyle(e);
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const a=lum(css.color), b=lum(css.backgroundColor);
+                    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                }''')
+                page.keyboard.press('Enter')
+                assert preview.locator('#home-result').inner_text().startswith('Not quite.')
+                assert preview.locator('#home-original').inner_text()=='[1250, 500]'
+                assert preview.locator('#home-copy').inner_text()=='[1250, 500, 250]'
+                preview.get_by_role('button',name='Reset preview').click()
+                assert preview.locator('#home-copy').inner_text()=='[1250, 500]'
+                copy.focus()
+                page.keyboard.press('Enter')
+                assert preview.locator('#home-result').inner_text().startswith('Correct.')
+                preview.get_by_role('button',name='Reset preview').click()
+        print('PASS: Home prediction, reset, keyboard, touch targets, reduced motion, both themes, four widths and overflow')
+        page.set_viewport_size({'width':390,'height':844})
         page.goto('https://academy.test/');page.get_by_role('heading',name='iOS Engineering Academy').wait_for()
         page.click('#curriculum-toggle');page.select_option('#role','architect');page.get_by_role('heading',name='Systems Architect path').wait_for()
         page.goto('https://academy.test/#values');page.get_by_role('heading',name='Swift values and money').wait_for()
@@ -20,6 +54,14 @@ try:
         page.get_by_role('button',name='Practice',exact=True).click();page.select_option('#scenario','conflict');page.click('#run');assert 'conflict' in page.locator('#result').inner_text()
         page.get_by_role('button',name='Demonstrate',exact=True).click();page.fill('#evidence','local test attempt');page.click('#record');page.reload();page.get_by_role('button',name='Demonstrate',exact=True).click();page.wait_for_selector('#evidence');assert page.locator('#evidence').input_value()=='local test attempt'
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+        page.goto('https://academy.test/#home')
+        assert page.locator('#resume-title').inner_text()=='Swift values and money'
+        assert '1 of 11' in page.locator('.home-evidence').inner_text()
+        page.reload()
+        page.locator('#resume-title').wait_for()
+        assert '1 of 11' in page.locator('.home-evidence').inner_text()
+        page.get_by_role('link',name='Resume lesson',exact=False).click()
+        page.get_by_role('heading',name='Swift values and money').wait_for()
         page.goto('https://academy.test/#incidents');page.get_by_role('heading',name='Incident studio').wait_for();page.locator('[data-incident="0"][data-answer="1"]').click();assert 'Correct' in page.locator('#incident-0').inner_text()
         for width in (320,390,768,1440):
             page.set_viewport_size({'width':width,'height':844})

@@ -21,7 +21,7 @@ export function renderHome(main, data, state, roleId, esc) {
   const {role, resume, resumed, completed, total, modules} = homeSummary(data, state, roleId);
   main.innerHTML = `
     <div class="academy-home">
-      <div class="home-heading"><h1>Learn iOS engineering</h1><p>Build confidence in Swift, one mechanism at a time.</p></div>
+      <div class="home-heading"><h1>${esc(data.title)}</h1><p>Build confidence in Swift, one mechanism at a time.</p></div>
       <div class="home-workspace">
         <section class="home-resume card" aria-labelledby="resume-title">
           <p class="home-kicker">${resumed ? 'Continue learning' : 'Start learning'} · Module ${esc(resume.module)}</p>
