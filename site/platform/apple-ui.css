@@ -123,3 +123,29 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 .module-roadmap li{padding:.35rem .15rem;line-height:1.4}
 @media(max-width:760px){.module-grid{grid-template-columns:minmax(0,1fr)}.home-module{border-radius:16px}}
 @media(max-width:360px){.module-mechanism li{font-size:.78rem}.module-mechanism ol{grid-template-columns:minmax(0,1fr)}}
+
+/* Compact header and modal search on iPhone; one real curriculum tree across layouts. */
+#curriculum-toggle{display:none}
+#curriculum-sheet{color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:0;width:min(440px,calc(100% - 24px));max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));margin:max(12px,env(safe-area-inset-top)) auto auto;overflow:hidden;box-shadow:0 12px 48px #0004}
+#curriculum-sheet[open]{display:flex;flex-direction:column}
+#curriculum-sheet::backdrop{background:#0008}
+.sheet-heading{display:flex;justify-content:space-between;align-items:center;gap:.75rem;padding:.7rem 1rem;border-bottom:1px solid var(--line);flex:none}
+.sheet-heading h2{font-size:1.12rem;line-height:1.3;margin:0}
+#curriculum-close{font-weight:650;color:var(--accent);flex:none;min-width:44px}
+#curriculum-sheet-content{overflow:auto;overscroll-behavior:contain;min-height:0;padding:.2rem 1rem 1rem;scroll-padding:8px}
+#curriculum-sheet-content label{font-size:.82rem;color:var(--muted)}
+#curriculum-sheet-content nav a,#curriculum-sheet-content nav summary{min-height:44px;padding:.65rem .25rem;overflow-wrap:anywhere}
+#curriculum-sheet-content nav summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:5px}
+#curriculum-sheet-content #search{font-size:16px;min-height:44px}
+#curriculum-sheet-content #search:focus-visible{outline-offset:2px}
+@media(max-width:760px){
+  html.curriculum-open,html.curriculum-open body{overflow:hidden}
+  header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.4rem;padding:.55rem 1rem;padding-top:max(.55rem,env(safe-area-inset-top));padding-left:max(1rem,env(safe-area-inset-left));padding-right:max(1rem,env(safe-area-inset-right))}
+  header .brand{margin:0;min-width:0;line-height:1.25;font-size:.9rem;gap:.45rem}
+  #curriculum-toggle{display:flex;align-items:center;justify-content:center;gap:.3rem;min-width:44px;width:auto;padding:.4rem .5rem;color:var(--accent);font-size:.83rem;font-weight:650}
+  #curriculum-toggle svg{width:18px;height:18px;flex:none}
+  #theme{min-width:44px;font-size:.83rem;padding:.4rem .55rem}
+  #curriculum{display:none}
+  #curriculum-sheet .search-hint{display:none}
+}
+@media(max-width:360px){#curriculum-toggle span{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
