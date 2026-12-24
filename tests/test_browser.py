@@ -372,6 +372,9 @@ try:
                     page.keyboard.press('Control+k')
                     assert search.input_value()=='copy-on-write' and sheet.is_visible()
                 search.press('Enter');page.wait_for_url('**/#values/practice')
+                # Hash URL updates before the asynchronous hashchange render; wait for the actual selected panel.
+                sheet.wait_for(state='hidden')
+                page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Practice').wait_for()
                 assert not sheet.is_visible() and page.get_by_role('button',name='Practice',exact=True).get_attribute('aria-pressed')=='true'
                 assert main.evaluate('(e)=>e===document.activeElement')
                 page.get_by_role('button',name='Demonstrate',exact=True).click()
