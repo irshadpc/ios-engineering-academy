@@ -14,8 +14,23 @@ export function searchCurriculum(data, labs, query) {
   };
 }
 
+// Section navigation is presentation state, never learner evidence.
+export const lessonSections = Object.freeze(['understand','practice','analyze','demonstrate']);
+export function validSection(section) {
+  return lessonSections.includes(section) ? section : lessonSections[0];
+}
+export function sectionLabel(section) {
+  const name=validSection(section);
+  return name[0].toUpperCase()+name.slice(1);
+}
+export function lessonHref(id,section) {
+  const name=validSection(section);
+  return '#'+id+(name==='understand'?'':'/'+name);
+}
 export function lessonRoute(hash) {
   const value = hash.replace(/^#/,'') || 'home';
-  const match = /^([^/]+)\/practice$/.exec(value);
-  return {id:match ? match[1] : value, practice:!!match};
+  const [id,section,...rest]=value.split('/');
+  return section && !rest.length && lessonSections.includes(section)
+    ? {id,section}
+    : {id:value,section:lessonSections[0]};
 }

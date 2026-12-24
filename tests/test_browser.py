@@ -36,6 +36,19 @@ try:
                     tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
                     tab.evaluate('window.scrollTo(0,0)')
                     tab.screenshot(path=f'browser-evidence/lesson-{prefix}-{width}-{theme}.png')
+        def resume_screenshots(tab,prefix):
+            # Identical synthetic navigation position, independent of learning evidence.
+            tab.goto('https://academy.test/#home')
+            tab.locator('#resume-title').wait_for()
+            tab.evaluate("localStorage.setItem('uea-ios-v1',JSON.stringify({lastLesson:'values',lastSection:'demonstrate'}))")
+            tab.reload()
+            tab.locator('#resume-title').wait_for()
+            for width in (390,1440):
+                tab.set_viewport_size({'width':width,'height':844})
+                for theme in ('light','dark'):
+                    tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                    tab.evaluate('window.scrollTo(0,0)')
+                    tab.screenshot(path=f'browser-evidence/resume-{prefix}-{width}-{theme}.png')
         if baseline.is_dir():
             before=browser.new_page()
             def serve_before(route):
@@ -56,6 +69,7 @@ try:
                     before.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
                     before.screenshot(path=f'browser-evidence/search-before-{width}-{theme}.png')
             lesson_screenshots(before,'before')
+            resume_screenshots(before,'before')
             before.close()
         module_screenshots(page,'after')
         page.evaluate('window.scrollTo(0,0)')
@@ -263,12 +277,16 @@ try:
                 page.keyboard.press('Control+k')
                 search.fill('copy on write')
                 search.press('Enter')
-                assert page.get_by_role('button',name='Practice',exact=True).get_attribute('aria-pressed')=='true'
+                page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Practice').wait_for()
+                page.go_back()
+                page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Demonstrate').wait_for()
+                page.go_back()
+                page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Practice').wait_for()
                 page.go_back()
                 heading.wait_for()
                 page.locator('.primary-nav a[href="#home"]').click()
                 resume=page.locator('.home-resume .action-primary')
-                assert 'Resume lesson' in resume.inner_text() and resume.get_attribute('href')=='#values'
+                assert 'Resume lesson' in resume.inner_text() and resume.get_attribute('href')=='#values/practice'
                 page.goto('https://academy.test/#values')
                 assert page.get_by_role('button',name='Understand',exact=True).get_attribute('aria-pressed')=='true'
         print('PASS: skip preserves review/history, keyboard search/empty state, direct practice link/reload/back, planned results, saved evidence/theme, eight viewport/theme cases')
@@ -402,7 +420,7 @@ try:
             for theme in ('light','dark'):
                 page.set_viewport_size({'width':width,'height':844})
                 page.goto('https://academy.test/#values/practice')
-                # The preceding suite can leave this exact URL on Demonstrate. Reload exercises the actual deep link.
+                # Reload also exercises the persisted deep-link contract.
                 page.reload()
                 grid=page.locator('.practice-grid');grid.wait_for()
                 page.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
@@ -452,7 +470,61 @@ try:
                 footer.get_by_role('link',name='← Previous lesson Swift values and money').click()
                 page.get_by_role('heading',name='Swift values and money').wait_for()
                 assert tabs.get_by_role('button',name='Understand',exact=True).get_attribute('aria-pressed')=='true'
+        # Section links, browser history and resume are navigation state, not completion.
+        for width in (320,390,768,1440):
+            for theme in ('light','dark'):
+                page.set_viewport_size({'width':width,'height':844})
+                page.goto('https://academy.test/#values/practice')
+                page.reload()
+                tabs=page.locator('.topic-tabs')
+                tabs.locator('button[aria-pressed=true]').filter(has_text='Practice').wait_for()
+                page.evaluate("(t)=>{localStorage.setItem('uea-theme',t);document.documentElement.dataset.theme=t}",theme)
+                page.emulate_media(reduced_motion='reduce')
+                original=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")
+                page.select_option('#cow-prediction','copy')
+                page.get_by_role('button',name='Reveal array values').press('Enter')
+                assert page.locator('#cow-result').inner_text().startswith('Correct.')
+                start=page.evaluate('history.length')
+                tabs.get_by_role('button',name='Practice',exact=True).click()
+                assert page.evaluate('history.length')==start
+                tabs.get_by_role('button',name='Analyze',exact=True).press('Enter')
+                assert page.evaluate('location.hash')=='#values/analyze'
+                page.locator('[data-choice="1"]').click()
+                tabs.get_by_role('button',name='Demonstrate',exact=True).press('Enter')
+                assert page.evaluate('location.hash')=='#values/demonstrate'
+                page.locator('#evidence').fill('unsaved draft')
+                page.go_back()
+                tabs.locator('button[aria-pressed=true]').filter(has_text='Analyze').wait_for()
+                assert page.locator('#feedback').inner_text().startswith('Correct.')
+                page.go_back()
+                tabs.locator('button[aria-pressed=true]').filter(has_text='Practice').wait_for()
+                assert page.locator('#cow-result').inner_text().startswith('Correct.')
+                page.go_forward()
+                tabs.locator('button[aria-pressed=true]').filter(has_text='Analyze').wait_for()
+                page.go_forward()
+                tabs.locator('button[aria-pressed=true]').filter(has_text='Demonstrate').wait_for()
+                assert page.locator('#evidence').input_value()=='unsaved draft'
+                assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==original
+                page.reload()
+                tabs.locator('button[aria-pressed=true]').filter(has_text='Demonstrate').wait_for()
+                assert page.locator('#evidence').input_value()==original
+                page.locator('.primary-nav a[href="#home"]').click()
+                resume=page.locator('.home-resume .action-primary')
+                resume.wait_for()
+                assert resume.get_attribute('href')=='#values/demonstrate'
+                assert page.locator('.home-objective').inner_text()=='Demonstrate · Section 4 of 4'
+                assert '1 of 11' in page.locator('.home-evidence').inner_text()
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                page.reload()
+                resume.wait_for()
+                resume.press('Enter')
+                tabs.locator('button[aria-pressed=true]').filter(has_text='Demonstrate').wait_for()
+                assert page.locator('#evidence').input_value()==original
+                page.goto('https://academy.test/#values/understand')
+                tabs.locator('button[aria-pressed=true]').filter(has_text='Understand').wait_for()
+        print('PASS: section links, reload and resume, direct aliases, Back/Forward preserving mounted work, evidence separated, eight viewport/theme cases')
         lesson_screenshots(page,'after')
+        resume_screenshots(page,'after')
         print('PASS: lesson workspace splitting/stacking, section stepper keyboard/focus, preserved lab/quiz/evidence, named adjacent lessons, eight viewport/theme cases')
         assert not errors,errors
         browser.close();print('PASS: mobile viewport, navigation, role path, quiz feedback, replay, persistence, incident, no page errors')

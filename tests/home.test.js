@@ -47,3 +47,14 @@ test('missing and planned lesson references never become actionable', () => {
   assert.equal(s.recorded,0);
   assert(s.plannedTopics.some(t=>t.lesson==='missing'));
 });
+
+test('resume section is validated and scoped to an authored last lesson, not evidence',()=>{
+  for(const section of ['understand','practice','analyze','demonstrate']){
+    const s=homeSummary(data,{lastLesson:'arc',lastSection:section},'senior');
+    assert.equal(s.resumeSection,section);
+    assert.equal(s.completed,0);
+  }
+  for(const state of [{lastLesson:'arc'},{lastLesson:'arc',lastSection:'removed'},{lastLesson:'removed',lastSection:'practice'},{lastSection:'analyze'}]){
+    assert.equal(homeSummary(data,state,'senior').resumeSection,'understand');
+  }
+});
