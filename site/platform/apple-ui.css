@@ -13,3 +13,40 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){header,.primary-nav{background:var(--panel);backdrop-filter:none;-webkit-backdrop-filter:none}.card,section.lab,.hero{box-shadow:none}}
 /* A filtered ancestor traps fixed descendants; keep the mobile header opaque. */
 @media(max-width:760px){header{background:var(--panel);backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+/* Home: a learner's next action and a small, playable mechanism, not a brochure. */
+.academy-home{display:grid;gap:1.25rem}
+.home-heading h1{margin:0;font-size:clamp(1.85rem,3.5vw,2.9rem)}
+.home-heading p,.home-modules>p{margin:.25rem 0;color:var(--muted)}
+.home-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:stretch}
+.home-workspace>.card{margin:0;padding:clamp(1rem,2.5vw,1.65rem);min-width:0}
+.home-kicker{font-size:.8rem;font-weight:650;color:var(--accent);margin:0 0 .45rem}
+.home-workspace h2{font-size:clamp(1.35rem,2.1vw,1.85rem);margin:0 0 .5rem}
+.home-workspace p:not(.home-kicker){margin:.5rem 0 1rem}
+.home-resume{display:flex;flex-direction:column;align-items:flex-start}
+.home-resume .action-primary{margin:.25rem 0 1rem}
+.home-evidence{width:100%;margin-top:auto;padding-top:1rem;border-top:1px solid var(--line);font-size:.88rem}
+.academy-home progress{width:100%;height:8px;display:block;margin:.55rem 0;accent-color:var(--accent);border:0;border-radius:10px;overflow:hidden;background:var(--line)}
+.academy-home progress::-webkit-progress-bar{background:var(--line)}
+.academy-home progress::-webkit-progress-value{background:var(--accent)}
+.academy-home progress::-moz-progress-bar{background:var(--accent)}
+.home-shortcuts{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:.65rem}
+.home-shortcuts a,.home-practice{display:inline-flex;align-items:center;min-height:44px;font-weight:650}
+.home-preview pre{margin:.6rem 0;padding:.75rem;white-space:pre-wrap;background:var(--soft)}
+.home-arrays{display:grid;gap:.4rem}
+.home-arrays>div{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:.4rem;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.55rem .65rem}
+.home-arrays span{font-size:.82rem;font-weight:650}
+.home-arrays code{font-size:.84rem;overflow-wrap:anywhere}
+.home-predict fieldset{border:0;padding:0;margin:.6rem 0 0;min-width:0}
+.home-predict legend{font-weight:650;font-size:.9rem;padding:0;margin-bottom:.35rem}
+.home-options{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.home-options button{padding:.4rem;font-size:.9rem;font-weight:650;color:var(--accent);border-color:var(--accent);min-width:0}
+.home-predict #home-result{min-height:3em;font-size:.85rem;margin:.65rem 0;color:var(--text)}
+.home-reset{font-size:.82rem;margin-bottom:.5rem;padding:.35rem .65rem}
+.home-practice{display:flex;margin-top:.25rem}
+.home-modules h2{margin:0;font-size:1.35rem}
+.home-modules .grid{margin-top:1rem}
+.home-module h3{margin:0 0 .5rem}
+.home-module-progress{font-size:.78rem;color:var(--muted);margin:.5rem 0 .9rem}
+.home-recorded{font-size:.8rem;color:var(--muted)}
+@media(min-width:1050px){.home-workspace{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
