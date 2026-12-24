@@ -12,6 +12,7 @@ test('search separates published copy-on-write lab and planned runtime topic',()
   }
 });
 test('search recognizes multiple tokens, actual labs, and empty results',()=>{
+  assert(searchCurriculum(data,iosLabs,'swiftui reorder').labs.some(l=>l.lesson==='state'));
   assert(searchCurriculum(data,iosLabs,'weak capture').labs.some(l=>l.lesson==='arc'));
   assert(searchCurriculum(data,iosLabs,'URLSession').lessons.some(l=>l.id==='http'));
   assert.deepEqual(searchCurriculum(data,iosLabs,'unknown xyz'),{lessons:[],labs:[],planned:[]});

@@ -49,6 +49,25 @@ try:
                     tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
                     tab.evaluate('window.scrollTo(0,0)')
                     tab.screenshot(path=f'browser-evidence/resume-{prefix}-{width}-{theme}.png')
+        def identity_screenshots(tab,prefix):
+            for width in (390,1440):
+                tab.set_viewport_size({'width':width,'height':844})
+                tab.goto('https://academy.test/#state/practice')
+                host=tab.locator('#interactive')
+                host.locator('.lab').wait_for()
+                for theme in ('light','dark'):
+                    tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                    if prefix=='after':
+                        tab.select_option('#identity-strategy','position')
+                        tab.select_option('#identity-operation','insert')
+                        tab.select_option('#identity-prediction','T-103')
+                        tab.get_by_role('button',name='Apply update').click()
+                    host.evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
+                    tab.screenshot(path=f'browser-evidence/identity-{prefix}-{width}-{theme}.png')
+                    if prefix=='after':
+                        tab.locator('#identity-after-panel').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
+                        tab.screenshot(path=f'browser-evidence/identity-outcome-{width}-{theme}.png')
+                        tab.locator('.identity-lab').get_by_role('button',name='Reset').click()
         if baseline.is_dir():
             before=browser.new_page()
             def serve_before(route):
@@ -70,6 +89,7 @@ try:
                     before.screenshot(path=f'browser-evidence/search-before-{width}-{theme}.png')
             lesson_screenshots(before,'before')
             resume_screenshots(before,'before')
+            identity_screenshots(before,'before')
             before.close()
         module_screenshots(page,'after')
         page.evaluate('window.scrollTo(0,0)')
@@ -523,6 +543,72 @@ try:
                 page.goto('https://academy.test/#values/understand')
                 tabs.locator('button[aria-pressed=true]').filter(has_text='Understand').wait_for()
         print('PASS: section links, reload and resume, direct aliases, Back/Forward preserving mounted work, evidence separated, eight viewport/theme cases')
+        # Real identity practice: wrong association, loss and preservation are distinct.
+        page.set_viewport_size({'width':1440,'height':844})
+        page.locator('#curriculum #role').wait_for()
+        page.locator('#role').select_option('senior')
+        for width in (320,390,768,1440):
+            for theme in ('light','dark'):
+                page.set_viewport_size({'width':width,'height':844})
+                page.goto('https://academy.test/#playground')
+                card=page.locator('article').filter(has=page.get_by_role('heading',name='SwiftUI state, identity and rendering'))
+                link=card.get_by_role('link',name='Open identity lab')
+                link.wait_for()
+                assert link.get_attribute('href')=='#state/practice'
+                link.press('Enter')
+                lab=page.locator('.identity-lab');lab.wait_for()
+                page.evaluate("(t)=>{localStorage.setItem('uea-theme',t);document.documentElement.dataset.theme=t}",theme)
+                page.emulate_media(reduced_motion='reduce')
+                previous=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")
+                assert page.locator('.topic-tabs button[aria-pressed=true]').inner_text()=='Practice'
+                strategy=lab.locator('#identity-strategy');operation=lab.locator('#identity-operation')
+                prediction=lab.locator('#identity-prediction');after=lab.locator('#identity-after-panel')
+                result=lab.get_by_role('status');run=lab.get_by_role('button',name='Apply update');reset=lab.get_by_role('button',name='Reset')
+                run.press('Enter')
+                assert not after.is_visible() and not prediction.evaluate('(e)=>e.validity.valid')
+                assert lab.locator('#identity-before li').count()==2
+                assert run.evaluate('e=>e.getBoundingClientRect().height>=44')
+                run.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert run.evaluate('e=>e.matches(":focus-visible")')
+                assert run.evaluate('''e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const s=getComputedStyle(e),a=lum(s.color),b=lum(s.backgroundColor);
+                    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                }''')
+                for update,wrong in [('reverse','T-102'),('insert','T-103')]:
+                    for mode,owner in [('stable','T-101'),('position',wrong),('fresh','none')]:
+                        operation.select_option(update);strategy.select_option(mode)
+                        assert not after.is_visible() and prediction.input_value()==''
+                        prediction.select_option(owner)
+                        run.press('Enter')
+                        assert result.inner_text().startswith('Correct.')
+                        rows=after.locator('li')
+                        assert rows.count()==(2 if update=='reverse' else 3)
+                        actual=[r for r in rows.all_inner_texts() if 'Draft note' in r]
+                        assert len(actual)==(0 if owner=='none' else 1)
+                        if actual: assert owner in actual[0]
+                        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                        reset.press('Enter')
+                        assert strategy.input_value()=='stable' and operation.input_value()=='reverse'
+                        assert prediction.input_value()=='' and not after.is_visible()
+                prediction.select_option('T-102');run.press('Enter')
+                assert result.inner_text().startswith('Not quite.')
+                page.get_by_role('button',name='Analyze',exact=True).click()
+                page.go_back();lab.wait_for()
+                assert result.inner_text().startswith('Not quite.')
+                assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==previous
+                assert not page.evaluate("Boolean(JSON.parse(localStorage.getItem('uea-ios-v1')).state?.evidence)")
+                page.reload();lab.wait_for();assert not after.is_visible()
+                page.keyboard.press('Control+k')
+                page.locator('#search').fill('swiftui reorder')
+                page.locator('#nav .search-group a[href="#state/practice"]').wait_for()
+                page.locator('#search').press('Enter');lab.wait_for()
+                assert page.locator('.topic-tabs button[aria-pressed=true]').inner_text()=='Practice'
+                page.locator('.primary-nav a[href="#home"]').click()
+                identity_card=page.locator('article.home-module').filter(has=page.get_by_role('heading',name='iOS platform & interface'))
+                assert identity_card.locator('.module-lab-link').get_attribute('href')=='#state/practice'
+        print('PASS: SwiftUI row identity, six outcomes, wrong prediction, reset, keyboard, search/module/playground, history without fake evidence, eight viewport/theme cases')
+        identity_screenshots(page,'after')
         lesson_screenshots(page,'after')
         resume_screenshots(page,'after')
         print('PASS: lesson workspace splitting/stacking, section stepper keyboard/focus, preserved lab/quiz/evidence, named adjacent lessons, eight viewport/theme cases')

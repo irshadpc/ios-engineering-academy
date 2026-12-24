@@ -306,7 +306,7 @@
         "Predict state loss when identity changes",
         "Design a stable list identity"
       ],
-      "definition": "SwUI state is framework-managed storage associated with a view identity. A View value describes UI; its repeated construction is not equivalent to destroying all persistent state.",
+      "definition": "SwiftUI state is framework-managed storage associated with a view identity. A View value describes UI; its repeated construction is not equivalent to destroying all persistent state.",
       "firstPrinciples": "UI is a projection of state. The framework can recompute the description whenever dependencies change; side effects must not be triggered simply by computing body.",
       "mentalModel": [
         "User action",
@@ -337,7 +337,8 @@
       "challenge": "On a Mac, capture a reorder test and a large-text screenshot; document which state belongs to each feature.",
       "references": [
         "https://developer.apple.com/documentation/swiftui/state",
-        "https://developer.apple.com/documentation/swiftui/performance-analysis"
+        "https://developer.apple.com/documentation/swiftui/performance-analysis",
+        "https://developer.apple.com/videos/play/wwdc2021/10022/"
       ],
       "lab": "identity",
       "status": "pilot — editorial review pending"
