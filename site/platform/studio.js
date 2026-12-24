@@ -1,13 +1,53 @@
 // Subject-independent learning shell. Existing learner records remain in the app.
 export function setupStudio(){
   const root=document.documentElement,aside=document.getElementById('curriculum'),toggle=document.getElementById('curriculum-toggle');
-  const setCollapsed=collapsed=>{aside.dataset.collapsed=String(collapsed);toggle.setAttribute('aria-expanded',String(!collapsed));toggle.textContent=collapsed?'Curriculum & search':'Hide curriculum';};
-  const search=document.getElementById('search');
-  const mobile=()=>matchMedia('(max-width:760px)').matches;
-  toggle.onclick=()=>setCollapsed(aside.dataset.collapsed!=='true');
+  const sheet=document.getElementById('curriculum-sheet'),sheetContent=document.getElementById('curriculum-sheet-content');
+  const body=document.getElementById('curriculum-body'),search=document.getElementById('search'),main=document.getElementById('main');
+  const media=matchMedia('(max-width:760px)');
+  // Move the same controls between sidebar and native modal; do not duplicate IDs or learner state.
+  let returnFocus=toggle, returnScroll={x:0,y:0};
+  const restoreScroll=()=>window.scrollTo({left:returnScroll.x,top:returnScroll.y,behavior:'instant'});
+  function closeSheet(focus=returnFocus,preserveScroll=true){
+    if(!sheet.open)return;
+    sheet.close();root.classList.remove('curriculum-open');toggle.setAttribute('aria-expanded','false');
+    focus?.focus({preventScroll:true});
+    if(preserveScroll)restoreScroll();else window.scrollTo(0,0);
+  }
+  function openSheet(){
+    if(!media.matches)return;
+    adapt(); // A keyboard action may arrive before the media-query change event.
+    if(!sheet.open){
+      const active=document.activeElement;
+      returnFocus=active && active!==document.body && !sheet.contains(active)?active:toggle;
+      returnScroll={x:window.scrollX,y:window.scrollY};
+      root.classList.add('curriculum-open');sheet.showModal();toggle.setAttribute('aria-expanded','true');
+    }
+    search.focus({preventScroll:true});
+    restoreScroll();
+  }
+  function adapt(){
+    const active=document.activeElement;
+    if(media.matches){
+      if(body.parentElement!==sheetContent){sheetContent.append(body);if(body.contains(active))toggle.focus({preventScroll:true});}
+    }else{
+      const restore=sheet.open?(body.contains(active)?active:search):(active===toggle?search:null);
+      closeSheet(null);
+      if(body.parentElement!==aside)aside.append(body);
+      restore?.focus({preventScroll:true});
+    }
+  }
+  adapt();media.addEventListener('change',adapt);
+  toggle.addEventListener('click',openSheet);
+  document.getElementById('curriculum-close').addEventListener('click',()=>closeSheet());
+  sheet.addEventListener('cancel',e=>{e.preventDefault();closeSheet();});
+  // Keep the document's actual scroll container intact. Only allow pan/wheel inside the sheet's scroll region.
+  for(const type of ['wheel','touchmove'])document.addEventListener(type,e=>{
+    if(sheet.open&&!sheetContent.contains(e.target))e.preventDefault();
+  },{passive:false});
+  // Native dialog provides modal focus containment and background inertness.
   document.addEventListener('keydown',e=>{
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='k'){
-      e.preventDefault();if(mobile())setCollapsed(false);search.focus();search.select();
+      e.preventDefault();if(media.matches)openSheet();else adapt();search.focus({preventScroll:true});search.select();
     }
   });
   search.addEventListener('keydown',e=>{
@@ -17,12 +57,12 @@ export function setupStudio(){
     }else if(e.key==='Escape'){
       e.preventDefault();
       if(search.value){search.value='';search.dispatchEvent(new Event('input'));}
-      else if(mobile()){setCollapsed(true);toggle.focus();}
-      else document.getElementById('main').focus();
+      else if(media.matches)closeSheet();
+      else main.focus();
     }
   });
-  window.addEventListener('hashchange',()=>{if(matchMedia('(max-width:760px)').matches)setCollapsed(true);});
-  aside.addEventListener('click',e=>{if(e.target.closest('a[href^="#"]')&&matchMedia('(max-width:760px)').matches){setCollapsed(true);document.getElementById('main').focus();}});
+  window.addEventListener('hashchange',()=>closeSheet(main,false));
+  body.addEventListener('click',e=>{if(e.target.closest('a[href^="#"]')&&sheet.open)closeSheet(main,false);});
   try{const saved=localStorage.getItem('uea-theme');if(saved==='dark'||saved==='light')root.dataset.theme=saved;}catch{}
   const theme=document.getElementById('theme');theme.onclick=()=>{const dark=root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;root.dataset.theme=dark?'light':'dark';try{localStorage.setItem('uea-theme',root.dataset.theme);}catch{}};
 }

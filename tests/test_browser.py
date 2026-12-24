@@ -36,6 +36,15 @@ try:
                 else: route.fulfill(status=404,body='not found')
             before.route('https://academy.test/**',serve_before)
             module_screenshots(before,'before')
+            for width in (390,1440):
+                before.set_viewport_size({'width':width,'height':844})
+                before.goto('https://academy.test/#review')
+                before.get_by_role('heading',name='Review queue').wait_for()
+                before.keyboard.press('Control+k')
+                before.locator('#search').fill('copy-on-write')
+                for theme in ('light','dark'):
+                    before.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                    before.screenshot(path=f'browser-evidence/search-before-{width}-{theme}.png')
             before.close()
         module_screenshots(page,'after')
         page.evaluate('window.scrollTo(0,0)')
@@ -97,7 +106,7 @@ try:
         print('PASS: Home prediction, reset, keyboard, touch targets, reduced motion, both themes, four widths and overflow')
         page.set_viewport_size({'width':390,'height':844})
         page.goto('https://academy.test/');page.get_by_role('heading',name='iOS Engineering Academy').wait_for()
-        page.click('#curriculum-toggle');page.select_option('#role','architect');page.get_by_role('heading',name='Systems Architect path').wait_for()
+        page.click('#curriculum-toggle');page.select_option('#role','architect');page.click('#curriculum-close');page.get_by_role('heading',name='Systems Architect path').wait_for()
         page.goto('https://academy.test/#values');page.get_by_role('heading',name='Swift values and money').wait_for()
         page.get_by_role('button',name='Analyze',exact=True).click();assert not page.locator('#feedback').is_visible();page.locator('[data-choice="1"]').click();assert 'Correct' in page.locator('#feedback').inner_text()
         page.get_by_role('button',name='Practice',exact=True).click();page.select_option('#scenario','conflict');page.click('#run');assert 'conflict' in page.locator('#result').inner_text()
@@ -296,6 +305,87 @@ try:
                 page.locator('.primary-nav a[href="#home"]').click()
                 assert first.locator('progress').get_attribute('value')=='1'
         print('PASS: authored module cards, preview, roadmap disclosure, direct practice, contrast, focus, persistence, eight viewport/theme cases')
+        # Search is a bounded native modal on phone; the underlying route and scroll remain intact.
+        for width in (320,390,768,1440):
+            for theme in ('light','dark'):
+                page.set_viewport_size({'width':width,'height':844})
+                page.goto('https://academy.test/#values')
+                page.get_by_role('heading',name='Swift values and money').wait_for()
+                page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Understand').wait_for()
+                page.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                page.emulate_media(reduced_motion='reduce')
+                search=page.locator('#search'); sheet=page.locator('#curriculum-sheet')
+                toggle=page.locator('#curriculum-toggle'); main=page.locator('#main')
+                history=page.evaluate('history.length')
+                page.evaluate('window.scrollTo(0,300)')
+                scroll=page.evaluate('scrollY')
+                if width<=390:
+                    assert not sheet.is_visible() and toggle.is_visible() and not page.locator('#curriculum').is_visible()
+                    assert toggle.evaluate('(e)=>{let r=e.getBoundingClientRect();return r.width>=44 && r.height>=44 && r.right<=innerWidth}')
+                    box=toggle.bounding_box()
+                    assert box['y']>=0 and box['y']+box['height']<=844
+                    assert toggle.evaluate('(e)=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}')
+                    page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
+                    assert sheet.evaluate('(e)=>e.matches(":modal")')
+                    assert toggle.get_attribute('aria-expanded')=='true'
+                    assert search.evaluate('(e)=>e===document.activeElement')
+                    for control in (toggle,page.locator('#curriculum-close')):
+                        assert control.evaluate('''e=>{
+                            const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                            const style=getComputedStyle(e),a=lum(style.color),b=lum(style.backgroundColor);
+                            return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                        }''')
+                    assert sheet.evaluate('(e)=>{let r=e.getBoundingClientRect();return r.top>=0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight}')
+                    assert page.evaluate('scrollY')==scroll, (width,theme,scroll,page.evaluate('scrollY'))
+                    page.mouse.move(2,800);page.mouse.wheel(0,220)
+                    assert page.evaluate('scrollY')==scroll
+                    # Inert background cannot take programmatic focus during the modal.
+                    main.evaluate('(e)=>e.focus({preventScroll:true})')
+                    assert sheet.evaluate('(e)=>e.contains(document.activeElement)')
+                    search.fill('arc')
+                    assert page.locator('#nav .search-group a').count()>0
+                    for _ in range(10):
+                        page.keyboard.press('Tab')
+                        assert page.evaluate('document.activeElement===document.body || document.querySelector("#curriculum-sheet").contains(document.activeElement)')
+                    page.locator('#curriculum-close').click()
+                    assert not sheet.is_visible() and toggle.get_attribute('aria-expanded')=='false'
+                    assert toggle.evaluate('(e)=>e===document.activeElement')
+                    assert page.evaluate('scrollY')==scroll, (width,theme,scroll,page.evaluate('scrollY'))
+                    toggle.click()
+                    assert search.input_value()=='arc'
+                    search.press('Escape');assert search.input_value()=='' and sheet.is_visible()
+                    search.press('Escape');assert not sheet.is_visible()
+                else:
+                    assert not toggle.is_visible() and page.locator('#curriculum').is_visible() and not sheet.is_visible()
+                    assert page.locator('#curriculum #search').count()==1
+                assert page.evaluate('location.hash')=='#values' and page.evaluate('history.length')==history
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                page.keyboard.press('Control+k');search.fill('copy-on-write')
+                assert page.locator('#search').count()==1
+                if width<=390:
+                    assert sheet.is_visible()
+                    page.set_viewport_size({'width':768,'height':844})
+                    page.locator('#curriculum #search').wait_for()
+                    assert not sheet.is_visible() and search.input_value()=='copy-on-write'
+                    assert search.evaluate('(e)=>document.activeElement===e')
+                    page.set_viewport_size({'width':width,'height':844})
+                    toggle.wait_for();assert not sheet.is_visible()
+                    page.wait_for_function('document.querySelector("#curriculum-sheet #search")!==null')
+                    page.keyboard.press('Control+k')
+                    assert search.input_value()=='copy-on-write' and sheet.is_visible()
+                link=page.locator('#nav .search-group a').first
+                link.wait_for();assert link.get_attribute('href')=='#values/practice'
+                assert search.evaluate('(e)=>document.activeElement===e')
+                print('Modal navigation case:',width,theme,page.url,search.input_value(),link.get_attribute('href'),flush=True)
+                search.press('Enter');page.wait_for_url('**/#values/practice')
+                # Hash URL updates before the asynchronous hashchange render; wait for the actual selected panel.
+                sheet.wait_for(state='hidden')
+                page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Practice').wait_for()
+                assert not sheet.is_visible() and page.get_by_role('button',name='Practice',exact=True).get_attribute('aria-pressed')=='true'
+                assert main.evaluate('(e)=>e===document.activeElement')
+                page.get_by_role('button',name='Demonstrate',exact=True).click()
+                assert page.locator('#evidence').input_value()=='local test attempt'
+        print('PASS: compact header, native mobile modal, focus containment/return, scroll and query preservation, resize, direct navigation and evidence across eight viewport/theme cases')
         assert not errors,errors
         browser.close();print('PASS: mobile viewport, navigation, role path, quiz feedback, replay, persistence, incident, no page errors')
 finally: pass
