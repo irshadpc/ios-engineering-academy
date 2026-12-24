@@ -28,6 +28,8 @@ try:
                 wrong=preview.get_by_role('button',name='Both',exact=True)
                 assert copy.evaluate('(e)=>e.getBoundingClientRect().height>=44')
                 wrong.focus()
+                page.keyboard.press('Tab')
+                page.keyboard.press('Shift+Tab')
                 assert wrong.evaluate('(e)=>e.matches(":focus-visible")')
                 assert copy.evaluate('''e => {
                     const css=getComputedStyle(e);
@@ -45,6 +47,11 @@ try:
                 page.keyboard.press('Enter')
                 assert preview.locator('#home-result').inner_text().startswith('Correct.')
                 preview.get_by_role('button',name='Reset preview').click()
+                if width in (390,1440):
+                    evidence=Path('browser-evidence')
+                    evidence.mkdir(exist_ok=True)
+                    page.evaluate('window.scrollTo(0, 0)')
+                    page.screenshot(path=str(evidence/f'home-{width}-{theme}.png'))
         print('PASS: Home prediction, reset, keyboard, touch targets, reduced motion, both themes, four widths and overflow')
         page.set_viewport_size({'width':390,'height':844})
         page.goto('https://academy.test/');page.get_by_role('heading',name='iOS Engineering Academy').wait_for()
