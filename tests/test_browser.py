@@ -321,7 +321,10 @@ try:
                 if width<=390:
                     assert not sheet.is_visible() and toggle.is_visible() and not page.locator('#curriculum').is_visible()
                     assert toggle.evaluate('(e)=>{let r=e.getBoundingClientRect();return r.width>=44 && r.height>=44 && r.right<=innerWidth}')
-                    toggle.click()
+                    box=toggle.bounding_box()
+                    assert box['y']>=0 and box['y']+box['height']<=844
+                    assert toggle.evaluate('(e)=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}')
+                    page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
                     assert sheet.evaluate('(e)=>e.matches(":modal")')
                     assert toggle.get_attribute('aria-expanded')=='true'
                     assert search.evaluate('(e)=>e===document.activeElement')
@@ -333,6 +336,8 @@ try:
                         }''')
                     assert sheet.evaluate('(e)=>{let r=e.getBoundingClientRect();return r.top>=0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight}')
                     assert page.evaluate('scrollY')==scroll, (width,theme,scroll,page.evaluate('scrollY'))
+                    page.mouse.move(2,800);page.mouse.wheel(0,220)
+                    assert page.evaluate('scrollY')==scroll
                     # Inert background cannot take programmatic focus during the modal.
                     main.evaluate('(e)=>e.focus({preventScroll:true})')
                     assert sheet.evaluate('(e)=>e.contains(document.activeElement)')

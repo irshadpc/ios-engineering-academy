@@ -39,6 +39,10 @@ export function setupStudio(){
   toggle.addEventListener('click',openSheet);
   document.getElementById('curriculum-close').addEventListener('click',()=>closeSheet());
   sheet.addEventListener('cancel',e=>{e.preventDefault();closeSheet();});
+  // Keep the document's actual scroll container intact. Only allow pan/wheel inside the sheet's scroll region.
+  for(const type of ['wheel','touchmove'])document.addEventListener(type,e=>{
+    if(sheet.open&&!sheetContent.contains(e.target))e.preventDefault();
+  },{passive:false});
   // Native dialog provides modal focus containment and background inertness.
   document.addEventListener('keydown',e=>{
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='k'){

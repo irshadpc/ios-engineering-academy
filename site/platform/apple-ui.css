@@ -139,7 +139,7 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 #curriculum-sheet-content #search{font-size:16px;min-height:44px}
 #curriculum-sheet-content #search:focus-visible{outline-offset:2px}
 @media(max-width:760px){
-  html.curriculum-open{overflow:hidden}
+  html.curriculum-open{overscroll-behavior:none}
   header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.4rem;padding:.55rem 1rem;padding-top:max(.55rem,env(safe-area-inset-top));padding-left:max(1rem,env(safe-area-inset-left));padding-right:max(1rem,env(safe-area-inset-right))}
   header .brand{margin:0;min-width:0;line-height:1.25;font-size:.9rem;gap:.45rem}
   #curriculum-toggle{display:flex;align-items:center;justify-content:center;gap:.3rem;min-width:44px;width:auto;padding:.4rem .5rem;color:var(--accent);font-size:.83rem;font-weight:650}
