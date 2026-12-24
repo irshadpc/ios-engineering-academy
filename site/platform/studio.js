@@ -15,6 +15,7 @@ export function setupStudio(){
   }
   function openSheet(){
     if(!media.matches)return;
+    adapt(); // A keyboard action may arrive before the media-query change event.
     if(!sheet.open){
       const active=document.activeElement;
       returnFocus=active && active!==document.body && !sheet.contains(active)?active:toggle;
@@ -46,7 +47,7 @@ export function setupStudio(){
   // Native dialog provides modal focus containment and background inertness.
   document.addEventListener('keydown',e=>{
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='k'){
-      e.preventDefault();if(media.matches)openSheet();search.focus({preventScroll:true});search.select();
+      e.preventDefault();if(media.matches)openSheet();else adapt();search.focus({preventScroll:true});search.select();
     }
   });
   search.addEventListener('keydown',e=>{

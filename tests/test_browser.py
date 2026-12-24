@@ -311,6 +311,7 @@ try:
                 page.set_viewport_size({'width':width,'height':844})
                 page.goto('https://academy.test/#values')
                 page.get_by_role('heading',name='Swift values and money').wait_for()
+                page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Understand').wait_for()
                 page.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
                 page.emulate_media(reduced_motion='reduce')
                 search=page.locator('#search'); sheet=page.locator('#curriculum-sheet')
@@ -369,8 +370,13 @@ try:
                     assert search.evaluate('(e)=>document.activeElement===e')
                     page.set_viewport_size({'width':width,'height':844})
                     toggle.wait_for();assert not sheet.is_visible()
+                    page.wait_for_function('document.querySelector("#curriculum-sheet #search")!==null')
                     page.keyboard.press('Control+k')
                     assert search.input_value()=='copy-on-write' and sheet.is_visible()
+                link=page.locator('#nav .search-group a').first
+                link.wait_for();assert link.get_attribute('href')=='#values/practice'
+                assert search.evaluate('(e)=>document.activeElement===e')
+                print('Modal navigation case:',width,theme,page.url,search.input_value(),link.get_attribute('href'),flush=True)
                 search.press('Enter');page.wait_for_url('**/#values/practice')
                 # Hash URL updates before the asynchronous hashchange render; wait for the actual selected panel.
                 sheet.wait_for(state='hidden')
