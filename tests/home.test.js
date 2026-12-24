@@ -26,3 +26,24 @@ test('stale resume or role falls back to next unrecorded lesson', () => {
   assert.equal(s.resumed,false);
   assert.equal(s.role.id,data.roles[0].id);
 });
+
+test('module cards choose an authored preview and distinguish roadmap from evidence', () => {
+  const state={http:{evidence:'verified attempt'},outbox:{attempts:1},values:{evidence:'local log'}};
+  const s=homeSummary(data,state,'lead');
+  const m=s.modules.find(m=>m.id==='05');
+  assert.equal(m.authored,2);
+  assert.equal(m.recorded,1);
+  assert.deepEqual(m.availableTopics.map(t=>t.lesson),['http','outbox']);
+  assert.equal(m.plannedTopics.length,2);
+  assert.equal(m.previewLesson.id,'outbox');
+  assert.deepEqual(m.previewLesson.mentalModel,data.lessons.find(l=>l.id==='outbox').mentalModel);
+  assert.equal(s.modules.find(m=>m.id==='01').previewLesson.id,'values');
+});
+test('missing and planned lesson references never become actionable', () => {
+  const sample=structuredClone(data);
+  sample.modules[0].topics.push({title:'Stale route',lesson:'missing'});
+  const s=homeSummary(sample,{missing:{evidence:'stale'}},'senior').modules[0];
+  assert.equal(s.authored,1);
+  assert.equal(s.recorded,0);
+  assert(s.plannedTopics.some(t=>t.lesson==='missing'));
+});

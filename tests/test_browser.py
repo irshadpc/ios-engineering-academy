@@ -13,6 +13,32 @@ try:
             if f.is_file(): route.fulfill(status=200,body=f.read_bytes(),content_type=mimetypes.guess_type(f.name)[0] or 'application/octet-stream')
             else: route.fulfill(status=404,body='not found')
         page.route('https://academy.test/**',serve)
+        # Before screenshots are captured from the actual PR base checkout, not an inferred mockup.
+        baseline=root/'.baseline'/'site'
+        def module_screenshots(tab, prefix):
+            evidence=Path('browser-evidence')
+            evidence.mkdir(exist_ok=True)
+            for width in (390,1440):
+                tab.set_viewport_size({'width':width,'height':844})
+                tab.goto('https://academy.test/#home')
+                tab.locator('.home-modules').wait_for()
+                for theme in ('light','dark'):
+                    tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                    tab.locator('.home-modules').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-90)')
+                    tab.screenshot(path=str(evidence/f'modules-{prefix}-{width}-{theme}.png'))
+        if baseline.is_dir():
+            before=browser.new_page()
+            def serve_before(route):
+                from urllib.parse import urlsplit
+                path=urlsplit(route.request.url).path.lstrip('/') or 'index.html'
+                f=baseline/path
+                if f.is_file(): route.fulfill(status=200,body=f.read_bytes(),content_type=mimetypes.guess_type(f.name)[0] or 'application/octet-stream')
+                else: route.fulfill(status=404,body='not found')
+            before.route('https://academy.test/**',serve_before)
+            module_screenshots(before,'before')
+            before.close()
+        module_screenshots(page,'after')
+        page.evaluate('window.scrollTo(0,0)')
         # Home regression: exercise new preview and resume in every supported layout.
         for width in (320,390,768,1440):
             page.set_viewport_size({'width':width,'height':844})
@@ -226,6 +252,50 @@ try:
                 page.goto('https://academy.test/#values')
                 assert page.get_by_role('button',name='Understand',exact=True).get_attribute('aria-pressed')=='true'
         print('PASS: skip preserves review/history, keyboard search/empty state, direct practice link/reload/back, planned results, saved evidence/theme, eight viewport/theme cases')
+        # Module cards prioritize actual authored lessons, evidence and a meaningful preview.
+        for width in (320,390,768,1440):
+            for theme in ('light','dark'):
+                page.set_viewport_size({'width':width,'height':844})
+                page.goto('https://academy.test/#home')
+                page.locator('.home-modules').wait_for()
+                page.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                page.emulate_media(reduced_motion='reduce')
+                first=page.locator('article.home-module').filter(has=page.get_by_role('heading',name='First principles & tooling'))
+                assert first.locator('progress').get_attribute('value')=='1'
+                assert first.locator('progress').get_attribute('max')=='1'
+                assert first.locator('.module-mechanism ol li').all_inner_texts()==['Original amount: 1250','Copy: 1250','Change copy: 1500','Original still 1250']
+                assert first.locator('.module-lessons a').count()==1
+                assert 'Evidence saved' in first.locator('.module-lessons a').inner_text()
+                assert first.locator('.module-lessons a').get_attribute('href')=='#values'
+                roadmap=first.locator('.module-roadmap summary')
+                assert roadmap.inner_text()=='3 planned topics'
+                assert not first.locator('.module-roadmap li').first.is_visible()
+                roadmap.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert roadmap.evaluate('(e)=>e.matches(":focus-visible") && getComputedStyle(e).outlineWidth=="3px"')
+                roadmap.press('Enter')
+                assert first.locator('.module-roadmap li').count()==3 and first.locator('.module-roadmap li').first.is_visible()
+                assert first.locator('.module-roadmap a').count()==0
+                assert roadmap.evaluate('(e)=>e.getBoundingClientRect().height>=44')
+                assert first.locator('.module-lab-link').inner_text().startswith('Copy-on-write · Values → Practice')
+                assert page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Concurrency & responsiveness')).locator('.module-lab-link').inner_text().startswith('Replay model · Actor lesson')
+                assert first.locator('.module-lab-link').evaluate('(e)=>e.getBoundingClientRect().height>=44')
+                assert first.locator('.module-lab-link').evaluate('''e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const a=lum(getComputedStyle(e).color),b=lum(getComputedStyle(e.closest('figure')).backgroundColor);
+                    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                }''')
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                # No model is promised for a worksheet-only lesson.
+                assert page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Architecture & systems design')).locator('.module-lab-link').count()==0
+                first.locator('.module-lab-link').press('Enter')
+                page.wait_for_url('**/#values/practice')
+                assert page.get_by_role('button',name='Practice',exact=True).get_attribute('aria-pressed')=='true'
+                page.reload()
+                page.get_by_role('button',name='Demonstrate',exact=True).click()
+                assert page.locator('#evidence').input_value()=='local test attempt'
+                page.locator('.primary-nav a[href="#home"]').click()
+                assert first.locator('progress').get_attribute('value')=='1'
+        print('PASS: authored module cards, preview, roadmap disclosure, direct practice, contrast, focus, persistence, eight viewport/theme cases')
         assert not errors,errors
         browser.close();print('PASS: mobile viewport, navigation, role path, quiz feedback, replay, persistence, incident, no page errors')
 finally: pass
