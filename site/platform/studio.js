@@ -5,20 +5,24 @@ export function setupStudio(){
   const body=document.getElementById('curriculum-body'),search=document.getElementById('search'),main=document.getElementById('main');
   const media=matchMedia('(max-width:760px)');
   // Move the same controls between sidebar and native modal; do not duplicate IDs or learner state.
-  let returnFocus=toggle;
-  function closeSheet(focus=returnFocus){
+  let returnFocus=toggle, returnScroll={x:0,y:0};
+  const restoreScroll=()=>window.scrollTo({left:returnScroll.x,top:returnScroll.y,behavior:'instant'});
+  function closeSheet(focus=returnFocus,preserveScroll=true){
     if(!sheet.open)return;
     sheet.close();root.classList.remove('curriculum-open');toggle.setAttribute('aria-expanded','false');
     focus?.focus({preventScroll:true});
+    if(preserveScroll)restoreScroll();else window.scrollTo(0,0);
   }
   function openSheet(){
     if(!media.matches)return;
     if(!sheet.open){
       const active=document.activeElement;
       returnFocus=active && active!==document.body && !sheet.contains(active)?active:toggle;
-      sheet.showModal();root.classList.add('curriculum-open');toggle.setAttribute('aria-expanded','true');
+      returnScroll={x:window.scrollX,y:window.scrollY};
+      root.classList.add('curriculum-open');sheet.showModal();toggle.setAttribute('aria-expanded','true');
     }
     search.focus({preventScroll:true});
+    restoreScroll();
   }
   function adapt(){
     const active=document.activeElement;
@@ -52,8 +56,8 @@ export function setupStudio(){
       else main.focus();
     }
   });
-  window.addEventListener('hashchange',()=>closeSheet(main));
-  body.addEventListener('click',e=>{if(e.target.closest('a[href^="#"]')&&sheet.open)closeSheet(main);});
+  window.addEventListener('hashchange',()=>closeSheet(main,false));
+  body.addEventListener('click',e=>{if(e.target.closest('a[href^="#"]')&&sheet.open)closeSheet(main,false);});
   try{const saved=localStorage.getItem('uea-theme');if(saved==='dark'||saved==='light')root.dataset.theme=saved;}catch{}
   const theme=document.getElementById('theme');theme.onclick=()=>{const dark=root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;root.dataset.theme=dark?'light':'dark';try{localStorage.setItem('uea-theme',root.dataset.theme);}catch{}};
 }

@@ -325,8 +325,14 @@ try:
                     assert sheet.evaluate('(e)=>e.matches(":modal")')
                     assert toggle.get_attribute('aria-expanded')=='true'
                     assert search.evaluate('(e)=>e===document.activeElement')
+                    for control in (toggle,page.locator('#curriculum-close')):
+                        assert control.evaluate('''e=>{
+                            const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                            const style=getComputedStyle(e),a=lum(style.color),b=lum(style.backgroundColor);
+                            return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                        }''')
                     assert sheet.evaluate('(e)=>{let r=e.getBoundingClientRect();return r.top>=0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight}')
-                    assert page.evaluate('scrollY')==scroll
+                    assert page.evaluate('scrollY')==scroll, (width,theme,scroll,page.evaluate('scrollY'))
                     # Inert background cannot take programmatic focus during the modal.
                     main.evaluate('(e)=>e.focus({preventScroll:true})')
                     assert sheet.evaluate('(e)=>e.contains(document.activeElement)')
@@ -338,7 +344,7 @@ try:
                     page.locator('#curriculum-close').click()
                     assert not sheet.is_visible() and toggle.get_attribute('aria-expanded')=='false'
                     assert toggle.evaluate('(e)=>e===document.activeElement')
-                    assert page.evaluate('scrollY')==scroll
+                    assert page.evaluate('scrollY')==scroll, (width,theme,scroll,page.evaluate('scrollY'))
                     toggle.click()
                     assert search.input_value()=='arc'
                     search.press('Escape');assert search.input_value()=='' and sheet.is_visible()
