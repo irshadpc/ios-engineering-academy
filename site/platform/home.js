@@ -1,3 +1,4 @@
+import {lessonHref,validSection,sectionLabel,lessonSections} from './search.js';
 import {copyOnWrite} from './copy-on-write.js';
 
 // Evidence is local, learner-recorded, and distinct from authored/planned topics.
@@ -6,7 +7,7 @@ export function homeSummary(data, state, roleId) {
   const resume = data.lessons.find(l => l.id === state.lastLesson)
     || data.lessons.find(l => !state[l.id]?.evidence) || data.lessons[0];
   return {
-    role, resume, resumed: data.lessons.some(l => l.id === state.lastLesson),
+    role, resume, resumeSection: validSection(resume.id===state.lastLesson ? state.lastSection : undefined), resumed: data.lessons.some(l => l.id === state.lastLesson),
     completed: data.lessons.filter(l => state[l.id]?.evidence).length,
     total: data.lessons.length,
     modules: data.modules.filter(m => role.focus.includes(m.id)).map(m => {
@@ -40,7 +41,7 @@ function moduleCard(m, state, labs, esc) {
 }
 
 export function renderHome(main, data, state, roleId, esc, labs = []) {
-  const {role, resume, resumed, completed, total, modules} = homeSummary(data, state, roleId);
+  const {role, resume, resumeSection, resumed, completed, total, modules} = homeSummary(data, state, roleId);
   main.innerHTML = `
     <div class="academy-home">
       <div class="home-heading"><h1>${esc(data.title)}</h1></div>
@@ -48,8 +49,8 @@ export function renderHome(main, data, state, roleId, esc, labs = []) {
         <section class="home-resume card" aria-labelledby="resume-title">
           <p class="home-kicker">${resumed ? 'Continue learning' : 'Start learning'} · Module ${esc(resume.module)}</p>
           <h2 id="resume-title">${esc(resume.title)}</h2>
-          <p class="home-objective">${esc(resume.objectives[0])}</p>
-          <a class="action-primary" href="#${esc(resume.id)}">${resumed ? 'Resume lesson' : 'Start lesson'} →</a>
+          <p class="home-objective">${resumed ? esc(sectionLabel(resumeSection)) + ' · Section ' + (lessonSections.indexOf(resumeSection)+1) + ' of ' + lessonSections.length : esc(resume.objectives[0])}</p>
+          <a class="action-primary" href="${esc(lessonHref(resume.id,resumeSection))}">${resumed ? 'Resume lesson' : 'Start lesson'} →</a>
         </section>
         <section class="home-preview card" aria-labelledby="preview-title">
           <p class="home-kicker">Quick practice · Copy-on-write</p>

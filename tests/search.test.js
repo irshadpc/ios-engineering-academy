@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {searchCurriculum,lessonRoute} from '../site/platform/search.js';
+import {searchCurriculum,lessonRoute,lessonHref,lessonSections,validSection} from '../site/platform/search.js';
 import {iosLabs} from '../site/content/ios-labs.js';
 const data=JSON.parse(fs.readFileSync(new URL('../site/content/ios.json',import.meta.url)));
 test('search separates published copy-on-write lab and planned runtime topic',()=>{
@@ -18,9 +18,17 @@ test('search recognizes multiple tokens, actual labs, and empty results',()=>{
   assert.deepEqual(searchCurriculum(data,iosLabs,' '),{lessons:[],labs:[],planned:[]});
   assert(!searchCurriculum(data,[{lesson:'missing',title:'x'}],'x').labs.length);
 });
-test('practice deep link augments legacy lesson and section routes',()=>{
-  assert.deepEqual(lessonRoute('#values/practice'),{id:'values',practice:true});
-  assert.deepEqual(lessonRoute('#values'),{id:'values',practice:false});
-  assert.deepEqual(lessonRoute('#review'),{id:'review',practice:false});
-  assert.deepEqual(lessonRoute(''),{id:'home',practice:false});
+test('all lesson sections round-trip without breaking existing routes',()=>{
+  for(const section of lessonSections) {
+    assert.deepEqual(lessonRoute(lessonHref('values',section)),{id:'values',section});
+  }
+  assert.deepEqual(lessonRoute('#values/practice'),{id:'values',section:'practice'});
+  assert.deepEqual(lessonRoute('#values'),{id:'values',section:'understand'});
+  assert.deepEqual(lessonRoute('#values/understand'),{id:'values',section:'understand'});
+  assert.deepEqual(lessonRoute('#review'),{id:'review',section:'understand'});
+  assert.deepEqual(lessonRoute(''),{id:'home',section:'understand'});
+  assert.deepEqual(lessonRoute('#values/unknown'),{id:'values/unknown',section:'understand'});
+  assert.deepEqual(lessonRoute('#values/practice/extra'),{id:'values/practice/extra',section:'understand'});
+  assert.equal(lessonHref('values','unknown'),'#values');
+  assert.equal(validSection({section:'practice'}),'understand');
 });

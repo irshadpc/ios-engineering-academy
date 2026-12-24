@@ -1,3 +1,4 @@
+import {lessonSections,sectionLabel} from './search.js';
 // Subject-independent learning shell. Existing learner records remain in the app.
 export function setupStudio(){
   const root=document.documentElement,aside=document.getElementById('curriculum'),toggle=document.getElementById('curriculum-toggle');
@@ -67,8 +68,8 @@ export function setupStudio(){
   const theme=document.getElementById('theme');theme.onclick=()=>{const dark=root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;root.dataset.theme=dark?'light':'dark';try{localStorage.setItem('uea-theme',root.dataset.theme);}catch{}};
 }
 export function markRoute(id,isLesson){for(const a of document.querySelectorAll('.primary-nav a')){if(a.hash==='#'+(isLesson?'home':id))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}}
-export function segmentLesson(main,lesson,lessons,esc,initial=0){
-  const labels=['Understand','Practice','Analyze','Demonstrate'];
+export function segmentLesson(main,lesson,lessons,esc,initial=0,onChange=()=>{}){
+  const labels=lessonSections.map(sectionLabel);
   const sections=[...main.querySelectorAll(':scope > .lesson-section')];
   if(sections.length!==labels.length)return;
   const tabs=document.createElement('div');tabs.className='topic-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Lesson sections');main.insertBefore(tabs,sections[0]);
@@ -88,9 +89,11 @@ export function segmentLesson(main,lesson,lessons,esc,initial=0){
     position.textContent='Section '+(i+1)+' of '+labels.length;
     if(moveFocus){buttons[i].focus({preventScroll:true});tabs.scrollIntoView({block:'start',behavior:'instant'});}
   }
-  back.onclick=()=>{if(selected>0)show(selected-1,true);};next.onclick=()=>{if(selected<labels.length-1)show(selected+1,true);};
-  buttons.forEach((b,i)=>{b.onclick=()=>show(i);});show(initial);
+  function choose(i,moveFocus=false){if(i===selected)return;show(i,moveFocus);onChange(lessonSections[i]);}
+  back.onclick=()=>{if(selected>0)choose(selected-1,true);};next.onclick=()=>{if(selected<labels.length-1)choose(selected+1,true);};
+  buttons.forEach((b,i)=>{b.onclick=()=>choose(i);});show(initial);
   const i=lessons.findIndex(l=>l.id===lesson.id);const footer=document.createElement('nav');footer.className='lesson-stepper';footer.setAttribute('aria-label','Navigate lessons');
   const destination=(href,label,title)=>`<a class="action-secondary" href="#${esc(href)}"><span>${esc(label)}</span><strong>${esc(title)}</strong></a>`;
   footer.innerHTML=(i>0?destination(lessons[i-1].id,'← Previous lesson',lessons[i-1].title):destination('home','← Curriculum','All modules'))+(i<lessons.length-1?destination(lessons[i+1].id,'Next lesson →',lessons[i+1].title):destination('projects','Project studio →','Apply your learning'));main.append(footer);
+  return {select:section=>show(lessonSections.indexOf(section))};
 }
