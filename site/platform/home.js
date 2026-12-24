@@ -21,29 +21,20 @@ export function renderHome(main, data, state, roleId, esc) {
   const {role, resume, resumed, completed, total, modules} = homeSummary(data, state, roleId);
   main.innerHTML = `
     <div class="academy-home">
-      <div class="home-heading"><h1>${esc(data.title)}</h1><p>Build confidence in Swift, one mechanism at a time.</p></div>
+      <div class="home-heading"><h1>${esc(data.title)}</h1></div>
       <div class="home-workspace">
         <section class="home-resume card" aria-labelledby="resume-title">
           <p class="home-kicker">${resumed ? 'Continue learning' : 'Start learning'} · Module ${esc(resume.module)}</p>
           <h2 id="resume-title">${esc(resume.title)}</h2>
-          <p>${esc(resume.definition)}</p>
+          <p class="home-objective">${esc(resume.objectives[0])}</p>
           <a class="action-primary" href="#${esc(resume.id)}">${resumed ? 'Resume lesson' : 'Start lesson'} →</a>
-          <div class="home-evidence">
-            <div><strong>${completed} of ${total}</strong> lessons with recorded evidence</div>
-            <progress value="${completed}" max="${total}" aria-label="Lessons with learner-recorded evidence"></progress>
-            <small>Saved in this browser; not a mastery certification.</small>
-          </div>
-          <div class="home-shortcuts">
-            <a href="#review">Review</a><a href="#diagnostic">Diagnostic</a><a href="#projects">Projects</a>
-          </div>
         </section>
         <section class="home-preview card" aria-labelledby="preview-title">
-          <p class="home-kicker">Try Swift concepts · Copy-on-write</p>
+          <p class="home-kicker">Quick practice · Copy-on-write</p>
           <h2 id="preview-title">Which array changes?</h2>
-          <p>Two Swift array values begin with the same elements. Predict what happens when we append to the copy.</p>
           <pre><code>var copy = original
 copy.append(250)</code></pre>
-          <div class="home-arrays" aria-label="Illustrative array values">
+          <div class="home-arrays" aria-label="Array values before or after the append">
             <div><span>original</span><code id="home-original">[1250, 500]</code></div>
             <div><span>copy</span><code id="home-copy">[1250, 500]</code></div>
           </div>
@@ -55,10 +46,19 @@ copy.append(250)</code></pre>
               </div>
             </fieldset>
             <p id="home-result" role="status" aria-atomic="true">Choose a prediction to reveal the result.</p>
-            <button type="reset" class="home-reset">Reset preview</button>
+            <div class="home-preview-actions"><button type="reset" class="home-reset">Reset preview</button><a class="home-practice" href="#playground">All labs →</a></div>
           </form>
           <small>Conceptual JavaScript model, not native Swift execution.</small>
-          <a class="home-practice" href="#playground">Explore all playground labs →</a>
+        </section>
+        <section class="home-progress card" aria-label="Your progress">
+          <div class="home-evidence">
+            <div><strong>${completed} of ${total}</strong> lessons with recorded evidence</div>
+            <progress value="${completed}" max="${total}" aria-label="Lessons with learner-recorded evidence"></progress>
+            <small>Saved in this browser; not a mastery certification.</small>
+          </div>
+          <div class="home-shortcuts">
+            <a href="#review">Review</a><a href="#diagnostic">Diagnostic</a><a href="#projects">Projects</a>
+          </div>
         </section>
       </div>
       <section class="home-modules" aria-labelledby="modules-title">

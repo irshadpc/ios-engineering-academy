@@ -27,6 +27,22 @@ try:
                 copy=preview.get_by_role('button',name='Only copy',exact=True)
                 wrong=preview.get_by_role('button',name='Both',exact=True)
                 assert copy.evaluate('(e)=>e.getBoundingClientRect().height>=44')
+                # On phone, practice must be reachable before progress and before fixed navigation.
+                page.evaluate('window.scrollTo(0, 0)')
+                assert page.locator('.home-objective').inner_text()=='Distinguish identity from value semantics'
+                if width <= 390:
+                    preview_top=preview.bounding_box()['y']
+                    progress_top=page.locator('.home-progress').bounding_box()['y']
+                    nav_top=page.locator('.primary-nav').bounding_box()['y']
+                    assert preview_top < progress_top
+                    assert preview.locator('h2').bounding_box()['y'] + preview.locator('h2').bounding_box()['height'] < nav_top, (width,theme,preview_top,nav_top)
+                    if width == 390:
+                        box=copy.bounding_box()
+                        assert box['y']+box['height'] < nav_top, (width,theme,box,nav_top)
+                        assert copy.evaluate('(el)=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}')
+                elif width == 1440:
+                    assert page.locator('.home-modules h2').bounding_box()['y'] < 844
+
                 wrong.focus()
                 page.keyboard.press('Tab')
                 page.keyboard.press('Shift+Tab')
