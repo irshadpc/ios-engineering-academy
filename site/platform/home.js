@@ -32,7 +32,7 @@ function moduleCard(m, state, labs, esc) {
     ${preview?.mentalModel?.length ? `<figure class="module-mechanism">
       <figcaption>Concept preview · ${esc(preview.title)}</figcaption>
       <ol>${preview.mentalModel.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>
-      ${lab ? `<a class="module-lab-link" href="#${esc(preview.id)}/practice">Try practice model <span aria-hidden="true">→</span></a>` : ''}
+      ${lab ? `<a class="module-lab-link" href="#${esc(preview.id)}/practice">${esc(lab.title)}</a>` : ''}
     </figure>` : ''}
     ${m.availableTopics.length ? `<ul class="module-lessons" aria-label="Available lessons">${m.availableTopics.map(t=>`<li><a href="#${esc(t.lesson)}"><span>${esc(t.title)}</span><span class="home-recorded">${state[t.lesson]?.evidence ? 'Evidence saved' : 'No evidence yet'}</span></a></li>`).join('')}</ul>` : '<p class="muted">No authored lessons yet.</p>'}
     ${m.plannedTopics.length ? `<details class="module-roadmap"><summary>${m.plannedTopics.length} planned topic${m.plannedTopics.length===1?'':'s'}</summary><ul>${m.plannedTopics.map(t=>`<li>${esc(t.title)} · planned</li>`).join('')}</ul></details>` : ''}

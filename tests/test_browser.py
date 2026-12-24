@@ -276,6 +276,8 @@ try:
                 assert first.locator('.module-roadmap li').count()==3 and first.locator('.module-roadmap li').first.is_visible()
                 assert first.locator('.module-roadmap a').count()==0
                 assert roadmap.evaluate('(e)=>e.getBoundingClientRect().height>=44')
+                assert first.locator('.module-lab-link').inner_text().startswith('Copy-on-write · Values → Practice')
+                assert page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Concurrency & responsiveness')).locator('.module-lab-link').inner_text().startswith('Replay model · Actor lesson')
                 assert first.locator('.module-lab-link').evaluate('(e)=>e.getBoundingClientRect().height>=44')
                 assert first.locator('.module-lab-link').evaluate('''e=>{
                     const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
