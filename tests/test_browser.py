@@ -26,6 +26,16 @@ try:
                     tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
                     tab.locator('.home-modules').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-90)')
                     tab.screenshot(path=str(evidence/f'modules-{prefix}-{width}-{theme}.png'))
+        def lesson_screenshots(tab, prefix):
+            for width in (390,1440):
+                tab.set_viewport_size({'width':width,'height':844})
+                tab.goto('https://academy.test/#values/practice')
+                tab.get_by_role('button',name='Practice',exact=True).wait_for()
+                tab.locator('#cow-title').wait_for()
+                for theme in ('light','dark'):
+                    tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                    tab.evaluate('window.scrollTo(0,0)')
+                    tab.screenshot(path=f'browser-evidence/lesson-{prefix}-{width}-{theme}.png')
         if baseline.is_dir():
             before=browser.new_page()
             def serve_before(route):
@@ -45,6 +55,7 @@ try:
                 for theme in ('light','dark'):
                     before.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
                     before.screenshot(path=f'browser-evidence/search-before-{width}-{theme}.png')
+            lesson_screenshots(before,'before')
             before.close()
         module_screenshots(page,'after')
         page.evaluate('window.scrollTo(0,0)')
@@ -386,6 +397,63 @@ try:
                 page.get_by_role('button',name='Demonstrate',exact=True).click()
                 assert page.locator('#evidence').input_value()=='local test attempt'
         print('PASS: compact header, native mobile modal, focus containment/return, scroll and query preservation, resize, direct navigation and evidence across eight viewport/theme cases')
+        # Focused lesson: retain real labs/quiz, split on wide screens, stack in reading order on phone.
+        for width in (320,390,768,1440):
+            for theme in ('light','dark'):
+                page.set_viewport_size({'width':width,'height':844})
+                page.goto('https://academy.test/#values/practice')
+                # The preceding suite can leave this exact URL on Demonstrate. Reload exercises the actual deep link.
+                page.reload()
+                grid=page.locator('.practice-grid');grid.wait_for()
+                page.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                page.emulate_media(reduced_motion='reduce')
+                tabs=page.locator('.topic-tabs');assert tabs.get_by_role('button',name='Practice',exact=True).get_attribute('aria-pressed')=='true'
+                assert page.locator('.lesson-meta').inner_text().startswith('Lesson 1 of 11')
+                example=grid.locator('.practice-example');lab=grid.locator('.practice-labs');coding=grid.locator('.practice-coding')
+                assert example.locator('pre').inner_text().startswith('var a = [1250, 500]')
+                a=example.bounding_box();b=lab.bounding_box();c=coding.bounding_box()
+                if width==1440:
+                    assert a['x']+a['width']<=b['x'] and abs(a['y']-b['y'])<3 and b['y']<500, (a,b)
+                    assert c['x']==a['x'] and c['y']>=a['y']+a['height']
+                else:
+                    assert a['y']+a['height']<=b['y'] and b['y']+b['height']<=c['y'],(a,b,c)
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                assert tabs.get_by_role('button',name='Practice',exact=True).evaluate('''e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const s=getComputedStyle(e),a=lum(s.color),b=lum(s.backgroundColor);
+                    return e.getBoundingClientRect().height>=44&&(Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                }''')
+                # A code block can be entered with keyboard and retains horizontal scrolling locally.
+                code=example.locator('pre');code.focus();assert code.evaluate('(e)=>e===document.activeElement && e.tabIndex==0')
+                page.select_option('#cow-target','copy');page.select_option('#cow-prediction','copy');page.get_by_role('button',name='Reveal array values').press('Enter')
+                result=page.locator('#cow-result');assert result.inner_text().startswith('Correct.')
+                step=page.get_by_role('navigation',name='Navigate lesson sections')
+                assert step.locator('.topic-position').inner_text()=='Section 2 of 4'
+                step.get_by_role('button',name='Analyze →').press('Enter')
+                analyze=tabs.get_by_role('button',name='Analyze',exact=True)
+                assert analyze.evaluate('(e)=>e===document.activeElement') and analyze.get_attribute('aria-pressed')=='true'
+                assert not grid.is_visible() and page.locator('.analysis-grid').is_visible()
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                reading=page.locator('.analysis-reading').bounding_box();check=page.locator('.analysis-check').bounding_box()
+                assert (reading['x']+reading['width']<=check['x'] if width==1440 else reading['y']+reading['height']<=check['y'])
+                page.locator('[data-choice="1"]').click();assert page.locator('#feedback').inner_text().startswith('Correct.')
+                step.get_by_role('button',name='← Practice').press('Enter')
+                assert tabs.get_by_role('button',name='Practice',exact=True).evaluate('(e)=>e===document.activeElement')
+                assert result.inner_text().startswith('Correct.')
+                tabs.get_by_role('button',name='Analyze',exact=True).press('Enter');assert page.locator('#feedback').inner_text().startswith('Correct.')
+                step.get_by_role('button',name='Demonstrate →').press('Enter')
+                assert page.locator('#evidence').input_value()=='local test attempt'
+                assert step.locator('.topic-position').inner_text()=='Section 4 of 4'
+                footer=page.get_by_role('navigation',name='Navigate lessons')
+                assert footer.get_by_role('link',name='Next lesson → ARC and closure ownership').get_attribute('href')=='#arc'
+                footer.get_by_role('link',name='Next lesson → ARC and closure ownership').click()
+                page.get_by_role('heading',name='ARC and closure ownership').wait_for()
+                assert footer.get_by_role('link',name='← Previous lesson Swift values and money').get_attribute('href')=='#values'
+                footer.get_by_role('link',name='← Previous lesson Swift values and money').click()
+                page.get_by_role('heading',name='Swift values and money').wait_for()
+                assert tabs.get_by_role('button',name='Understand',exact=True).get_attribute('aria-pressed')=='true'
+        lesson_screenshots(page,'after')
+        print('PASS: lesson workspace splitting/stacking, section stepper keyboard/focus, preserved lab/quiz/evidence, named adjacent lessons, eight viewport/theme cases')
         assert not errors,errors
         browser.close();print('PASS: mobile viewport, navigation, role path, quiz feedback, replay, persistence, incident, no page errors')
 finally: pass

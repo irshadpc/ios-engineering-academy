@@ -149,3 +149,54 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
   #curriculum-sheet .search-hint{display:none}
 }
 @media(max-width:360px){#curriculum-toggle span{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+
+/* Lesson workspace: comfortable reading width, explicit section navigation and adjacent practice. */
+.lesson-header{max-width:78ch;margin-bottom:1rem}
+.lesson-header .eyebrow{margin:0 0 .35rem;letter-spacing:.06em;line-height:1.4}
+.lesson-header h1{font-size:clamp(1.85rem,3.1vw,2.75rem);line-height:1.13;margin:.25rem 0 .4rem}
+.lesson-meta{margin:.35rem 0;color:var(--muted);font-size:.85rem;line-height:1.4}
+.lesson-header .feedback{margin:.65rem 0;font-size:.88rem}
+.topic-tabs{max-width:76ch;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:1rem 0 1.2rem;scroll-margin-top:90px}
+.topic-tabs button{font-size:.85rem;line-height:1.25;min-height:44px;overflow-wrap:normal}
+.lesson-section{max-width:76ch;min-width:0}
+.lesson-reading{max-width:70ch}
+.lesson-section h2{margin:1.35rem 0 .5rem;font-size:1.2rem;line-height:1.3}
+.lesson-section h2:first-child{margin-top:0}
+.lesson-section p{margin:.5rem 0 1rem;line-height:1.65}
+.lesson-section li{margin:.25rem 0}
+.practice-section,.analysis-section{max-width:none}
+.practice-grid,.analysis-grid{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr);align-items:start}
+.practice-example,.practice-coding,.practice-labs,.analysis-reading,.analysis-check{min-width:0}
+.practice-example,.practice-coding,.analysis-reading{max-width:70ch}
+.practice-example pre{margin:.6rem 0 0;padding:1rem;max-width:100%;font-size:.95rem;line-height:1.55}
+.practice-example pre:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.practice-labs .lab,.analysis-check .lab{margin:0 0 .85rem;padding:clamp(.85rem,2vw,1.15rem);min-width:0}
+.practice-labs .lab:last-child,.analysis-check .lab:last-child{margin-bottom:0}
+.practice-labs .lab h2,.analysis-check .lab h2{font-size:1.1rem;line-height:1.3}
+.practice-labs label{font-size:.91rem;line-height:1.4;margin:.75rem 0 .35rem}
+.practice-labs select,.practice-labs input:not([type=checkbox]){min-height:44px}
+.practice-labs input[type=checkbox]{width:auto;min-width:18px;height:18px;vertical-align:middle;margin-right:.3rem}
+.practice-labs button{margin:.25rem .25rem .25rem 0;font-size:.9rem;line-height:1.35}
+.analysis-check .choice{font-size:.92rem;line-height:1.45}
+.topic-stepper{max-width:76ch;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.5rem;margin:1.25rem 0 .75rem;border-top:1px solid var(--line);padding-top:.85rem}
+.topic-stepper button{font-size:.83rem;line-height:1.3;font-weight:650;color:var(--accent);padding:.5rem .4rem;min-width:0;overflow-wrap:anywhere}
+.topic-stepper button:disabled{visibility:hidden}
+.topic-position{font-size:.78rem;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.lesson-stepper{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;border-top:1px solid var(--line);padding-top:.9rem;max-width:76ch;margin:1rem 0}
+.lesson-stepper>a{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;text-align:left;justify-content:flex-start;background:var(--panel);min-width:0;padding:.75rem;color:var(--text);line-height:1.35}
+.lesson-stepper>a span{font-size:.78rem;color:var(--accent);font-weight:650}
+.lesson-stepper>a strong{font-size:.9rem;line-height:1.35}
+.lesson-stepper>a:last-child{align-items:flex-end;text-align:right}
+@media(min-width:1180px){
+  .practice-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"example lab" "coding lab";align-content:start}
+  .practice-example{grid-area:example}.practice-coding{grid-area:coding}.practice-labs{grid-area:lab}
+  .analysis-grid{grid-template-columns:minmax(0,1fr) minmax(0,.85fr)}
+  .practice-grid{grid-template-rows:auto 1fr}
+  .practice-section~.topic-stepper,.analysis-section~.topic-stepper{max-width:none}
+}
+@media(max-width:760px){.lesson-header h1{font-size:clamp(1.65rem,6vw,2rem)}.topic-tabs{gap:3px;margin:.8rem 0 1rem}.topic-tabs button{font-size:.77rem;padding:.35rem .12rem}.lesson-section h2{font-size:1.15rem}.lesson-stepper>a{padding:.65rem}.lesson-stepper>a strong{font-size:.83rem}.topic-stepper{gap:.35rem}.topic-position{font-size:.72rem}.topic-stepper button{font-size:.76rem}}
+@media(max-width:360px){.topic-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.practice-labs{display:grid;gap:.85rem}
+.practice-labs .lab{margin:0}
+.practice-labs label:has(input[type=checkbox]){display:flex;align-items:center;gap:.35rem;min-height:44px}
+.practice-labs label:has(input[type=checkbox]) input{flex:none}
