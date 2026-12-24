@@ -200,3 +200,16 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 .practice-labs .lab{margin:0}
 .practice-labs label:has(input[type=checkbox]){display:flex;align-items:center;gap:.35rem;min-height:44px}
 .practice-labs label:has(input[type=checkbox]) input{flex:none}
+
+/* Receipt identity experiment: textual state and keys remain legible in either theme. */
+.identity-preview{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:.65rem;margin:.65rem 0;min-width:0}
+.identity-preview h3{font-size:.87rem;margin:0 0 .45rem}
+.identity-preview ol{list-style:none;padding:0;margin:0;display:grid;gap:.4rem}
+.identity-preview li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.15rem .5rem;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.5rem;min-width:0;margin:0}
+.identity-preview li strong{font-size:.85rem;overflow-wrap:anywhere}
+.identity-preview li span{font-size:.77rem;color:var(--muted);overflow-wrap:anywhere}
+.identity-preview li .identity-draft{grid-column:2;grid-row:1 / span 2;text-align:right;max-width:7ch;font-weight:650;color:var(--text)}
+.identity-actions{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.7rem}
+.identity-actions button[type=submit]{background:var(--accent);color:var(--panel);border-color:var(--accent);font-weight:650}
+.identity-lab #identity-result:not(:empty){border-left:3px solid var(--accent);padding:.55rem .7rem;background:var(--soft);border-radius:0 8px 8px 0}
+.identity-lab #identity-result:empty{margin:0}

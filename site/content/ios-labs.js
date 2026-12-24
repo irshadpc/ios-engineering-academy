@@ -3,6 +3,7 @@
 export const iosLabs = [
   {lesson:'values', title:'Copy-on-write · Values → Practice', aliases:'copy on write swift array value semantics which swift array changes'},
   {lesson:'arc', title:'ARC · Ownership model', aliases:'automatic reference counting closure weak strong capture memory'},
+  {lesson:'state', title:'SwiftUI identity · Receipt row state', aliases:'swiftui state identity reorder list row index stable identifier draft insert'},
   {lesson:'values', title:'Ledger replay and conflict', aliases:'money transaction idempotency safe integer'},
   {lesson:'actors', title:'Replay model · Actor lesson', aliases:'actor replay conflict idempotency'},
   {lesson:'http', title:'Replay model · HTTP lesson', aliases:'network retry replay conflict'},
