@@ -9,15 +9,37 @@ export function homeSummary(data, state, roleId) {
     role, resume, resumed: data.lessons.some(l => l.id === state.lastLesson),
     completed: data.lessons.filter(l => state[l.id]?.evidence).length,
     total: data.lessons.length,
-    modules: data.modules.filter(m => role.focus.includes(m.id)).map(m => ({
-      ...m,
-      authored: m.topics.filter(t => t.lesson).length,
-      recorded: m.topics.filter(t => t.lesson && state[t.lesson]?.evidence).length
-    }))
+    modules: data.modules.filter(m => role.focus.includes(m.id)).map(m => {
+      const availableTopics = m.topics.filter(t => t.lesson && data.lessons.some(l => l.id === t.lesson));
+      const plannedTopics = m.topics.filter(t => !availableTopics.includes(t));
+      const recorded = availableTopics.filter(t => state[t.lesson]?.evidence).length;
+      const next = availableTopics.find(t => !state[t.lesson]?.evidence) || availableTopics[0];
+      const previewLesson = next && data.lessons.find(l => l.id === next.lesson);
+      return {...m, availableTopics, plannedTopics, authored: availableTopics.length, recorded, previewLesson};
+    })
   };
 }
 
-export function renderHome(main, data, state, roleId, esc) {
+// Keep mechanism previews derived from authored curriculum, and lab links from its actual registry.
+function moduleCard(m, state, labs, esc) {
+  const preview = m.previewLesson;
+  const lab = preview && labs.find(l => l.lesson === preview.id);
+  return `<article class="card home-module" aria-labelledby="module-${esc(m.id)}-title">
+    <h3 id="module-${esc(m.id)}-title">${esc(m.title)}</h3>
+    <div class="home-module-progress"><span><strong>${m.recorded} of ${m.authored}</strong> authored lessons with evidence</span>
+      ${m.authored ? `<progress value="${m.recorded}" max="${m.authored}" aria-label="${esc(m.title)} evidence"></progress>` : ''}
+    </div>
+    ${preview?.mentalModel?.length ? `<figure class="module-mechanism">
+      <figcaption>Concept preview · ${esc(preview.title)}</figcaption>
+      <ol>${preview.mentalModel.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>
+      ${lab ? `<a class="module-lab-link" href="#${esc(preview.id)}/practice">Try practice model <span aria-hidden="true">→</span></a>` : ''}
+    </figure>` : ''}
+    ${m.availableTopics.length ? `<ul class="module-lessons" aria-label="Available lessons">${m.availableTopics.map(t=>`<li><a href="#${esc(t.lesson)}"><span>${esc(t.title)}</span><span class="home-recorded">${state[t.lesson]?.evidence ? 'Evidence saved' : 'No evidence yet'}</span></a></li>`).join('')}</ul>` : '<p class="muted">No authored lessons yet.</p>'}
+    ${m.plannedTopics.length ? `<details class="module-roadmap"><summary>${m.plannedTopics.length} planned topic${m.plannedTopics.length===1?'':'s'}</summary><ul>${m.plannedTopics.map(t=>`<li>${esc(t.title)} · planned</li>`).join('')}</ul></details>` : ''}
+  </article>`;
+}
+
+export function renderHome(main, data, state, roleId, esc, labs = []) {
   const {role, resume, resumed, completed, total, modules} = homeSummary(data, state, roleId);
   main.innerHTML = `
     <div class="academy-home">
@@ -64,13 +86,7 @@ copy.append(250)</code></pre>
       <section class="home-modules" aria-labelledby="modules-title">
         <h2 id="modules-title">${esc(role.title)} path</h2>
         <p>${esc(role.evidence)}</p>
-        <div class="grid">${modules.map(m => `<article class="card module-card home-module">
-          <h3>${esc(m.title)}</h3>
-          <div class="home-module-progress"><span>${m.recorded}/${m.authored} authored lessons with evidence</span>
-            ${m.authored ? `<progress value="${m.recorded}" max="${m.authored}" aria-label="${esc(m.title)} evidence"></progress>` : ''}
-          </div>
-          ${m.topics.map(t=>t.lesson ? `<p><a href="#${esc(t.lesson)}">${esc(t.title)}${state[t.lesson]?.evidence ? ' <span class="home-recorded">· Evidence saved</span>' : ''}</a></p>` : `<p class="muted">${esc(t.title)} · planned</p>`).join('')}
-        </article>`).join('')}</div>
+        <div class="module-grid">${modules.map(m => moduleCard(m, state, labs, esc)).join('')}</div>
       </section>
     </div>`;
   const form = main.querySelector('.home-predict');
