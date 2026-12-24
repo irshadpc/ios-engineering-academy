@@ -88,3 +88,13 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
   .home-workspace>.card{border-radius:16px}
   .home-preview pre{font-size:.83rem}
 }
+
+/* Search results distinguish runnable practice from the curriculum roadmap. */
+.search-hint{display:block;margin:.25rem 0 .5rem;font-size:.73rem}
+.search-status{font-size:.82rem;color:var(--muted);margin:.5rem 0;line-height:1.35}
+.search-status:empty{display:none}
+.search-group{border-top:1px solid var(--line);padding:.45rem 0}
+.search-group h3{font-size:.78rem;color:var(--muted);margin:.45rem 0 .25rem}
+.search-group a{min-height:44px;display:flex;align-items:center}
+.search-group p{margin:.45rem .65rem;overflow-wrap:anywhere;line-height:1.4}
+@media(max-width:760px){.search-hint{display:none}#search{font-size:16px}}
