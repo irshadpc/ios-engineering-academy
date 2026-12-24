@@ -13,6 +13,63 @@ try:
             if f.is_file(): route.fulfill(status=200,body=f.read_bytes(),content_type=mimetypes.guess_type(f.name)[0] or 'application/octet-stream')
             else: route.fulfill(status=404,body='not found')
         page.route('https://academy.test/**',serve)
+        # Home regression: exercise new preview and resume in every supported layout.
+        for width in (320,390,768,1440):
+            page.set_viewport_size({'width':width,'height':844})
+            page.goto('https://academy.test/#home')
+            page.locator('#resume-title').wait_for()
+            for theme in ('light','dark'):
+                page.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                page.emulate_media(reduced_motion='reduce')
+                preview=page.locator('.home-preview')
+                assert preview.is_visible()
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                copy=preview.get_by_role('button',name='Only copy',exact=True)
+                wrong=preview.get_by_role('button',name='Both',exact=True)
+                assert copy.evaluate('(e)=>e.getBoundingClientRect().height>=44')
+                # On phone, practice must be reachable before progress and before fixed navigation.
+                page.evaluate('window.scrollTo(0, 0)')
+                assert page.locator('.home-objective').inner_text()=='Distinguish identity from value semantics'
+                if width <= 390:
+                    preview_top=preview.bounding_box()['y']
+                    progress_top=page.locator('.home-progress').bounding_box()['y']
+                    nav_top=page.locator('.primary-nav').bounding_box()['y']
+                    assert preview_top < progress_top
+                    assert preview.locator('h2').bounding_box()['y'] + preview.locator('h2').bounding_box()['height'] < nav_top, (width,theme,preview_top,nav_top)
+                    if width == 390:
+                        box=copy.bounding_box()
+                        assert box['y']+box['height'] < nav_top, (width,theme,box,nav_top)
+                        assert copy.evaluate('(el)=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}')
+                elif width == 1440:
+                    assert page.locator('.home-modules h2').bounding_box()['y'] < 844
+
+                wrong.focus()
+                page.keyboard.press('Tab')
+                page.keyboard.press('Shift+Tab')
+                assert wrong.evaluate('(e)=>e.matches(":focus-visible")')
+                assert copy.evaluate('''e => {
+                    const css=getComputedStyle(e);
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const a=lum(css.color), b=lum(css.backgroundColor);
+                    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                }''')
+                page.keyboard.press('Enter')
+                assert preview.locator('#home-result').inner_text().startswith('Not quite.')
+                assert preview.locator('#home-original').inner_text()=='[1250, 500]'
+                assert preview.locator('#home-copy').inner_text()=='[1250, 500, 250]'
+                preview.get_by_role('button',name='Reset preview').click()
+                assert preview.locator('#home-copy').inner_text()=='[1250, 500]'
+                copy.focus()
+                page.keyboard.press('Enter')
+                assert preview.locator('#home-result').inner_text().startswith('Correct.')
+                preview.get_by_role('button',name='Reset preview').click()
+                if width in (390,1440):
+                    evidence=Path('browser-evidence')
+                    evidence.mkdir(exist_ok=True)
+                    page.evaluate('window.scrollTo(0, 0)')
+                    page.screenshot(path=str(evidence/f'home-{width}-{theme}.png'))
+        print('PASS: Home prediction, reset, keyboard, touch targets, reduced motion, both themes, four widths and overflow')
+        page.set_viewport_size({'width':390,'height':844})
         page.goto('https://academy.test/');page.get_by_role('heading',name='iOS Engineering Academy').wait_for()
         page.click('#curriculum-toggle');page.select_option('#role','architect');page.get_by_role('heading',name='Systems Architect path').wait_for()
         page.goto('https://academy.test/#values');page.get_by_role('heading',name='Swift values and money').wait_for()
@@ -20,6 +77,14 @@ try:
         page.get_by_role('button',name='Practice',exact=True).click();page.select_option('#scenario','conflict');page.click('#run');assert 'conflict' in page.locator('#result').inner_text()
         page.get_by_role('button',name='Demonstrate',exact=True).click();page.fill('#evidence','local test attempt');page.click('#record');page.reload();page.get_by_role('button',name='Demonstrate',exact=True).click();page.wait_for_selector('#evidence');assert page.locator('#evidence').input_value()=='local test attempt'
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+        page.goto('https://academy.test/#home')
+        assert page.locator('#resume-title').inner_text()=='Swift values and money'
+        assert '1 of 11' in page.locator('.home-evidence').inner_text()
+        page.reload()
+        page.locator('#resume-title').wait_for()
+        assert '1 of 11' in page.locator('.home-evidence').inner_text()
+        page.get_by_role('link',name='Resume lesson',exact=False).click()
+        page.get_by_role('heading',name='Swift values and money').wait_for()
         page.goto('https://academy.test/#incidents');page.get_by_role('heading',name='Incident studio').wait_for();page.locator('[data-incident="0"][data-answer="1"]').click();assert 'Correct' in page.locator('#incident-0').inner_text()
         for width in (320,390,768,1440):
             page.set_viewport_size({'width':width,'height':844})
@@ -99,6 +164,68 @@ try:
             page.get_by_role('button',name='Practice',exact=True).click()
             assert not status.inner_text()
         print('PASS: copy-on-write, prediction gate, three outcomes, reset, keyboard, both themes and four widths')
+        # Reconcile PR #5 and extend the journey: search works from any route.
+        for width in (320,390,768,1440):
+            for theme in ('dark','light'):
+                page.set_viewport_size({'width':width,'height':844})
+                page.goto('https://academy.test/#review')
+                heading=page.get_by_role('heading',name='Review queue')
+                heading.wait_for()
+                page.evaluate("(t)=>{localStorage.setItem('uea-theme',t);document.documentElement.dataset.theme=t}",theme)
+                recorded=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")
+                history_length=page.evaluate('history.length')
+                skip=page.get_by_role('link',name='Skip to learning')
+                skip.focus()
+                skip.press('Enter')
+                assert page.evaluate('location.hash')=='#review'
+                assert page.evaluate('history.length')==history_length
+                assert page.evaluate('document.activeElement.id')=='main'
+                assert heading.is_visible()
+                page.keyboard.press('Control+k')
+                search=page.locator('#search')
+                assert search.is_visible() and search.evaluate('(el)=>document.activeElement===el')
+                search.fill('not-a-known-topic-xyz')
+                assert 'No matching' in page.locator('#search-status').inner_text()
+                search.press('Escape')
+                assert search.input_value()==''
+                search.fill('copy-on-write')
+                nav=page.locator('#nav')
+                live=nav.get_by_role('link',name='Copy-on-write · Values → Practice')
+                assert live.is_visible()
+                assert nav.get_by_text('Copy-on-write, exclusivity and dynamic dispatch · planned',exact=True).is_visible()
+                assert nav.get_by_role('link',name='Copy-on-write, exclusivity and dynamic dispatch').count()==0
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                if width in (390,1440):
+                    page.evaluate('window.scrollTo(0,0)')
+                    evidence=Path('browser-evidence')
+                    evidence.mkdir(exist_ok=True)
+                    page.screenshot(path=str(evidence/f'search-{width}-{theme}.png'))
+                search.press('Enter')
+                page.wait_for_url('**/#values/practice')
+                page.get_by_role('heading',name='Swift values and money').wait_for()
+                assert page.get_by_role('button',name='Practice',exact=True).get_attribute('aria-pressed')=='true'
+                page.select_option('#cow-target','copy')
+                page.select_option('#cow-prediction','copy')
+                page.get_by_role('button',name='Reveal array values').press('Enter')
+                assert page.locator('#cow-result').inner_text().startswith('Correct. Original: [1250, 500]. Copy: [1250, 500, 250].')
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                page.reload()
+                assert page.get_by_role('button',name='Practice',exact=True).get_attribute('aria-pressed')=='true'
+                page.get_by_role('button',name='Demonstrate',exact=True).click()
+                assert page.locator('#evidence').input_value()==recorded
+                assert page.locator('html').get_attribute('data-theme')==theme
+                page.keyboard.press('Control+k')
+                search.fill('copy on write')
+                search.press('Enter')
+                assert page.get_by_role('button',name='Practice',exact=True).get_attribute('aria-pressed')=='true'
+                page.go_back()
+                heading.wait_for()
+                page.locator('.primary-nav a[href="#home"]').click()
+                resume=page.locator('.home-resume .action-primary')
+                assert 'Resume lesson' in resume.inner_text() and resume.get_attribute('href')=='#values'
+                page.goto('https://academy.test/#values')
+                assert page.get_by_role('button',name='Understand',exact=True).get_attribute('aria-pressed')=='true'
+        print('PASS: skip preserves review/history, keyboard search/empty state, direct practice link/reload/back, planned results, saved evidence/theme, eight viewport/theme cases')
         assert not errors,errors
         browser.close();print('PASS: mobile viewport, navigation, role path, quiz feedback, replay, persistence, incident, no page errors')
 finally: pass
