@@ -390,7 +390,7 @@
         "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0461-async-function-isolation.md",
         "https://www.swift.org/documentation/concurrency/"
       ],
-      "lab": "actor",
+      "lab": "reentrancy",
       "status": "pilot — editorial review pending"
     },
     {

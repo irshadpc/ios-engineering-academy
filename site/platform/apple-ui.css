@@ -213,3 +213,17 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 .identity-actions button[type=submit]{background:var(--accent);color:var(--panel);border-color:var(--accent);font-weight:650}
 .identity-lab #identity-result:not(:empty){border-left:3px solid var(--accent);padding:.55rem .7rem;background:var(--soft);border-radius:0 8px 8px 0}
 .identity-lab #identity-result:empty{margin:0}
+
+/* Actor schedule: explicit turn boundaries and numerical state, no timing simulation. */
+.actor-start,.actor-final{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:.6rem .7rem;font-size:.86rem}
+.actor-start strong,.actor-final strong{font-variant-numeric:tabular-nums;display:flex;gap:.4rem}
+.actor-start strong span,.actor-final strong span{color:var(--accent)}
+.actor-actions{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.7rem}
+.actor-actions button[type=submit]{background:var(--accent);color:var(--panel);border-color:var(--accent);font-weight:650}
+.actor-lab h3{font-size:.98rem;margin:.85rem 0 .45rem}
+#actor-trace{list-style:none;padding:0;margin:0;display:grid;gap:.45rem;counter-reset:turn}
+#actor-trace li{counter-increment:turn;display:grid;grid-template-columns:minmax(0,1fr);gap:.2rem;border-left:3px solid var(--accent);border-radius:0 8px 8px 0;background:var(--soft);padding:.5rem .65rem;margin:0;font-size:.84rem;overflow-wrap:anywhere}
+#actor-trace li strong::before{content:counter(turn) " · "}
+#actor-trace li .actor-trace-balance{font-size:.8rem;font-weight:650;font-variant-numeric:tabular-nums}
+.actor-lab #actor-result:not(:empty){border-left:3px solid var(--accent);padding:.55rem .7rem;background:var(--soft);border-radius:0 8px 8px 0}
+.actor-lab #actor-result:empty{margin:0}

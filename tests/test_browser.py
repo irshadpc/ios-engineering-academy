@@ -68,6 +68,27 @@ try:
                         tab.locator('#identity-after-panel').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
                         tab.screenshot(path=f'browser-evidence/identity-outcome-{width}-{theme}.png')
                         tab.locator('.identity-lab').get_by_role('button',name='Reset').click()
+        def actor_screenshots(tab,prefix):
+            for width in (390,1440):
+                tab.set_viewport_size({'width':width,'height':844})
+                tab.goto('https://academy.test/#actors/practice')
+                host=tab.locator('#interactive')
+                host.locator('.lab').wait_for()
+                for theme in ('light','dark'):
+                    tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                    host.evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
+                    tab.screenshot(path=f'browser-evidence/actor-{prefix}-{width}-{theme}.png')
+                    if prefix=='after':
+                        tab.select_option('#actor-prediction','negative')
+                        tab.get_by_role('button',name='Run schedule').click()
+                        tab.locator('#actor-output').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
+                        tab.screenshot(path=f'browser-evidence/actor-unsafe-{width}-{theme}.png')
+                        tab.select_option('#actor-policy','recheck')
+                        tab.select_option('#actor-prediction','B')
+                        tab.get_by_role('button',name='Run schedule').click()
+                        tab.locator('#actor-output').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
+                        tab.screenshot(path=f'browser-evidence/actor-repaired-{width}-{theme}.png')
+                        tab.locator('.actor-lab').get_by_role('button',name='Reset').click()
         if baseline.is_dir():
             before=browser.new_page()
             def serve_before(route):
@@ -90,6 +111,7 @@ try:
             lesson_screenshots(before,'before')
             resume_screenshots(before,'before')
             identity_screenshots(before,'before')
+            actor_screenshots(before,'before')
             before.close()
         module_screenshots(page,'after')
         page.evaluate('window.scrollTo(0,0)')
@@ -335,7 +357,7 @@ try:
                 assert first.locator('.module-roadmap a').count()==0
                 assert roadmap.evaluate('(e)=>e.getBoundingClientRect().height>=44')
                 assert first.locator('.module-lab-link').inner_text().startswith('Copy-on-write · Values → Practice')
-                assert page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Concurrency & responsiveness')).locator('.module-lab-link').inner_text().startswith('Replay model · Actor lesson')
+                assert page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Concurrency & responsiveness')).locator('.module-lab-link').inner_text().startswith('Actor reentrancy · Suspension schedule')
                 assert first.locator('.module-lab-link').evaluate('(e)=>e.getBoundingClientRect().height>=44')
                 assert first.locator('.module-lab-link').evaluate('''e=>{
                     const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
@@ -608,6 +630,70 @@ try:
                 identity_card=page.locator('article.home-module').filter(has=page.get_by_role('heading',name='iOS platform & interface'))
                 assert identity_card.locator('.module-lab-link').get_attribute('href')=='#state/practice'
         print('PASS: SwiftUI row identity, six outcomes, wrong prediction, reset, keyboard, search/module/playground, history without fake evidence, eight viewport/theme cases')
+        # Actor reentrancy: eight deterministic schedules, no evidence fabricated.
+        for width in (320,390,768,1440):
+            for theme in ('light','dark'):
+                page.set_viewport_size({'width':width,'height':844})
+                page.goto('https://academy.test/#playground')
+                card=page.locator('article').filter(has=page.get_by_role('heading',name='Actor isolation and reentrancy'))
+                link=card.get_by_role('link',name='Open actor lab')
+                link.wait_for()
+                assert link.get_attribute('href')=='#actors/practice'
+                link.press('Enter')
+                lab=page.locator('.actor-lab');lab.wait_for()
+                page.evaluate("(t)=>{localStorage.setItem('uea-theme',t);document.documentElement.dataset.theme=t}",theme)
+                page.emulate_media(reduced_motion='reduce')
+                previous=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")
+                assert page.locator('.topic-tabs button[aria-pressed=true]').inner_text()=='Practice'
+                scenario=lab.locator('#actor-scenario');policy=lab.locator('#actor-policy');order=lab.locator('#actor-order')
+                prediction=lab.locator('#actor-prediction');output=lab.locator('#actor-output')
+                result=lab.get_by_role('status');run=lab.get_by_role('button',name='Run schedule');reset=lab.get_by_role('button',name='Reset')
+                run.press('Enter')
+                assert not output.is_visible() and not prediction.evaluate('(e)=>e.validity.valid')
+                assert run.evaluate('e=>e.getBoundingClientRect().height>=44')
+                run.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert run.evaluate('e=>e.matches(":focus-visible")')
+                assert run.evaluate('''e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const s=getComputedStyle(e),a=lum(s.color),b=lum(s.backgroundColor);
+                    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                }''')
+                for case in ('compete','fit'):
+                    for first in ('A','B'):
+                        for mode in ('stale','recheck'):
+                            scenario.select_option(case);policy.select_option(mode);order.select_option(first)
+                            assert not output.is_visible() and prediction.input_value()==''
+                            expected='both' if case=='fit' else ('negative' if mode=='stale' else first)
+                            final=10 if case=='fit' else (-40 if mode=='stale' else (40 if first=='A' else 20))
+                            prediction.select_option(expected);run.press('Enter')
+                            assert result.inner_text().startswith('Correct.')
+                            assert lab.locator('#actor-balance').inner_text()==str(final)
+                            assert lab.locator('#actor-invariant').inner_text()==('Invariant broken' if final<0 else 'Invariant holds')
+                            turns=lab.locator('#actor-trace li strong').all_inner_texts()
+                            assert turns[:2]==['A · Check → suspend','B · Check → suspend']
+                            assert turns[2].startswith(first+' · Resume')
+                            assert turns[3].startswith(('B' if first=='A' else 'A')+' · Resume')
+                            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                            reset.press('Enter')
+                            assert scenario.input_value()=='compete' and policy.input_value()=='stale' and order.input_value()=='B'
+                            assert prediction.input_value()=='' and not output.is_visible()
+                prediction.select_option('A');run.press('Enter')
+                assert result.inner_text().startswith('Not quite.')
+                page.get_by_role('button',name='Analyze',exact=True).click()
+                page.go_back();lab.wait_for();assert result.inner_text().startswith('Not quite.')
+                assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==previous
+                assert not page.evaluate("Boolean(JSON.parse(localStorage.getItem('uea-ios-v1')).actors?.evidence)")
+                page.reload();lab.wait_for();assert not output.is_visible()
+                page.keyboard.press('Control+k')
+                page.locator('#search').fill('actor suspension')
+                page.locator('#nav .search-group a[href="#actors/practice"]').wait_for()
+                page.locator('#search').press('Enter');lab.wait_for()
+                assert page.locator('.topic-tabs button[aria-pressed=true]').inner_text()=='Practice'
+                page.locator('.primary-nav a[href="#home"]').click()
+                actor_card=page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Concurrency & responsiveness'))
+                assert actor_card.locator('.module-lab-link').get_attribute('href')=='#actors/practice'
+        print('PASS: actor reentrancy, eight schedules, incorrect prediction, reset, keyboard, contrast, search/module/playground, history/evidence, eight viewport/theme cases')
+        actor_screenshots(page,'after')
         identity_screenshots(page,'after')
         lesson_screenshots(page,'after')
         resume_screenshots(page,'after')

@@ -12,6 +12,8 @@ test('search separates published copy-on-write lab and planned runtime topic',()
   }
 });
 test('search recognizes multiple tokens, actual labs, and empty results',()=>{
+  assert(searchCurriculum(data,iosLabs,'actor suspension').labs.some(l=>l.lesson==='actors'));
+  assert(!searchCurriculum(data,iosLabs,'actor replay').labs.some(l=>l.lesson==='actors'));
   assert(searchCurriculum(data,iosLabs,'swiftui reorder').labs.some(l=>l.lesson==='state'));
   assert(searchCurriculum(data,iosLabs,'weak capture').labs.some(l=>l.lesson==='arc'));
   assert(searchCurriculum(data,iosLabs,'URLSession').lessons.some(l=>l.id==='http'));
