@@ -42,3 +42,7 @@ test('dedicated HTTP lab is discoverable using failure and operation terms',()=>
 test('dedicated outbox lab is discoverable using crash recovery terms',()=>{
   assert(searchCurriculum(data,iosLabs,'outbox crash recovery').labs.some(l=>l.lesson==='outbox'));
 });
+
+test('deterministic testing lab search points to controlled completion order',()=>{
+  assert(searchCurriculum(data,iosLabs,'mutation testing completion order').labs.some(l=>l.lesson==='testing'));
+});
