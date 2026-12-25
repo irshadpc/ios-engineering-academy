@@ -205,6 +205,22 @@ try:
                         host.locator('#boundary-output').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
                         tab.screenshot(path=f'browser-evidence/boundary-result-{width}-{theme}.png')
                         host.get_by_role('button',name='Reset').click()
+        def incident_screenshots(tab,prefix):
+            for width in (390,1440):
+                tab.set_viewport_size({'width':width,'height':844})
+                tab.goto('https://academy.test/#incidents')
+                tab.get_by_role('heading',name='Incident studio').wait_for()
+                for theme in ('light','dark'):
+                    tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                    if prefix=='after':
+                        tab.locator('#incident-reset').click()
+                    tab.evaluate('window.scrollTo(0,0)')
+                    tab.screenshot(path=f'browser-evidence/incident-{prefix}-{width}-{theme}.png')
+                    if prefix=='after':
+                        tab.locator('[data-stage="0"][data-answer="1"]').click()
+                        tab.locator('[data-stage="1"][data-answer="1"]').click()
+                        tab.locator('.incident-defense').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
+                        tab.screenshot(path=f'browser-evidence/incident-defense-{width}-{theme}.png')
         if baseline.is_dir():
             before=browser.new_page()
             def serve_before(route):
@@ -236,6 +252,7 @@ try:
             testing_screenshots(before,'before')
             frame_screenshots(before,'before')
             boundary_screenshots(before,'before')
+            incident_screenshots(before,'before')
             before.close()
         module_screenshots(page,'after')
         page.evaluate('window.scrollTo(0,0)')
@@ -1084,6 +1101,60 @@ try:
                 page.locator('#search').press('Enter');lab.wait_for()
                 assert page.locator('.topic-tabs button[aria-pressed=true]').inner_text()=='Practice'
         print('PASS: boundary injection six fixture cases, prediction/reset, keyboard, touch/contrast, search/history/evidence, eight viewport/theme cases')
+        for width in (320,390,768,1440):
+            for theme in ('light','dark'):
+                page.set_viewport_size({'width':width,'height':844})
+                page.goto('https://academy.test/#interview')
+                page.get_by_role('link',name='Practice a production incident').click()
+                studio=page.locator('.incident-studio');studio.wait_for()
+                page.evaluate("(t)=>{localStorage.setItem('uea-theme',t);document.documentElement.dataset.theme=t}",theme)
+                page.emulate_media(reduced_motion='reduce')
+                previous=page.evaluate("localStorage.getItem('uea-ios-v1')")
+                case_ids=['double-debit','receipt-memory','stale-balance']
+                assert studio.locator('.incident-picker a').count()==3
+                for cid,answer in zip(case_ids,(1,0,2)):
+                    link=studio.locator(f'a[href="#incidents/{cid}"]')
+                    link.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                    assert link.evaluate('e=>e.matches(":focus-visible")')
+                    link.press('Enter');page.wait_for_url('**/#incidents/'+cid)
+                    studio.locator(f'a[aria-current="page"][href="#incidents/{cid}"]').wait_for()
+                    assert page.locator('.primary-nav a[href="#interview"][aria-current="page"]').count()==1
+                    studio.locator('#incident-reset').click()
+                    assert studio.locator('[data-stage="1"]').count()==0
+                    first=studio.locator(f'[data-stage="0"][data-answer="{answer}"]')
+                    assert first.evaluate("""e=>{
+                        const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                        const s=getComputedStyle(e),a=lum(s.color),b=lum(s.backgroundColor);
+                        return e.getBoundingClientRect().height>=44&&(Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                    }""")
+                    first.press('Enter')
+                    feedback=studio.locator('.incident-feedback').first
+                    assert feedback.inner_text().startswith('Correct.') and feedback.evaluate('e=>e===document.activeElement')
+                    assert studio.locator('[data-stage="0"][aria-pressed="true"]').get_attribute('data-answer')==str(answer)
+                    studio.locator('[data-stage="0"][data-answer="'+str((answer+1)%3)+'"]').press('Enter')
+                    assert studio.locator('[data-stage="0"][aria-pressed="true"]').get_attribute('data-answer')==str(answer)
+                    assert not studio.locator('#incident-followup').is_visible()
+                    studio.locator(f'[data-stage="1"][data-answer="{(answer+1)%3}"]').press('Enter')
+                    assert studio.locator('#incident-followup').inner_text().startswith('Reconsider.')
+                    assert studio.locator('.incident-defense a').get_attribute('href')=='#projects/p4'
+                    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    # A second case or route change retains the case's first decisions in memory.
+                    other=case_ids[(case_ids.index(cid)+1)%3]
+                    studio.locator(f'a[href="#incidents/{other}"]').click()
+                    page.go_back();studio.locator(f'a[aria-current="page"][href="#incidents/{cid}"]').wait_for()
+                    assert studio.locator('#incident-followup').inner_text().startswith('Reconsider.')
+                    assert page.evaluate("localStorage.getItem('uea-ios-v1')")==previous
+                    studio.locator('#incident-reset').press('Enter')
+                    assert studio.locator('[data-stage="1"]').count()==0
+                    assert studio.locator('[data-stage="0"]').first.evaluate('e=>e===document.activeElement')
+                    studio.locator(f'[data-stage="0"][data-answer="{(answer+1)%3}"]').press('Enter')
+                    assert studio.locator('.incident-feedback').first.inner_text().startswith('Reconsider.')
+                    studio.locator(f'[data-stage="1"][data-answer="{answer}"]').press('Enter')
+                    assert studio.locator('#incident-followup').inner_text().startswith('Correct.')
+                    page.reload();studio.wait_for()
+                    assert studio.locator('[data-stage="1"]').count()==0
+                assert page.evaluate("localStorage.getItem('uea-ios-v1')")==previous
+        print('PASS: incident studio three cases, two ordered decisions, wrong/correct, reset, keyboard, contrast/touch, route/history, evidence isolation and eight viewport/theme cases')
         # Directory: dedicated mechanisms versus shared replay, one direct path per mounted lesson.
         expected_links=['#values/practice','#arc/practice','#state/practice','#actors/practice','#http/practice','#outbox/practice','#boundaries/practice','#testing/practice','#performance/practice']
         for width in (320,390,768,1440):
@@ -1236,6 +1307,7 @@ try:
                 assert recall.locator('#recall-form').count()==0
         print('PASS: review queue partitions, ordered due actions, alternate prompt, wrong/correct response, early review lock, persistence and evidence isolation, keyboard/contrast/overflow, eight viewport/theme cases')
         review_screenshots(recall,'after');recall.close()
+        incident_screenshots(page,'after')
         boundary_screenshots(page,'after')
         frame_screenshots(page,'after')
         testing_screenshots(page,'after')

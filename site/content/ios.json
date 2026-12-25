@@ -893,7 +893,26 @@
         "Clear all local pending records"
       ],
       "answer": 1,
-      "feedback": "Contain the flow, preserve evidence and reconcile against the server. Then test stable-key recovery."
+      "feedback": "Contain the flow, preserve evidence and reconcile against the server. Then test stable-key recovery.",
+      "id": "double-debit",
+      "role": "Technical lead",
+      "context": "The rollout is still active. Support has linked two confirmations to one fictional intent. The authoritative ledger must establish whether both effects committed.",
+      "lessons": [
+        "http",
+        "outbox",
+        "lead"
+      ],
+      "followup": {
+        "question": "What evidence is required before re-enabling submission?",
+        "options": [
+          "A lower average request latency",
+          "A crash-window regression with the same operation key, authoritative reconciliation and a rollback plan that retains pending intents",
+          "A fresh set of client-generated keys"
+        ],
+        "answer": 1,
+        "feedback": "Verify the server key contract and durable client recovery, reconcile unknown outcomes first, then stage the release. A fast response is not proof against duplicate effects."
+      },
+      "defense": "Explain the containment owner, authoritative reconciliation evidence, rollback condition and how affected users will be informed."
     },
     {
       "title": "Memory growth after receipt dismissal",
@@ -905,7 +924,26 @@
         "Number of view structs constructed"
       ],
       "answer": 0,
-      "feedback": "Inspect strong ownership paths; reproduce deterministically and check deallocation."
+      "feedback": "Inspect strong ownership paths; reproduce deterministically and check deallocation.",
+      "id": "receipt-memory",
+      "role": "Senior iOS engineer",
+      "context": "A reproducible navigation loop leaves controllers alive. The graph shows a strong callback path back to the controller, but the root cause still needs an experiment.",
+      "lessons": [
+        "arc",
+        "performance",
+        "testing"
+      ],
+      "followup": {
+        "question": "Which regression evidence supports the fix?",
+        "options": [
+          "An isolated dismissal test with a weak reference becoming nil, plus repeated device traces under the same scenario",
+          "A smaller executable file",
+          "A screenshot of one successful dismissal"
+        ],
+        "answer": 0,
+        "feedback": "Verify the ownership invariant and repeat the same device workload. A weak capture must match the lifetime contract; do not weaken every reference indiscriminately."
+      },
+      "defense": "Describe who owns the callback, when it should be cancelled, and the reproducible test and device trace you would submit."
     },
     {
       "title": "Stale balance during concurrent approval",
@@ -917,7 +955,26 @@
         "Reserve or revalidate and commit within one isolated state transition"
       ],
       "answer": 2,
-      "feedback": "Actor isolation prevents data races, not stale decisions across suspension."
+      "feedback": "Actor isolation prevents data races, not stale decisions across suspension.",
+      "id": "stale-balance",
+      "role": "Systems architect",
+      "context": "Two requests suspend after checking a shared balance. The client is an optimistic local view; server-side authorization remains authoritative.",
+      "lessons": [
+        "actors",
+        "testing",
+        "lead"
+      ],
+      "followup": {
+        "question": "How do you validate the repaired local policy?",
+        "options": [
+          "Sleep before the second approval",
+          "Test only the single-request path",
+          "Use explicit gates for both completion orders and assert the local invariant; verify server authorization separately"
+        ],
+        "answer": 2,
+        "feedback": "Control the suspension schedule, test the invariant rather than the existence of a result, and keep local predictions separate from authoritative server decisions."
+      },
+      "defense": "Defend reservation versus revalidation, cancellation cleanup, and the authoritative server contract. State what your test does not prove."
     }
   ]
 }
