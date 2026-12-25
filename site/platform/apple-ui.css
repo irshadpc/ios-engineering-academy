@@ -242,12 +242,12 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 @media(max-width:760px){.directory-section .lab-directory{grid-template-columns:minmax(0,1fr)}.directory-card .action-secondary{width:100%;justify-content:space-between}.directory-section{margin-bottom:1.25rem}}
 
 /* HTTP recovery, readable request/response trace without motion. */
-.http-lab form{display:grid;gap:.25rem}
-.http-lab label{margin:.65rem 0 .15rem}
+.http-lab form,.outbox-lab form{display:grid;gap:.25rem}
+.http-lab label,.outbox-lab label{margin:.65rem 0 .15rem}
 .http-observation,.http-outcome{display:grid;gap:.2rem;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:.7rem;margin:.5rem 0}
 .http-observation span,.http-outcome span{font-size:.88rem}
 .http-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}
 .http-actions button[type=submit]{background:var(--accent);color:var(--panel);border-color:var(--accent);font-weight:650}
-#http-trace{list-style:none;padding:0;margin:0;display:grid;gap:.45rem}
-#http-trace li{display:grid;gap:.2rem;border-left:3px solid var(--accent);background:var(--soft);padding:.55rem .65rem;border-radius:0 8px 8px 0;font-size:.84rem;overflow-wrap:anywhere}
-#http-result:not(:empty){border-left:3px solid var(--accent);background:var(--soft);padding:.65rem;border-radius:0 8px 8px 0}
+#http-trace,#outbox-trace{list-style:none;padding:0;margin:0;display:grid;gap:.45rem}
+#http-trace li,#outbox-trace li{display:grid;gap:.2rem;border-left:3px solid var(--accent);background:var(--soft);padding:.55rem .65rem;border-radius:0 8px 8px 0;font-size:.84rem;overflow-wrap:anywhere}
+#http-result:not(:empty),#outbox-result:not(:empty){border-left:3px solid var(--accent);background:var(--soft);padding:.65rem;border-radius:0 8px 8px 0}

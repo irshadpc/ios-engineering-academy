@@ -39,3 +39,6 @@ test('dedicated HTTP lab is discoverable using failure and operation terms',()=>
   assert(searchCurriculum(data,iosLabs,'ambiguous timeout').labs.some(l=>l.lesson==='http'));
   assert(searchCurriculum(data,iosLabs,'status lookup').labs.some(l=>l.lesson==='http'));
 });
+test('dedicated outbox lab is discoverable using crash recovery terms',()=>{
+  assert(searchCurriculum(data,iosLabs,'outbox crash recovery').labs.some(l=>l.lesson==='outbox'));
+});
