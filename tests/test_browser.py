@@ -89,6 +89,15 @@ try:
                         tab.locator('#actor-output').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
                         tab.screenshot(path=f'browser-evidence/actor-repaired-{width}-{theme}.png')
                         tab.locator('.actor-lab').get_by_role('button',name='Reset').click()
+        def directory_screenshots(tab,prefix):
+            for width in (390,1440):
+                tab.set_viewport_size({'width':width,'height':844})
+                tab.goto('https://academy.test/#playground')
+                tab.get_by_role('heading',name='Interactive playground').wait_for()
+                for theme in ('light','dark'):
+                    tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                    tab.evaluate('window.scrollTo(0,0)')
+                    tab.screenshot(path=f'browser-evidence/directory-{prefix}-{width}-{theme}.png',full_page=True)
         if baseline.is_dir():
             before=browser.new_page()
             def serve_before(route):
@@ -112,6 +121,7 @@ try:
             resume_screenshots(before,'before')
             identity_screenshots(before,'before')
             actor_screenshots(before,'before')
+            directory_screenshots(before,'before')
             before.close()
         module_screenshots(page,'after')
         page.evaluate('window.scrollTo(0,0)')
@@ -192,9 +202,13 @@ try:
             page.set_viewport_size({'width':width,'height':844})
             page.goto('https://academy.test/#playground')
             card=page.locator('article').filter(has=page.get_by_role('heading',name='ARC and closure ownership'))
+            assert card.get_by_role('link').get_attribute('href')=='#arc/practice'
             card.get_by_role('link').click()
             page.get_by_role('heading',name='ARC and closure ownership').wait_for()
             lab=page.locator('section[aria-labelledby="arc-lab-title"]')
+            lab.wait_for()
+            page.goto('https://academy.test/#arc')
+            page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Understand').wait_for()
             assert not lab.is_visible()
             practice=page.get_by_role('button',name='Practice',exact=True)
             practice.focus(); page.keyboard.press('Enter')
@@ -236,8 +250,12 @@ try:
             page.set_viewport_size({'width':width,'height':844})
             page.goto('https://academy.test/#playground')
             card=page.locator('article').filter(has=page.get_by_role('heading',name='Swift values and money',exact=True))
+            assert card.get_by_role('link').get_attribute('href')=='#values/practice'
             card.get_by_role('link').click()
             lab=page.locator('section[aria-labelledby="cow-title"]')
+            lab.wait_for()
+            page.goto('https://academy.test/#values')
+            page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Understand').wait_for()
             assert not lab.is_visible()
             page.get_by_role('button',name='Practice',exact=True).press('Enter')
             lab.wait_for()
@@ -693,6 +711,49 @@ try:
                 actor_card=page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Concurrency & responsiveness'))
                 assert actor_card.locator('.module-lab-link').get_attribute('href')=='#actors/practice'
         print('PASS: actor reentrancy, eight schedules, incorrect prediction, reset, keyboard, contrast, search/module/playground, history/evidence, eight viewport/theme cases')
+        # Directory: dedicated mechanisms versus shared replay, one direct path per mounted lesson.
+        expected_links=['#values/practice','#arc/practice','#state/practice','#actors/practice','#performance/practice','#http/practice','#outbox/practice','#testing/practice']
+        for width in (320,390,768,1440):
+            for theme in ('light','dark'):
+                page.set_viewport_size({'width':width,'height':844})
+                page.goto('https://academy.test/#playground')
+                directory=page.locator('.practice-directory')
+                directory.wait_for()
+                page.evaluate("(t)=>{localStorage.setItem('uea-theme',t);document.documentElement.dataset.theme=t}",theme)
+                page.emulate_media(reduced_motion='reduce')
+                previous=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")
+                assert directory.get_by_role('heading',name='Mechanism experiments').is_visible()
+                assert directory.get_by_role('heading',name='Shared replay practice').is_visible()
+                assert directory.locator('section').nth(0).locator('article').count()==5
+                assert directory.locator('section').nth(1).locator('article').count()==3
+                links=directory.get_by_role('link')
+                assert links.evaluate_all('(els)=>els.map(e=>e.getAttribute("href"))')==expected_links
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                first=links.first
+                first.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert first.evaluate('e=>e.matches(":focus-visible")')
+                assert links.evaluate_all('''els=>els.every(e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const a=lum(getComputedStyle(e).color),b=lum(getComputedStyle(e.closest("article")).backgroundColor);
+                    return e.getBoundingClientRect().height>=44&&(Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                })''')
+                cards=directory.locator('section').nth(0).locator('article')
+                if width<=390:
+                    assert cards.nth(1).bounding_box()['y']>cards.nth(0).bounding_box()['y']
+                    assert abs(cards.nth(1).bounding_box()['x']-cards.nth(0).bounding_box()['x'])<2
+                elif width==1440:
+                    assert abs(cards.nth(1).bounding_box()['y']-cards.nth(0).bounding_box()['y'])<2
+                    assert cards.nth(1).bounding_box()['x']>cards.nth(0).bounding_box()['x']
+                for href in expected_links:
+                    directory.locator('a[href="'+href+'"]').press('Enter')
+                    page.wait_for_url('**/'+href)
+                    page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Practice').wait_for()
+                    assert page.locator('#interactive .lab').is_visible()
+                    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    page.go_back();directory.wait_for()
+                assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==previous
+        print('PASS: Playground dedicated/shared groups, one direct link for all eight practices, keyboard focus/contrast/touch, responsive card geometry, no overflow, evidence across eight viewport/theme cases')
+        directory_screenshots(page,'after')
         actor_screenshots(page,'after')
         identity_screenshots(page,'after')
         lesson_screenshots(page,'after')

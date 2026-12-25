@@ -1,13 +1,13 @@
 // Search metadata for the conceptual models actually mounted by the iOS subject.
 // Shared replay models are explicitly named as such, not sold as actor/HTTP simulators.
 export const iosLabs = [
-  {lesson:'values', title:'Copy-on-write · Values → Practice', aliases:'copy on write swift array value semantics which swift array changes'},
-  {lesson:'arc', title:'ARC · Ownership model', aliases:'automatic reference counting closure weak strong capture memory'},
-  {lesson:'state', title:'SwiftUI identity · Receipt row state', aliases:'swiftui state identity reorder list row index stable identifier draft insert'},
+  {lesson:'values', title:'Copy-on-write · Values → Practice', aliases:'copy on write swift array value semantics which swift array changes', directory:{"lab":"money","group":"dedicated","mechanism":"Copy-on-write and ledger replay","description":"Predict which array changes, then compare duplicate transaction inputs.","action":"Open values labs"}},
+  {lesson:'arc', title:'ARC · Ownership model', aliases:'automatic reference counting closure weak strong capture memory', directory:{"lab":"ownership","group":"dedicated","mechanism":"Ownership","description":"Predict what survives when a receipt screen is dismissed.","action":"Open ARC lab"}},
+  {lesson:'state', title:'SwiftUI identity · Receipt row state', aliases:'swiftui state identity reorder list row index stable identifier draft insert', directory:{"lab":"identity","group":"dedicated","mechanism":"Row identity","description":"Predict where a draft appears when receipt rows are reordered or inserted.","action":"Open identity lab"}},
   {lesson:'values', title:'Ledger replay and conflict', aliases:'money transaction idempotency safe integer'},
-  {lesson:'actors', title:'Actor reentrancy · Suspension schedule', aliases:'actor isolation reentrancy await suspension scheduling interleaving stale check balance invariant'},
-  {lesson:'http', title:'Replay model · HTTP lesson', aliases:'network retry replay conflict'},
-  {lesson:'outbox', title:'Replay model · Offline outbox', aliases:'offline persistence idempotency retry'},
-  {lesson:'testing', title:'Replay model · Testing lesson', aliases:'deterministic tests replay conflict'},
-  {lesson:'performance', title:'Frame budget model', aliases:'refresh rate fps 60 120 display hitch performance'}
+  {lesson:'actors', title:'Actor reentrancy · Suspension schedule', aliases:'actor isolation reentrancy await suspension scheduling interleaving stale check balance invariant', directory:{"lab":"reentrancy","group":"dedicated","mechanism":"Actor suspension","description":"Predict stale-state overspending across a suspension and test revalidation.","action":"Open actor lab"}},
+  {lesson:'http', title:'Replay model · HTTP lesson', aliases:'network retry replay conflict', directory:{"lab":"retry","group":"shared","mechanism":"Replay and conflict","description":"Use the shared transaction replay experiment to explore repeated requests; it does not simulate URLSession.","action":"Open HTTP practice"}},
+  {lesson:'outbox', title:'Replay model · Offline outbox', aliases:'offline persistence idempotency retry', directory:{"lab":"retry","group":"shared","mechanism":"Replay and conflict","description":"Explore duplicate payloads in the shared model; it does not simulate durable storage.","action":"Open outbox practice"}},
+  {lesson:'testing', title:'Replay model · Testing lesson', aliases:'deterministic tests replay conflict', directory:{"lab":"actor","group":"shared","mechanism":"Replay and conflict","description":"Predict replay and payload conflict in the shared deterministic model.","action":"Open testing practice"}},
+  {lesson:'performance', title:'Frame budget model', aliases:'refresh rate fps 60 120 display hitch performance', directory:{"lab":"frame","group":"dedicated","mechanism":"Frame interval","description":"Compare illustrative work duration with the nominal display interval.","action":"Open frame lab"}}
 ];

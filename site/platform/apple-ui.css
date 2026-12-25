@@ -227,3 +227,16 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 #actor-trace li .actor-trace-balance{font-size:.8rem;font-weight:650;font-variant-numeric:tabular-nums}
 .actor-lab #actor-result:not(:empty){border-left:3px solid var(--accent);padding:.55rem .7rem;background:var(--soft);border-radius:0 8px 8px 0}
 .actor-lab #actor-result:empty{margin:0}
+
+/* Practice directory: direct routes grouped by whether the mechanism is dedicated or shared. */
+.practice-directory .directory-intro{margin:.2rem 0 1.3rem;color:var(--muted)}
+.directory-section{margin:1.25rem 0 1.75rem}
+.directory-section>h2{margin:0 0 .35rem;font-size:1.35rem}
+.directory-description{margin:0 0 .85rem;color:var(--muted);font-size:.93rem}
+.directory-section .lab-directory{grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));gap:.75rem}
+.directory-card{min-width:0;padding:1rem;gap:.45rem}
+.directory-card h3{margin:0;font-size:1.1rem;line-height:1.3}
+.directory-card p{margin:0 0 .4rem;font-size:.92rem;line-height:1.45}
+.directory-card .directory-mechanism{color:var(--accent);font-size:.81rem;font-weight:650;margin:0}
+.directory-card .action-secondary{margin-top:auto;min-height:44px;color:var(--accent);padding:.55rem .75rem;max-width:100%;font-size:.9rem}
+@media(max-width:760px){.directory-section .lab-directory{grid-template-columns:minmax(0,1fr)}.directory-card .action-secondary{width:100%;justify-content:space-between}.directory-section{margin-bottom:1.25rem}}

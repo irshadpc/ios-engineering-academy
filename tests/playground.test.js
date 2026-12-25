@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {iosLabs} from '../site/content/ios-labs.js';
+import {playgroundGroups,renderPlayground} from '../site/platform/playground.js';
+const data=JSON.parse(fs.readFileSync(new URL('../site/content/ios.json',import.meta.url)));
+test('directory has one direct Practice link for every mounted live lesson',()=>{
+  const groups=playgroundGroups(data,iosLabs);
+  assert.deepEqual(groups.map(g=>g.id),['dedicated','shared']);
+  assert.deepEqual(groups[0].items.map(i=>i.id),['values','arc','state','actors','performance']);
+  assert.deepEqual(groups[1].items.map(i=>i.id),['http','outbox','testing']);
+  const all=groups.flatMap(g=>g.items);
+  assert.equal(new Set(all.map(i=>i.href)).size,8);
+  assert(all.every(i=>i.href==='#'+i.id+'/practice'));
+  assert.equal(all.find(i=>i.id==='values').mechanism,'Copy-on-write and ledger replay');
+});
+test('directory rejects stale, mismatched and duplicate metadata and handles empty state',()=>{
+  const stale={...iosLabs[0],lesson:'removed'};
+  const wrong={...iosLabs[0],lesson:'boundaries'};
+  const groups=playgroundGroups(data,[stale,wrong,...iosLabs,...iosLabs]);
+  assert.deepEqual(groups,playgroundGroups(data,iosLabs));
+  assert.deepEqual(playgroundGroups(data,[stale,wrong]),[]);
+  const target={};renderPlayground(target,data,[],String);
+  assert.match(target.innerHTML,/No interactive labs are available yet/);
+});
+test('rendered directory labels shared models honestly and exposes one action per card',()=>{
+  const target={};renderPlayground(target,data,iosLabs,String);
+  assert.match(target.innerHTML,/Mechanism experiments/);
+  assert.match(target.innerHTML,/Shared replay practice/);
+  assert.match(target.innerHTML,/not dedicated network, persistence or testing simulators/);
+  assert.equal((target.innerHTML.match(/class="action-secondary"/g)||[]).length,8);
+  assert.match(target.innerHTML,/href="#arc\/practice">Open ARC lab/);
+  assert.match(target.innerHTML,/conceptual, not Swift execution/);
+});
