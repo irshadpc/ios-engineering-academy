@@ -767,7 +767,7 @@ try:
             for theme in ('light','dark'):
                 page.set_viewport_size({'width':width,'height':844})
                 page.goto('https://academy.test/#projects')
-                studio=page.locator('.project-studio');studio.wait_for()
+                studio=page.locator('.project-studio');studio.get_by_role('heading',name='P1 · PocketLedger domain').wait_for()
                 page.evaluate("(t)=>{localStorage.setItem('uea-theme',t);document.documentElement.dataset.theme=t}",theme)
                 page.emulate_media(reduced_motion='reduce')
                 before_evidence=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")
@@ -792,24 +792,29 @@ try:
                 assert studio.locator('#project-note-status').inner_text()=='Draft saved on this browser.'
                 links.nth(1).press('Enter')
                 page.wait_for_url('**/#projects/p2')
-                assert studio.get_by_role('heading',name='P2 · Concurrent ledger core').is_visible()
+                studio.get_by_role('heading',name='P2 · Concurrent ledger core').wait_for()
                 assert note.input_value()!=val
                 note.fill('P2: outbox test reference');save.press('Enter')
                 links.nth(2).press('Enter')
                 page.wait_for_url('**/#projects/p3')
+                studio.get_by_role('heading',name='P3 · Native client (Mac extension)').wait_for()
                 assert 'Mac/Xcode required' in studio.locator('pre').inner_text()
                 links.nth(3).press('Enter')
                 page.wait_for_url('**/#projects/p4')
+                studio.get_by_role('heading',name='P4 · Architecture defense').wait_for()
                 assert 'manual review required' in studio.locator('pre').inner_text()
                 assert studio.get_by_role('heading',name='Build plan').is_visible()
                 assert studio.locator('.project-plan li').count()==7
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                 page.go_back();page.wait_for_url('**/#projects/p3')
+                studio.get_by_role('heading',name='P3 · Native client (Mac extension)').wait_for()
                 page.go_back();page.wait_for_url('**/#projects/p2')
+                studio.get_by_role('heading',name='P2 · Concurrent ledger core').wait_for()
                 assert note.input_value()=='P2: outbox test reference'
                 page.go_forward();page.wait_for_url('**/#projects/p3')
+                studio.get_by_role('heading',name='P3 · Native client (Mac extension)').wait_for()
                 page.goto('https://academy.test/#projects/p1')
-                studio.wait_for();assert note.input_value()==val
+                studio.get_by_role('heading',name='P1 · PocketLedger domain').wait_for();assert note.input_value()==val
                 page.reload();studio.wait_for();assert note.input_value()==val
                 assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==before_evidence
         print('PASS: project milestones, deep links, legacy route, draft isolation/persistence, keyboard/focus, contrast, no overflow, eight viewport/theme cases')
