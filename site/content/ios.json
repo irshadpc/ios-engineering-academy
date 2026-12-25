@@ -514,7 +514,7 @@
       ],
       "mechanism": "Use a protocol at a boundary that has multiple environments or volatile I/O. Inject dependencies through initializers; compose concrete implementations at the edge. Keep DTO mapping, UI state and domain invariants explicit.",
       "workedExample": "protocol BalanceReading {\n    func balance() async throws -> Int64\n}\nstruct BalanceUseCase {\n    let reader: any BalanceReading\n    func load() async throws -> Int64 { try await reader.balance() }\n}",
-      "guided": "Read swift-labs/Sources/AcademyCore/AcademyCore.swift. Define a balance port and fake in a separate test file; keep domain tests independent of URLSession and SwiftUI.",
+      "guided": "Run swift test --filter BalanceBoundaryTests in swift-labs. Implement the TODOs in Sources/AcademyCore/BalanceBoundary.swift; inject the balance port and transport, check status before decoding and preserve errors. See docs/BALANCE_BOUNDARY.md. Keep domain tests independent of URLSession and SwiftUI. Consult the separate reference only after attempting the starter.",
       "independent": "Create two adapters, one fixture-backed and one network-backed, and demonstrate replacing them without editing the use case.",
       "failure": "Every test requires a live server because the view constructs a concrete API. Move construction to a composition root and test the failure path with a fake.",
       "edgeCases": "Protocol extension dispatch, actor isolation on ports, fake/real contract mismatch, dependency cycles, module visibility.",

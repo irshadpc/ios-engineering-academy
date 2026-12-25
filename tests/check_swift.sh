@@ -11,4 +11,5 @@ cp -R "$root/swift-labs/Tests/AcademyCoreTests" "$work/Tests/"
 if (cd "$work" && swift test); then echo 'Unexpected: starter passed all tests'; exit 1; fi
 cp "$root/solutions/AcademyCore.swift" "$work/Sources/AcademyCore/AcademyCore.swift"
 cp "$root/solutions/PersistedOutbox.swift" "$work/Sources/AcademyCore/PersistedOutbox.swift"
+cp "$root/solutions/BalanceBoundary.swift" "$work/Sources/AcademyCore/BalanceBoundary.swift"
 (cd "$work" && swift test)
