@@ -273,3 +273,20 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 .frame-metrics dt{font-size:.88rem}
 .frame-metrics dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums}
 #frame-result:not(:empty){border-left:3px solid var(--accent);background:var(--soft);padding:.65rem;border-radius:0 8px 8px 0}
+
+/* Incident case chooser and focused decision workspace. */
+.incident-picker{display:grid;gap:.65rem;margin:1.25rem 0;grid-template-columns:minmax(0,1fr)}
+.incident-layout{display:grid;gap:1rem;align-items:start;grid-template-columns:minmax(0,1fr)}
+.incident-layout>*{min-width:0;margin:0}
+.incident-layout h2{margin-top:0}
+.incident-role{color:var(--muted);font-weight:650}
+.incident-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
+.incident-header h2{margin:0}
+.incident-decision{border-top:1px solid var(--line);padding-top:.6rem;margin-top:1rem}
+.incident-options .choice{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.incident-options .choice[aria-pressed=true]{border-color:var(--accent);background:var(--soft);font-weight:650}
+.incident-options .choice[aria-disabled=true]{cursor:default}
+.incident-feedback{background:var(--soft);border-left:3px solid var(--accent);padding:.65rem;border-radius:0 8px 8px 0;scroll-margin-block:6rem}
+.incident-defense{border-top:1px solid var(--line);margin-top:1rem;padding-top:.5rem}
+@media(min-width:768px){.incident-picker{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1050px){.incident-layout{grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr)}}
