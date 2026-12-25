@@ -415,7 +415,7 @@
       ],
       "mechanism": "URLSession returns data and response or throws a transport error. Check HTTPURLResponse and the endpoint’s expected status before decoding. Propagate cancellation; apply bounded retries with jitter and Retry-After where appropriate. A payment POST needs a server-enforced idempotency contract and status lookup.",
       "workedExample": "let (data, response) = try await URLSession.shared.data(for: request)\nguard let http = response as? HTTPURLResponse,\n      (200..<300).contains(http.statusCode) else {\n    throw APIError.unexpectedResponse\n}\n// Decode according to the endpoint contract (204 may have no body).",
-      "guided": "Run swift test --filter testHTTP in swift-labs and implement classify(status:safeToRetry:). Then extend with fixture-based response decoding.",
+      "guided": "Run swift test --filter testHTTP in swift-labs and implement classify(status:safeToRetry:). Then run swift test --filter SessionBalanceTransportTests: implement the injected URLSession transport in Sources/AcademyCore/SessionBalanceTransport.swift. See docs/SESSION_TRANSPORT.md for the offline URLProtocol fixture and separate reference workflow.",
       "independent": "Write a transport protocol with a fake that emits timeout, 401, 429, 503 and malformed JSON; ensure cancellation bypasses retry.",
       "failure": "A payment request times out after the server commits. Blindly submitting with a new key creates a duplicate. Preserve the original operation ID and query its status.",
       "edgeCases": "204, 304, malformed body, offline, 401 refresh loops, 429 Retry-After, cancellation, ambiguous timeout.",
