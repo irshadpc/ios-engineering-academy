@@ -464,7 +464,7 @@
       ],
       "mechanism": "A local transaction persists the intent. A sync worker reads pending items and submits stable IDs; the server must enforce uniqueness and bind each key to its payload. Acknowledgments transition to confirmed. Unknown outcomes remain pending reconciliation. Device clocks are not reliable conflict authority.",
       "workedExample": "// State machine vocabulary\nenum SyncState {\n    case pending, sending, unknown, confirmed, rejected\n}\n// Persist transitions with operation identity; recover sending as unknown.",
-      "guided": "Run swift test --filter testOutbox in swift-labs. Sketch a persisted record schema with operation ID, payload hash and state.",
+      "guided": "Run swift test --filter testOutbox in swift-labs, then swift test --filter PersistedOutboxTests for the native file-backed exercise. Follow docs/PERSISTED_OUTBOX.md; implement the two transitions before consulting the separate reference. Sketch a persisted record schema with operation ID, payload hash and state.",
       "independent": "Implement a SQLite-backed outbox in a Mac/iOS project; simulate process termination after server acceptance but before local acknowledgment.",
       "failure": "App crashes after remote acceptance. On restart, resubmit using the same key or query status; do not mark failed solely because the local ACK is absent.",
       "edgeCases": "Corruption, duplicate ACK, rejected payment, device reset, disk full, payload conflict, clock skew.",
