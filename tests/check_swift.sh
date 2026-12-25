@@ -12,4 +12,5 @@ if (cd "$work" && swift test); then echo 'Unexpected: starter passed all tests';
 cp "$root/solutions/AcademyCore.swift" "$work/Sources/AcademyCore/AcademyCore.swift"
 cp "$root/solutions/PersistedOutbox.swift" "$work/Sources/AcademyCore/PersistedOutbox.swift"
 cp "$root/solutions/BalanceBoundary.swift" "$work/Sources/AcademyCore/BalanceBoundary.swift"
+cp "$root/solutions/SessionBalanceTransport.swift" "$work/Sources/AcademyCore/SessionBalanceTransport.swift"
 (cd "$work" && swift test)
