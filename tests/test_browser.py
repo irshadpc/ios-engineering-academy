@@ -497,8 +497,12 @@ try:
                     return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
                 }''')
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
-                # No model is promised for a worksheet-only lesson.
-                assert page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Architecture & systems design')).locator('.module-lab-link').count()==0
+                # The new boundary model is discoverable; worksheet-only lessons still promise no model.
+                architecture=page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Architecture & systems design'))
+                assert architecture.locator('.module-lab-link').count()==1
+                assert architecture.locator('.module-lab-link').get_attribute('href')=='#boundaries/practice'
+                assert architecture.locator('.module-lab-link').inner_text().startswith('Dependency injection · Offline fixture test')
+                assert page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Security & privacy')).locator('.module-lab-link').count()==0
                 first.locator('.module-lab-link').press('Enter')
                 page.wait_for_url('**/#values/practice')
                 assert page.get_by_role('button',name='Practice',exact=True).get_attribute('aria-pressed')=='true'
