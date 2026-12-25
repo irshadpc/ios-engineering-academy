@@ -107,6 +107,18 @@ try:
                     tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
                     tab.evaluate('window.scrollTo(0,0)')
                     tab.screenshot(path=f'browser-evidence/projects-{prefix}-{width}-{theme}.png',full_page=True)
+        def review_screenshots(tab,prefix):
+            # Synthetic due schedule only; never evidence from a real learner.
+            for width in (390,1440):
+                tab.set_viewport_size({'width':width,'height':844})
+                tab.goto('https://academy.test/#review')
+                tab.get_by_role('heading',name='Review queue').wait_for()
+                tab.evaluate("""localStorage.setItem('uea-ios-v1',JSON.stringify({values:{review:{stage:1,due:Date.now()-86400000,correct:true}},arc:{review:{stage:0,due:Date.now()-172800000,correct:false}},actors:{review:{stage:2,due:Date.now()+86400000,correct:true}}}))""")
+                tab.reload();tab.get_by_role('heading',name='Review queue').wait_for()
+                for theme in ('light','dark'):
+                    tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                    tab.evaluate('window.scrollTo(0,0)')
+                    tab.screenshot(path=f'browser-evidence/review-{prefix}-{width}-{theme}.png',full_page=True)
         if baseline.is_dir():
             before=browser.new_page()
             def serve_before(route):
@@ -132,6 +144,7 @@ try:
             actor_screenshots(before,'before')
             directory_screenshots(before,'before')
             project_screenshots(before,'before')
+            review_screenshots(before,'before')
             before.close()
         module_screenshots(page,'after')
         page.evaluate('window.scrollTo(0,0)')
@@ -818,6 +831,61 @@ try:
                 page.reload();studio.wait_for();assert note.input_value()==val
                 assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==before_evidence
         print('PASS: project milestones, deep links, legacy route, draft isolation/persistence, keyboard/focus, contrast, no overflow, eight viewport/theme cases')
+        # Isolate the review learner's test state from the other browser regressions.
+        recall=browser.new_page();recall.on('pageerror',lambda e: errors.append(str(e)))
+        recall.route('https://academy.test/**',serve)
+        for width in (320,390,768,1440):
+            for theme in ('light','dark'):
+                recall.set_viewport_size({'width':width,'height':844})
+                recall.goto('https://academy.test/#review')
+                recall.get_by_role('heading',name='Review queue').wait_for()
+                recall.evaluate("""t=>{localStorage.setItem('uea-theme',t);localStorage.setItem('uea-ios-v1',JSON.stringify({values:{evidence:'existing test output',review:{stage:1,due:Date.now()-86400000,correct:true}},arc:{review:{stage:0,due:Date.now()-172800000,correct:false}},actors:{review:{stage:2,due:Date.now()+86400000,correct:true}}}))}""",theme)
+                recall.reload();summary=recall.locator('.review-summary');summary.wait_for()
+                recall.emulate_media(reduced_motion='reduce')
+                assert summary.locator('strong').all_inner_texts()==['2','1','8']
+                due=recall.locator('.review-due')
+                links=due.get_by_role('link',name='Recall')
+                assert links.evaluate_all('(els)=>els.map(e=>e.getAttribute("href"))')==['#review/arc','#review/values']
+                assert links.evaluate_all("""els=>els.every(e=>{
+                   const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                   const s=getComputedStyle(e),a=lum(s.color),b=lum(s.backgroundColor);
+                   return e.getBoundingClientRect().height>=44&&(Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                })""")
+                assert recall.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                links.nth(1).focus();recall.keyboard.press('Tab');recall.keyboard.press('Shift+Tab')
+                assert links.nth(1).evaluate('e=>e.matches(":focus-visible")')
+                links.nth(1).press('Enter')
+                recall.locator('#recall-form').wait_for()
+                assert recall.locator('.primary-nav a[href="#review"]').get_attribute('aria-current')=='page'
+                assert recall.get_by_role('radio').count()==3
+                assert recall.locator('#recall-feedback').inner_text()==''
+                assert recall.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                recall.get_by_role('radio').nth(1).check()
+                recall.get_by_role('button',name='Check answer').press('Enter')
+                assert recall.locator('#recall-feedback').inner_text().startswith('Not yet.')
+                assert recall.get_by_role('button',name='Check answer').is_disabled()
+                recall.get_by_role('link',name='Back to queue').click();summary.wait_for()
+                assert summary.locator('strong').all_inner_texts()==['2','1','8']
+                recall.goto('https://academy.test/#review/values')
+                recall.locator('#recall-form').wait_for()
+                assert 'Repeated recall' in recall.locator('.recall-card .muted').inner_text()
+                recall.get_by_role('radio').first.check()
+                recall.get_by_role('button',name='Check answer').press('Enter')
+                assert recall.locator('#recall-feedback').inner_text().startswith('Correct.')
+                recall.reload()
+                recall.get_by_text('This review is not due.',exact=False).wait_for()
+                assert recall.locator('#recall-form').count()==0
+                stored=recall.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values")
+                assert stored['firstAlternate']['correct'] is False and stored['lastAlternate']['correct'] is True
+                assert stored['alternateAttempts']==2 and stored['review']['stage']==1 and stored['evidence']=='existing test output'
+                recall.go_back()
+                recall.goto('https://academy.test/#review')
+                summary.wait_for();assert summary.locator('strong').all_inner_texts()==['1','2','8']
+                recall.goto('https://academy.test/#review/actors')
+                recall.get_by_text('This review is not due.',exact=False).wait_for()
+                assert recall.locator('#recall-form').count()==0
+        print('PASS: review queue partitions, ordered due actions, alternate prompt, wrong/correct response, early review lock, persistence and evidence isolation, keyboard/contrast/overflow, eight viewport/theme cases')
+        review_screenshots(recall,'after');recall.close()
         project_screenshots(page,'after')
         directory_screenshots(page,'after')
         actor_screenshots(page,'after')
