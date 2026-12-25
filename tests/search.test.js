@@ -35,3 +35,7 @@ test('all lesson sections round-trip without breaking existing routes',()=>{
   assert.equal(lessonHref('values','unknown'),'#values');
   assert.equal(validSection({section:'practice'}),'understand');
 });
+test('dedicated HTTP lab is discoverable using failure and operation terms',()=>{
+  assert(searchCurriculum(data,iosLabs,'ambiguous timeout').labs.some(l=>l.lesson==='http'));
+  assert(searchCurriculum(data,iosLabs,'status lookup').labs.some(l=>l.lesson==='http'));
+});

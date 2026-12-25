@@ -5,7 +5,7 @@ import {lessonHref} from './search.js';
 export function playgroundGroups(data,labs){
   const groups=[
     {id:'dedicated',title:'Mechanism experiments',description:'Explore a specific mechanism, then compare your prediction with the model.',items:[]},
-    {id:'shared',title:'Shared replay practice',description:'These lessons reuse the same conceptual transaction replay model. They are not dedicated network, persistence or testing simulators.',items:[]}
+    {id:'shared',title:'Shared replay practice',description:'These lessons reuse the same conceptual transaction replay model. They are not dedicated persistence or testing simulators.',items:[]}
   ];
   const seen=new Set();
   for(const entry of labs){

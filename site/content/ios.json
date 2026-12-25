@@ -438,7 +438,7 @@
         "https://developer.apple.com/documentation/foundation/urlsession",
         "https://www.rfc-editor.org/rfc/rfc9110"
       ],
-      "lab": "retry",
+      "lab": "http-recovery",
       "status": "pilot — editorial review pending"
     },
     {
