@@ -7,8 +7,8 @@ const data=JSON.parse(fs.readFileSync(new URL('../site/content/ios.json',import.
 test('directory has one direct Practice link for every mounted live lesson',()=>{
   const groups=playgroundGroups(data,iosLabs);
   assert.deepEqual(groups.map(g=>g.id),['dedicated','shared']);
-  assert.deepEqual(groups[0].items.map(i=>i.id),['values','arc','state','actors','http','performance']);
-  assert.deepEqual(groups[1].items.map(i=>i.id),['outbox','testing']);
+  assert.deepEqual(groups[0].items.map(i=>i.id),['values','arc','state','actors','http','outbox','performance']);
+  assert.deepEqual(groups[1].items.map(i=>i.id),['testing']);
   const all=groups.flatMap(g=>g.items);
   assert.equal(new Set(all.map(i=>i.href)).size,8);
   assert(all.every(i=>i.href==='#'+i.id+'/practice'));
@@ -27,7 +27,7 @@ test('rendered directory labels shared models honestly and exposes one action pe
   const target={};renderPlayground(target,data,iosLabs,String);
   assert.match(target.innerHTML,/Mechanism experiments/);
   assert.match(target.innerHTML,/Shared replay practice/);
-  assert.match(target.innerHTML,/not dedicated persistence or testing simulators/);
+  assert.match(target.innerHTML,/not a dedicated testing simulator/);
   assert.equal((target.innerHTML.match(/class="action-secondary"/g)||[]).length,8);
   assert.match(target.innerHTML,/href="#arc\/practice">Open ARC lab/);
   assert.match(target.innerHTML,/conceptual, not Swift execution/);

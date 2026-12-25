@@ -488,7 +488,7 @@
         "https://www.sqlite.org/atomiccommit.html",
         "https://www.rfc-editor.org/rfc/rfc9110"
       ],
-      "lab": "retry",
+      "lab": "outbox-crash",
       "status": "pilot — editorial review pending"
     },
     {

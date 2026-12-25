@@ -136,6 +136,23 @@ try:
                         host.locator('#http-output').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
                         tab.screenshot(path=f'browser-evidence/http-trace-{width}-{theme}.png')
                         host.get_by_role('button',name='Reset').click()
+        def outbox_screenshots(tab,prefix):
+            for width in (390,1440):
+                tab.set_viewport_size({'width':width,'height':844})
+                tab.goto('https://academy.test/#outbox/practice')
+                host=tab.locator('#interactive');host.locator('.lab').wait_for()
+                for theme in ('light','dark'):
+                    tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                    if prefix=='after':
+                        tab.select_option('#outbox-crash','before-ack')
+                        tab.select_option('#outbox-prediction','pending')
+                        host.get_by_role('button',name='Crash and recover').click()
+                    host.evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
+                    tab.screenshot(path=f'browser-evidence/outbox-{prefix}-{width}-{theme}.png')
+                    if prefix=='after':
+                        host.locator('#outbox-output').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
+                        tab.screenshot(path=f'browser-evidence/outbox-trace-{width}-{theme}.png')
+                        host.get_by_role('button',name='Reset').click()
         if baseline.is_dir():
             before=browser.new_page()
             def serve_before(route):
@@ -163,6 +180,7 @@ try:
             project_screenshots(before,'before')
             review_screenshots(before,'before')
             http_screenshots(before,'before')
+            outbox_screenshots(before,'before')
             before.close()
         module_screenshots(page,'after')
         page.evaluate('window.scrollTo(0,0)')
@@ -803,8 +821,59 @@ try:
                 page.locator('#search').press('Enter');lab.wait_for()
                 assert page.locator('.topic-tabs button[aria-pressed=true]').inner_text()=='Practice'
         print('PASS: HTTP timeout, twelve recovery cases, prediction/reset, keyboard, touch/contrast, search/history/evidence, eight viewport/theme cases')
+        for width in (320,390,768,1440):
+            for theme in ('light','dark'):
+                page.set_viewport_size({'width':width,'height':844})
+                page.goto('https://academy.test/#outbox/practice')
+                lab=page.locator('.outbox-lab');lab.wait_for()
+                page.evaluate("(t)=>{localStorage.setItem('uea-theme',t);document.documentElement.dataset.theme=t}",theme)
+                page.emulate_media(reduced_motion='reduce')
+                prev=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")
+                prev_outbox=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).outbox?.evidence??null")
+                run=lab.get_by_role('button',name='Crash and recover');reset=lab.get_by_role('button',name='Reset')
+                output=lab.locator('#outbox-output');result=lab.get_by_role('status')
+                storage=lab.locator('#outbox-storage');crash=lab.locator('#outbox-crash');prediction=lab.locator('#outbox-prediction')
+                run.press('Enter')
+                assert not output.is_visible() and not prediction.evaluate('e=>e.validity.valid')
+                run.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert run.evaluate('e=>e.matches(":focus-visible")')
+                assert run.evaluate("""e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const s=getComputedStyle(e),a=lum(s.color),b=lum(s.backgroundColor);
+                    return e.getBoundingClientRect().height>=44&&(Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                }""")
+                for policy in ('durable','volatile'):
+                    for window in ('before-save','before-send','before-ack','after-ack'):
+                        storage.select_option(policy);crash.select_option(window)
+                        assert not output.is_visible() and prediction.input_value()==''
+                        expected='confirmed' if window=='after-ack' else ('missing' if window=='before-save' or policy=='volatile' else 'pending')
+                        effects=1 if window in ('before-ack','after-ack') or expected=='pending' else 0
+                        prediction.select_option(expected);run.press('Enter')
+                        assert result.inner_text().startswith('Correct.')
+                        assert lab.locator('#outbox-restart').inner_text()==expected
+                        assert lab.locator('#outbox-effects').inner_text()==f'Server effects for A: {effects}'
+                        assert lab.locator('#outbox-final').inner_text()==('After recovery: confirmed' if expected=='pending' else f'After recovery: {expected}')
+                        assert lab.locator('#outbox-pending').inner_text()=='Still pending: B-91'
+                        assert lab.locator('#outbox-trace li').filter(has_text='Process terminates').count()==1
+                        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                        reset.press('Enter')
+                        assert storage.input_value()=='durable' and crash.input_value()=='before-ack'
+                        assert prediction.input_value()=='' and not output.is_visible()
+                prediction.select_option('missing');run.press('Enter')
+                assert result.inner_text().startswith('Not quite.')
+                page.get_by_role('button',name='Analyze',exact=True).click()
+                page.go_back();lab.wait_for();assert result.inner_text().startswith('Not quite.')
+                assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==prev
+                assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).outbox?.evidence??null")==prev_outbox
+                page.reload();lab.wait_for();assert not output.is_visible()
+                page.keyboard.press('Control+k')
+                page.locator('#search').fill('outbox crash recovery')
+                page.locator('#nav .search-group a[href="#outbox/practice"]').wait_for()
+                page.locator('#search').press('Enter');lab.wait_for()
+                assert page.locator('.topic-tabs button[aria-pressed=true]').inner_text()=='Practice'
+        print('PASS: outbox crash recovery, eight schedules, prediction/reset, keyboard, touch/contrast, search/history/evidence, eight viewport/theme cases')
         # Directory: dedicated mechanisms versus shared replay, one direct path per mounted lesson.
-        expected_links=['#values/practice','#arc/practice','#state/practice','#actors/practice','#http/practice','#performance/practice','#outbox/practice','#testing/practice']
+        expected_links=['#values/practice','#arc/practice','#state/practice','#actors/practice','#http/practice','#outbox/practice','#performance/practice','#testing/practice']
         for width in (320,390,768,1440):
             for theme in ('light','dark'):
                 page.set_viewport_size({'width':width,'height':844})
@@ -816,8 +885,8 @@ try:
                 previous=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")
                 assert directory.get_by_role('heading',name='Mechanism experiments').is_visible()
                 assert directory.get_by_role('heading',name='Shared replay practice').is_visible()
-                assert directory.locator('section').nth(0).locator('article').count()==6
-                assert directory.locator('section').nth(1).locator('article').count()==2
+                assert directory.locator('section').nth(0).locator('article').count()==7
+                assert directory.locator('section').nth(1).locator('article').count()==1
                 links=directory.get_by_role('link')
                 assert links.evaluate_all('(els)=>els.map(e=>e.getAttribute("href"))')==expected_links
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
@@ -955,6 +1024,7 @@ try:
                 assert recall.locator('#recall-form').count()==0
         print('PASS: review queue partitions, ordered due actions, alternate prompt, wrong/correct response, early review lock, persistence and evidence isolation, keyboard/contrast/overflow, eight viewport/theme cases')
         review_screenshots(recall,'after');recall.close()
+        outbox_screenshots(page,'after')
         http_screenshots(page,'after')
         project_screenshots(page,'after')
         directory_screenshots(page,'after')
