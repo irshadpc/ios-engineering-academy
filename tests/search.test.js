@@ -46,3 +46,7 @@ test('dedicated outbox lab is discoverable using crash recovery terms',()=>{
 test('deterministic testing lab search points to controlled completion order',()=>{
   assert(searchCurriculum(data,iosLabs,'mutation testing completion order').labs.some(l=>l.lesson==='testing'));
 });
+
+test('boundary lab search discovers the offline fixture adapter',()=>{
+  assert(searchCurriculum(data,iosLabs,'composition root offline fixture test').labs.some(l=>l.lesson==='boundaries'));
+});

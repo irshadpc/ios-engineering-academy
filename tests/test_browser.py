@@ -187,6 +187,24 @@ try:
                         host.locator('#frame-output').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
                         tab.screenshot(path=f'browser-evidence/frame-result-{width}-{theme}.png')
                         host.get_by_role('button',name='Reset').click()
+        def boundary_screenshots(tab,prefix):
+            for width in (390,1440):
+                tab.set_viewport_size({'width':width,'height':844})
+                tab.goto('https://academy.test/#boundaries/practice')
+                host=tab.locator('#interactive');host.locator('.lab').wait_for()
+                for theme in ('light','dark'):
+                    tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                    if prefix=='after':
+                        tab.select_option('#boundary-wiring','injected')
+                        tab.select_option('#boundary-fixture','denied')
+                        tab.select_option('#boundary-prediction','denied')
+                        host.get_by_role('button',name='Run offline test').click()
+                    host.evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
+                    tab.screenshot(path=f'browser-evidence/boundary-{prefix}-{width}-{theme}.png')
+                    if prefix=='after':
+                        host.locator('#boundary-output').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
+                        tab.screenshot(path=f'browser-evidence/boundary-result-{width}-{theme}.png')
+                        host.get_by_role('button',name='Reset').click()
         if baseline.is_dir():
             before=browser.new_page()
             def serve_before(route):
@@ -217,6 +235,7 @@ try:
             outbox_screenshots(before,'before')
             testing_screenshots(before,'before')
             frame_screenshots(before,'before')
+            boundary_screenshots(before,'before')
             before.close()
         module_screenshots(page,'after')
         page.evaluate('window.scrollTo(0,0)')
@@ -478,8 +497,12 @@ try:
                     return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
                 }''')
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
-                # No model is promised for a worksheet-only lesson.
-                assert page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Architecture & systems design')).locator('.module-lab-link').count()==0
+                # The new boundary model is discoverable; worksheet-only lessons still promise no model.
+                architecture=page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Architecture & systems design'))
+                assert architecture.locator('.module-lab-link').count()==1
+                assert architecture.locator('.module-lab-link').get_attribute('href')=='#boundaries/practice'
+                assert architecture.locator('.module-lab-link').inner_text().startswith('Dependency injection · Offline fixture test')
+                assert page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Security & privacy')).locator('.module-lab-link').count()==0
                 first.locator('.module-lab-link').press('Enter')
                 page.wait_for_url('**/#values/practice')
                 assert page.get_by_role('button',name='Practice',exact=True).get_attribute('aria-pressed')=='true'
@@ -1012,8 +1035,57 @@ try:
                 page.locator('#search').press('Enter');lab.wait_for()
                 assert page.locator('.topic-tabs button[aria-pressed=true]').inner_text()=='Practice'
         print('PASS: frame budget seven workloads, invalid inputs, prediction/reset, keyboard, touch/contrast, search/history/evidence, eight viewport/theme cases')
+        for width in (320,390,768,1440):
+            for theme in ('light','dark'):
+                page.set_viewport_size({'width':width,'height':844})
+                page.goto('https://academy.test/#boundaries/practice')
+                lab=page.locator('.boundary-lab');lab.wait_for()
+                page.evaluate("(t)=>{localStorage.setItem('uea-theme',t);document.documentElement.dataset.theme=t}",theme)
+                page.emulate_media(reduced_motion='reduce')
+                previous=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).boundaries?.evidence??null")
+                run=lab.get_by_role('button',name='Run offline test');reset=lab.get_by_role('button',name='Reset')
+                output=lab.locator('#boundary-output');result=lab.get_by_role('status')
+                wiring=lab.locator('#boundary-wiring');fixture=lab.locator('#boundary-fixture');prediction=lab.locator('#boundary-prediction')
+                run.press('Enter')
+                assert not output.is_visible() and not prediction.evaluate('e=>e.validity.valid')
+                run.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert run.evaluate('e=>e.matches(":focus-visible")')
+                assert run.evaluate("""e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const s=getComputedStyle(e),a=lum(s.color),b=lum(s.backgroundColor);
+                    return e.getBoundingClientRect().height>=44&&(Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                }""")
+                for policy in ('concrete','injected'):
+                    for scenario in ('success','denied','timeout'):
+                        wiring.select_option(policy);fixture.select_option(scenario)
+                        assert not output.is_visible() and prediction.input_value()==''
+                        expected='blocked' if policy=='concrete' else ('balance' if scenario=='success' else scenario)
+                        prediction.select_option(expected);run.press('Enter')
+                        assert result.inner_text().startswith('Correct.')
+                        observed={'blocked':'Blocked · no test result','balance':'Balance · 12500 minor units','denied':'Error · authorization denied','timeout':'Error · transport timeout'}
+                        assert lab.locator('#boundary-observation').inner_text()==observed[expected]
+                        assert lab.locator('#boundary-fixture-status').inner_text()==('Fixture exercised · no network required' if policy=='injected' else 'Fixture not exercised · no network called')
+                        steps=lab.locator('#boundary-trace li')
+                        assert steps.count()==4
+                        assert ('Composition root' if policy=='injected' else 'Concrete transport') in steps.nth(2).inner_text()
+                        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                        reset.press('Enter')
+                        assert wiring.input_value()=='concrete' and fixture.input_value()=='success'
+                        assert prediction.input_value()=='' and not output.is_visible()
+                prediction.select_option('balance');run.press('Enter')
+                assert result.inner_text().startswith('Not quite.')
+                page.get_by_role('button',name='Analyze',exact=True).click()
+                page.go_back();lab.wait_for();assert result.inner_text().startswith('Not quite.')
+                assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).boundaries?.evidence??null")==previous
+                page.reload();lab.wait_for();assert not output.is_visible()
+                page.keyboard.press('Control+k')
+                page.locator('#search').fill('composition root offline fixture test')
+                page.locator('#nav .search-group a[href="#boundaries/practice"]').wait_for()
+                page.locator('#search').press('Enter');lab.wait_for()
+                assert page.locator('.topic-tabs button[aria-pressed=true]').inner_text()=='Practice'
+        print('PASS: boundary injection six fixture cases, prediction/reset, keyboard, touch/contrast, search/history/evidence, eight viewport/theme cases')
         # Directory: dedicated mechanisms versus shared replay, one direct path per mounted lesson.
-        expected_links=['#values/practice','#arc/practice','#state/practice','#actors/practice','#http/practice','#outbox/practice','#testing/practice','#performance/practice']
+        expected_links=['#values/practice','#arc/practice','#state/practice','#actors/practice','#http/practice','#outbox/practice','#boundaries/practice','#testing/practice','#performance/practice']
         for width in (320,390,768,1440):
             for theme in ('light','dark'):
                 page.set_viewport_size({'width':width,'height':844})
@@ -1025,7 +1097,7 @@ try:
                 previous=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")
                 assert directory.get_by_role('heading',name='Mechanism experiments').is_visible()
                 assert directory.get_by_role('heading',name='Shared replay practice').count()==0
-                assert directory.locator('section').nth(0).locator('article').count()==8
+                assert directory.locator('section').nth(0).locator('article').count()==9
                 assert directory.locator('section').count()==1
                 links=directory.get_by_role('link')
                 assert links.evaluate_all('(els)=>els.map(e=>e.getAttribute("href"))')==expected_links
@@ -1053,7 +1125,7 @@ try:
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                     page.go_back();directory.wait_for()
                 assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==previous
-        print('PASS: Playground eight dedicated mechanism cards, one direct link for all eight practices, keyboard focus/contrast/touch, responsive card geometry, no overflow, evidence across eight viewport/theme cases')
+        print('PASS: Playground nine dedicated mechanism cards, one direct link for all nine practices, keyboard focus/contrast/touch, responsive card geometry, no overflow, evidence across eight viewport/theme cases')
         for width in (320,390,768,1440):
             for theme in ('light','dark'):
                 page.set_viewport_size({'width':width,'height':844})
@@ -1164,6 +1236,7 @@ try:
                 assert recall.locator('#recall-form').count()==0
         print('PASS: review queue partitions, ordered due actions, alternate prompt, wrong/correct response, early review lock, persistence and evidence isolation, keyboard/contrast/overflow, eight viewport/theme cases')
         review_screenshots(recall,'after');recall.close()
+        boundary_screenshots(page,'after')
         frame_screenshots(page,'after')
         testing_screenshots(page,'after')
         outbox_screenshots(page,'after')
