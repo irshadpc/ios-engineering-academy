@@ -170,6 +170,23 @@ try:
                         host.locator('#testing-output').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
                         tab.screenshot(path=f'browser-evidence/testing-trace-{width}-{theme}.png')
                         host.get_by_role('button',name='Reset').click()
+        def frame_screenshots(tab,prefix):
+            for width in (390,1440):
+                tab.set_viewport_size({'width':width,'height':844})
+                tab.goto('https://academy.test/#performance/practice')
+                host=tab.locator('#interactive');host.locator('.lab').wait_for()
+                for theme in ('light','dark'):
+                    tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                    if prefix=='after':
+                        tab.select_option('#frame-hz','120')
+                        tab.select_option('#frame-prediction','over')
+                        host.get_by_role('button',name='Compare frame budget').click()
+                    host.evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
+                    tab.screenshot(path=f'browser-evidence/frame-{prefix}-{width}-{theme}.png')
+                    if prefix=='after':
+                        host.locator('#frame-output').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
+                        tab.screenshot(path=f'browser-evidence/frame-result-{width}-{theme}.png')
+                        host.get_by_role('button',name='Reset').click()
         if baseline.is_dir():
             before=browser.new_page()
             def serve_before(route):
@@ -199,6 +216,7 @@ try:
             http_screenshots(before,'before')
             outbox_screenshots(before,'before')
             testing_screenshots(before,'before')
+            frame_screenshots(before,'before')
             before.close()
         module_screenshots(page,'after')
         page.evaluate('window.scrollTo(0,0)')
@@ -944,6 +962,56 @@ try:
                 page.locator('#search').press('Enter');lab.wait_for()
                 assert page.locator('.topic-tabs button[aria-pressed=true]').inner_text()=='Practice'
         print('PASS: deterministic testing, twelve schedule/assertion cases, prediction/reset, keyboard, touch/contrast, search/history/evidence, eight viewport/theme cases')
+        for width in (320,390,768,1440):
+            for theme in ('light','dark'):
+                page.set_viewport_size({'width':width,'height':844})
+                page.goto('https://academy.test/#performance/practice')
+                lab=page.locator('.frame-lab');lab.wait_for()
+                page.evaluate("(t)=>{localStorage.setItem('uea-theme',t);document.documentElement.dataset.theme=t}",theme)
+                page.emulate_media(reduced_motion='reduce')
+                previous=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).performance?.evidence??null")
+                run=lab.get_by_role('button',name='Compare frame budget');reset=lab.get_by_role('button',name='Reset')
+                output=lab.locator('#frame-output');result=lab.get_by_role('status')
+                hz=lab.locator('#frame-hz');app=lab.locator('#frame-app');other=lab.locator('#frame-other');prediction=lab.locator('#frame-prediction')
+                run.press('Enter')
+                assert not output.is_visible() and not prediction.evaluate('e=>e.validity.valid')
+                run.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert run.evaluate('e=>e.matches(":focus-visible")')
+                assert run.evaluate("""e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const s=getComputedStyle(e),a=lum(s.color),b=lum(s.backgroundColor);
+                    return e.getBoundingClientRect().height>=44&&(Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                }""")
+                for rate,a,b in [(60,12,3),(120,12,3),(60,12,5),(60,0,0),(120,8.3,0),(120,8.4,0),(120,100,100)]:
+                    hz.select_option(str(rate));app.fill(str(a));other.fill(str(b))
+                    assert not output.is_visible() and prediction.input_value()==''
+                    total=a+b;interval=1000/rate;over=total>interval
+                    prediction.select_option('over' if over else 'fits');run.press('Enter')
+                    assert result.inner_text().startswith('Correct.')
+                    assert lab.locator('#frame-total').inner_text()==f'{total:.2f} ms'
+                    assert lab.locator('#frame-budget').inner_text()==f'{interval:.2f} ms'
+                    assert lab.locator('#frame-margin-label').inner_text()==('Over by' if over else 'Nominal slack')
+                    assert lab.locator('#frame-margin').inner_text()==f'{abs(interval-total):.2f} ms'
+                    assert lab.locator('.frame-limit').evaluate('e=>Math.abs(parseFloat(e.style.width)-'+str(100*interval/max(interval,total))+')<0.01')
+                    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    reset.press('Enter')
+                    assert hz.input_value()=='60' and app.input_value()=='12' and other.input_value()=='3'
+                    assert prediction.input_value()=='' and not output.is_visible()
+                for invalid in ('','-1','101'):
+                    app.fill(invalid);prediction.select_option('fits');run.press('Enter')
+                    assert not output.is_visible() and not app.evaluate('e=>e.validity.valid')
+                reset.press('Enter');prediction.select_option('over');run.press('Enter')
+                assert result.inner_text().startswith('Not quite.')
+                page.get_by_role('button',name='Analyze',exact=True).click()
+                page.go_back();lab.wait_for();assert result.inner_text().startswith('Not quite.')
+                assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).performance?.evidence??null")==previous
+                page.reload();lab.wait_for();assert not output.is_visible()
+                page.keyboard.press('Control+k')
+                page.locator('#search').fill('nominal slack frame budget')
+                page.locator('#nav .search-group a[href="#performance/practice"]').wait_for()
+                page.locator('#search').press('Enter');lab.wait_for()
+                assert page.locator('.topic-tabs button[aria-pressed=true]').inner_text()=='Practice'
+        print('PASS: frame budget seven workloads, invalid inputs, prediction/reset, keyboard, touch/contrast, search/history/evidence, eight viewport/theme cases')
         # Directory: dedicated mechanisms versus shared replay, one direct path per mounted lesson.
         expected_links=['#values/practice','#arc/practice','#state/practice','#actors/practice','#http/practice','#outbox/practice','#testing/practice','#performance/practice']
         for width in (320,390,768,1440):
@@ -1096,6 +1164,7 @@ try:
                 assert recall.locator('#recall-form').count()==0
         print('PASS: review queue partitions, ordered due actions, alternate prompt, wrong/correct response, early review lock, persistence and evidence isolation, keyboard/contrast/overflow, eight viewport/theme cases')
         review_screenshots(recall,'after');recall.close()
+        frame_screenshots(page,'after')
         testing_screenshots(page,'after')
         outbox_screenshots(page,'after')
         http_screenshots(page,'after')

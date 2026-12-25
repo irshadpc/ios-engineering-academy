@@ -242,8 +242,8 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 @media(max-width:760px){.directory-section .lab-directory{grid-template-columns:minmax(0,1fr)}.directory-card .action-secondary{width:100%;justify-content:space-between}.directory-section{margin-bottom:1.25rem}}
 
 /* HTTP recovery, readable request/response trace without motion. */
-.http-lab form,.outbox-lab form,.testing-lab form{display:grid;gap:.25rem}
-.http-lab label,.outbox-lab label,.testing-lab label{margin:.65rem 0 .15rem}
+.http-lab form,.outbox-lab form,.testing-lab form,.frame-lab form{display:grid;gap:.25rem}
+.http-lab label,.outbox-lab label,.testing-lab label,.frame-lab label{margin:.65rem 0 .15rem}
 .http-observation,.http-outcome{display:grid;gap:.2rem;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:.7rem;margin:.5rem 0}
 .http-observation span,.http-outcome span{font-size:.88rem}
 .http-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}
@@ -259,3 +259,17 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 .testing-observation{font-weight:650;font-size:.88rem;overflow-wrap:anywhere}
 .testing-case ol{padding-left:1.35rem;margin:.5rem 0;font-size:.84rem;overflow-wrap:anywhere}
 #testing-result:not(:empty){border-left:3px solid var(--accent);background:var(--soft);padding:.65rem;border-radius:0 8px 8px 0}
+
+/* A shared horizontal scale; accompanying text carries all results. */
+.frame-comparison{display:grid;gap:.65rem;margin:.75rem 0;padding:.75rem;background:var(--soft);border:1px solid var(--line);border-radius:12px}
+.frame-line{display:grid;gap:.3rem;font-size:.84rem;font-weight:650}
+.frame-track{display:flex;height:1rem;border-radius:6px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.frame-limit{background:var(--accent)}
+.frame-app{background:var(--accent)}
+.frame-other{background:var(--muted)}
+.frame-legend{display:flex;flex-wrap:wrap;gap:.3rem .75rem;font-size:.78rem;color:var(--muted)}
+.frame-metrics{display:grid;gap:.4rem;margin:.75rem 0}
+.frame-metrics div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.25rem .75rem;border-bottom:1px solid var(--line);padding:.35rem 0}
+.frame-metrics dt{font-size:.88rem}
+.frame-metrics dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums}
+#frame-result:not(:empty){border-left:3px solid var(--accent);background:var(--soft);padding:.65rem;border-radius:0 8px 8px 0}
