@@ -98,6 +98,15 @@ try:
                     tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
                     tab.evaluate('window.scrollTo(0,0)')
                     tab.screenshot(path=f'browser-evidence/directory-{prefix}-{width}-{theme}.png',full_page=True)
+        def project_screenshots(tab,prefix):
+            for width in (390,1440):
+                tab.set_viewport_size({'width':width,'height':844})
+                tab.goto('https://academy.test/#projects')
+                tab.get_by_role('heading',name='Project studio').wait_for()
+                for theme in ('light','dark'):
+                    tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                    tab.evaluate('window.scrollTo(0,0)')
+                    tab.screenshot(path=f'browser-evidence/projects-{prefix}-{width}-{theme}.png',full_page=True)
         if baseline.is_dir():
             before=browser.new_page()
             def serve_before(route):
@@ -122,6 +131,7 @@ try:
             identity_screenshots(before,'before')
             actor_screenshots(before,'before')
             directory_screenshots(before,'before')
+            project_screenshots(before,'before')
             before.close()
         module_screenshots(page,'after')
         page.evaluate('window.scrollTo(0,0)')
@@ -753,6 +763,57 @@ try:
                     page.go_back();directory.wait_for()
                 assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==previous
         print('PASS: Playground dedicated/shared groups, one direct link for all eight practices, keyboard focus/contrast/touch, responsive card geometry, no overflow, evidence across eight viewport/theme cases')
+        for width in (320,390,768,1440):
+            for theme in ('light','dark'):
+                page.set_viewport_size({'width':width,'height':844})
+                page.goto('https://academy.test/#projects')
+                studio=page.locator('.project-studio');studio.wait_for()
+                page.evaluate("(t)=>{localStorage.setItem('uea-theme',t);document.documentElement.dataset.theme=t}",theme)
+                page.emulate_media(reduced_motion='reduce')
+                before_evidence=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")
+                picker=studio.get_by_role('navigation',name='Project milestones')
+                links=picker.get_by_role('link')
+                assert links.count()==4
+                assert picker.locator('[aria-current=page]').get_attribute('href')=='#projects/p1'
+                assert studio.get_by_role('heading',name='P1 · PocketLedger domain').is_visible()
+                assert page.locator('.primary-nav a[href="#projects"]').get_attribute('aria-current')=='page'
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                first=links.first
+                first.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert first.evaluate('e=>e.matches(":focus-visible")')
+                assert links.evaluate_all("""els=>els.every(e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const a=lum(getComputedStyle(e.querySelector('strong')).color),b=lum(getComputedStyle(e).backgroundColor);
+                    return e.getBoundingClientRect().height>=44&&(Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                })""")
+                note=studio.get_by_label('Evidence draft');save=studio.get_by_role('button',name='Save draft')
+                val=f'P1 test reference {width} {theme}'
+                note.fill(val);save.press('Enter')
+                assert studio.locator('#project-note-status').inner_text()=='Draft saved on this browser.'
+                links.nth(1).press('Enter')
+                page.wait_for_url('**/#projects/p2')
+                assert studio.get_by_role('heading',name='P2 · Concurrent ledger core').is_visible()
+                assert note.input_value()!=val
+                note.fill('P2: outbox test reference');save.press('Enter')
+                links.nth(2).press('Enter')
+                page.wait_for_url('**/#projects/p3')
+                assert 'Mac/Xcode required' in studio.locator('pre').inner_text()
+                links.nth(3).press('Enter')
+                page.wait_for_url('**/#projects/p4')
+                assert 'manual review required' in studio.locator('pre').inner_text()
+                assert studio.get_by_role('heading',name='Build plan').is_visible()
+                assert studio.locator('.project-plan li').count()==7
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                page.go_back();page.wait_for_url('**/#projects/p3')
+                page.go_back();page.wait_for_url('**/#projects/p2')
+                assert note.input_value()=='P2: outbox test reference'
+                page.go_forward();page.wait_for_url('**/#projects/p3')
+                page.goto('https://academy.test/#projects/p1')
+                studio.wait_for();assert note.input_value()==val
+                page.reload();studio.wait_for();assert note.input_value()==val
+                assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==before_evidence
+        print('PASS: project milestones, deep links, legacy route, draft isolation/persistence, keyboard/focus, contrast, no overflow, eight viewport/theme cases')
+        project_screenshots(page,'after')
         directory_screenshots(page,'after')
         actor_screenshots(page,'after')
         identity_screenshots(page,'after')

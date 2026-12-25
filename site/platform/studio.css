@@ -6,3 +6,22 @@ header{position:sticky;top:0;z-index:4;max-width:none;padding:.65rem max(1rem,ca
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
 main{overflow-wrap:anywhere}pre{overflow-wrap:normal}
+
+/* Project studio: one milestone, actionable checks, local draft. */
+.project-studio .project-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin:1.25rem 0}
+.project-picker a{display:flex;flex-direction:column;justify-content:center;gap:.2rem;padding:.8rem;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);text-decoration:none;line-height:1.35}
+.project-picker a span{color:var(--muted);font-size:.84rem}
+.project-picker a[aria-current=page]{border-color:var(--accent);background:var(--soft)}
+.project-picker a[aria-current=page] strong{color:var(--accent)}
+.project-layout{display:grid;gap:1rem;align-items:start;grid-template-columns:minmax(0,1fr)}
+.project-layout>*{min-width:0;margin:0}
+.project-layout h2{margin-top:0}
+.project-layout h3{margin-top:1.4rem}
+.project-steps li,.project-plan ul li{padding:.25rem 0}
+.project-plan pre:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.project-evidence label{font-weight:700}
+.project-evidence #project-note-help{font-size:.87rem;color:var(--muted)}
+.project-evidence textarea{width:100%;min-height:125px;resize:vertical}
+.project-evidence button,.project-lessons a{min-height:44px}
+.project-lessons a{display:inline-flex;align-items:center}
+@media(min-width:1050px){.project-studio .project-picker{grid-template-columns:repeat(4,minmax(0,1fr))}.project-layout{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
