@@ -6,4 +6,5 @@ with tempfile.TemporaryDirectory() as tmp:
     shutil.copytree(root/'swift-labs',target,ignore=shutil.ignore_patterns('.build','.swiftpm'))
     shutil.copy(root/'solutions/AcademyCore.swift',target/'Sources/AcademyCore/AcademyCore.swift')
     shutil.copy(root/'solutions/PersistedOutbox.swift',target/'Sources/AcademyCore/PersistedOutbox.swift')
+    shutil.copy(root/'solutions/BalanceBoundary.swift',target/'Sources/AcademyCore/BalanceBoundary.swift')
     subprocess.run(['swift','test'],cwd=target,check=True)
