@@ -26,7 +26,7 @@ export function mountOutbox(host){
     <p>Send a fictional intent A while B is already pending. Choose where the process terminates and whether A was recorded durably. Predict what the client recovers on restart.</p>
     <form>
       <label for="outbox-storage">A's pending record</label><select id="outbox-storage" name="storage"><option value="durable">Durable atomic intent + outbox</option><option value="volatile">Memory-only queue (unsafe)</option></select>
-      <label for="outbox-crash">Crash window</label><select id="outbox-crash" name="crash"><option value="before-ack">After server commit, before local ACK</option><option value="before-send">After queueing, before sending</option><option value="before-save">Before queueing the intent</option><option value="after-ack">After local receipt is committed</option></select>
+      <label for="outbox-crash">Crash window</label><select id="outbox-crash" name="crash"><option value="before-ack">Server commit, no local ACK</option><option value="before-send">Queued, not sent</option><option value="before-save">Before queueing</option><option value="after-ack">Local receipt committed</option></select>
       <div class="http-observation"><strong>Unrelated intent B-91</strong><span>Durable · pending throughout</span></div>
       <label for="outbox-prediction">Predict A's local record immediately after restart</label>
       <select id="outbox-prediction" name="prediction" required><option value="">Choose a prediction</option><option value="pending">Pending / outcome unknown</option><option value="confirmed">Confirmed receipt</option><option value="missing">Missing local record</option></select>
