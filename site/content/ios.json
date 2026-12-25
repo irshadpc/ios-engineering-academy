@@ -636,7 +636,7 @@
         "https://developer.apple.com/documentation/xcode/testing",
         "https://developer.apple.com/documentation/xcode/writing-and-running-performance-tests"
       ],
-      "lab": "actor",
+      "lab": "testing-schedule",
       "status": "pilot — editorial review pending"
     },
     {
