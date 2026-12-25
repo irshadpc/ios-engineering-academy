@@ -791,7 +791,14 @@
   ],
   "projects": [
     {
+      "id": "p1",
       "title": "P1 · PocketLedger domain",
+      "execution": "Swift package starter",
+      "steps": [
+        "Define currency, transaction identity and balance invariants before coding.",
+        "Implement the ledger operations; deliberately try conflicting payloads and overflow.",
+        "Extend tests for currency and ARC, then capture a test log and ownership diagram."
+      ],
       "lessons": [
         "values",
         "arc"
@@ -806,7 +813,14 @@
       "command": "cd swift-labs && swift test --filter testLedgerReplayAndConflict && swift test --filter testInvalidIDAndOverflow"
     },
     {
+      "id": "p2",
       "title": "P2 · Concurrent ledger core",
+      "execution": "Swift package starter",
+      "steps": [
+        "Draw the pending, acknowledged and conflicting outbox states.",
+        "Implement the actor-owned transitions, preserving identity across retries.",
+        "Exercise HTTP policy and acknowledgement failures; explain how unknown outcomes are handled."
+      ],
       "lessons": [
         "actors",
         "http",
@@ -822,7 +836,14 @@
       "command": "cd swift-labs && swift test --filter testOutbox && swift test --filter testHTTP"
     },
     {
+      "id": "p3",
       "title": "P3 · Native client (Mac extension)",
+      "execution": "Mac / Xcode extension",
+      "steps": [
+        "Identify UI, domain and adapter boundaries and their contracts.",
+        "Build the receipt list using stable IDs; validate fake and real adapter behavior.",
+        "Run device-lock, logout, accessibility and Instruments checks on an appropriate device."
+      ],
       "lessons": [
         "state",
         "boundaries",
@@ -840,7 +861,14 @@
       "command": "Mac/Xcode required; scaffold and checklist in docs/NATIVE.md"
     },
     {
+      "id": "p4",
       "title": "P4 · Architecture defense",
+      "execution": "Manual architecture defense",
+      "steps": [
+        "Map authoritative state, durable intents, server receipts and recovery boundaries.",
+        "Compare alternatives in an ADR and exercise the crash window; explain remaining risks.",
+        "Defend the threat model, incident response and rollback plan using the capstone rubric."
+      ],
       "lessons": [
         "lead"
       ],
