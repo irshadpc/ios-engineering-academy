@@ -298,6 +298,7 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 .investigation-context{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin:1rem 0}
 .investigation-context>div{background:var(--soft);padding:.8rem;border-radius:12px;display:flex;flex-direction:column;gap:.25rem}
 .investigation-context span{font-size:.88rem}
+.investigation #investigation-prior,.investigation #investigation-saved{overflow-wrap:anywhere}
 .investigation-stage{border-bottom:1px solid var(--line);padding-bottom:.65rem;font-weight:650}
 .investigation select{min-height:44px;width:100%;min-width:0}
 .investigation-actions{display:flex;flex-wrap:wrap;gap:.55rem;margin:.8rem 0}

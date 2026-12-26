@@ -20,7 +20,7 @@ const policies={unguarded:'Accept every completion',query:'Accept matching query
 const orders={forward:'A completes, then B',reverse:'B completes, then A'};
 const predictions={A:'A · older snapshot',B:'B · newer snapshot'};
 export function mountSearchInvestigation(host,stored,onSave){
-  const initial={scenario:'different',hypothesis:'',policy:'unguarded',order:'',prediction:'',ran:false,reflection:'',first:null,prior:null};
+  const initial={scenario:'different',hypothesis:'',policy:'unguarded',order:'',prediction:'',ran:false,reflection:'',savedReflection:null,first:null,prior:null};
   let state={...initial};
   if(stored&&typeof stored==='object'){
     const scenario=valid(stored.scenario,labels)?stored.scenario:'different';
@@ -28,6 +28,13 @@ export function mountSearchInvestigation(host,stored,onSave){
     if(!state.hypothesis||!state.order||!state.prediction)state.ran=false;
     const readAttempt=a=>a&&valid(a.hypothesis,hypotheses)&&valid(a.policy,policies)&&valid(a.order,orders)&&valid(a.prediction,predictions)?{hypothesis:a.hypothesis,policy:a.policy,order:a.order,prediction:a.prediction}:null;
     state.first=readAttempt(stored.first);
+    // Legacy visits stored only the reflection for the current experiment.
+    const readReflection=a=>{
+      const attempt=readAttempt(a);
+      return attempt&&typeof a.reflection==='string'&&a.reflection.trim()
+        ? {...attempt,reflection:a.reflection.slice(0,1200)} : null;
+    };
+    state.savedReflection=readReflection(stored.savedReflection)||(state.ran?readReflection(state):null);
     if(scenario==='repeat'&&stored.prior&&typeof stored.prior.reflection==='string'){
       const attempt=readAttempt(stored.prior);
       if(attempt)state.prior={...attempt,reflection:stored.prior.reflection.slice(0,1200)};
@@ -40,6 +47,7 @@ export function mountSearchInvestigation(host,stored,onSave){
     <div class="investigation-context"><div><strong>Expected</strong><span>Latest started request controls the screen.</span></div><div><strong>Observed</strong><span>Older snapshot appears after a newer one.</span></div></div>
     <p id="investigation-stage" class="investigation-stage"></p>
     <p id="investigation-prior" class="muted" hidden></p>
+    <p id="investigation-saved" class="muted" hidden></p>
     <form id="investigation-form">
       <label for="investigation-hypothesis">1. Choose an explanation to test</label><select required id="investigation-hypothesis" name="hypothesis">${opts(hypotheses,'Choose a hypothesis')}</select>
       <div id="investigation-policy-row" hidden><label for="investigation-policy">Which acceptance rule?</label><select id="investigation-policy" name="policy">${opts(policies,'Choose a rule')}</select></div>
@@ -63,6 +71,13 @@ export function mountSearchInvestigation(host,stored,onSave){
   </section>`;
   const find=id=>host.querySelector('#investigation-'+id), form=find('form'),fields=form.elements;
   const persist=()=>onSave({...state});
+  function showSaved(){
+    const saved=state.savedReflection, label=find('saved');
+    label.hidden=!saved;
+    label.textContent=saved
+      ? 'Last saved reflection · '+policies[saved.policy]+' · '+orders[saved.order]+' · predicted '+saved.prediction+': '+saved.reflection
+      : '';
+  }
   function reveal(){
     const model=searchInvestigation(state);
     find('trace').replaceChildren(...model.trace.map(t=>{const li=document.createElement('li');li.textContent=t;return li;}));
@@ -83,6 +98,7 @@ export function mountSearchInvestigation(host,stored,onSave){
     find('stage').textContent=state.scenario==='repeat'?'Transfer · A and B both search for “coffee”, but B is a newer request.':'Reproduce · A searches “coffee”; B searches “train”. A starts before B.';
     find('prior').hidden=!state.prior;
     if(state.prior)find('prior').textContent='Previous experiment reflection: '+state.prior.reflection;
+    showSaved();
     fields.hypothesis.value=state.hypothesis;fields.policy.value=state.policy;fields.order.value=state.order;fields.prediction.value=state.prediction;
     find('policy-row').hidden=state.scenario!=='repeat';
     find('output').hidden=true;find('status').textContent='';find('save-status').textContent='';
@@ -100,7 +116,9 @@ export function mountSearchInvestigation(host,stored,onSave){
   find('save').addEventListener('click',()=>{
     const text=find('reflection').value.trim();
     if(!text){find('save-status').textContent='Write your revised explanation and next action first.';return;}
-    state.reflection=text;const saved=persist();
+    state.reflection=text;
+    state.savedReflection={hypothesis:state.hypothesis,policy:state.policy,order:state.order,prediction:state.prediction,reflection:text};
+    const saved=persist();showSaved();
     find('save-status').textContent=saved===false?'Reflection kept for this visit; browser storage unavailable.':'Reflection saved locally, not graded evidence.';
     find('transfer').hidden=state.scenario!=='different'||state.order!=='reverse';
   });
