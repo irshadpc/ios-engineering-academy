@@ -1310,9 +1310,11 @@ try:
                 assert directory.get_by_role('heading',name='Mechanism experiments').is_visible()
                 assert directory.get_by_role('heading',name='Shared replay practice').count()==0
                 assert directory.locator('section').nth(0).locator('article').count()==9
-                assert directory.locator('section').count()==1
+                assert directory.locator('section').count()==2
+                assert directory.get_by_role('heading',name='Problem-first investigations').is_visible()
+                assert directory.locator('section').nth(1).locator('article').count()==1
                 links=directory.get_by_role('link')
-                assert links.evaluate_all('(els)=>els.map(e=>e.getAttribute("href"))')==expected_links
+                assert links.evaluate_all('(els)=>els.map(e=>e.getAttribute("href"))')==expected_links+['#testing']
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                 first=links.first
                 first.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
@@ -1336,8 +1338,21 @@ try:
                     assert page.locator('#interactive .lab').is_visible()
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                     page.go_back();directory.wait_for()
+                directory.get_by_role('link',name='Open investigation',exact=False).press('Enter')
+                page.wait_for_url('**/#testing')
+                page.locator('.investigation').wait_for(state='visible')
+                assert page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Understand').is_visible()
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                page.go_back();directory.wait_for()
+                page.keyboard.press('Control+k')
+                page.locator('#search').fill('stale receipt search')
+                search_hit=page.locator('#nav').get_by_role('link',name='Stale receipt search · Production investigation')
+                assert search_hit.get_attribute('href')=='#testing'
+                search_hit.press('Enter')
+                page.wait_for_url('**/#testing')
+                page.locator('.investigation').wait_for(state='visible')
                 assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==previous
-        print('PASS: Playground nine dedicated mechanism cards, one direct link for all nine practices, keyboard focus/contrast/touch, responsive card geometry, no overflow, evidence across eight viewport/theme cases')
+        print('PASS: Playground nine dedicated mechanisms and problem-first investigation, direct practice/Understand links, search, keyboard focus/contrast/touch, responsive card geometry, no overflow, evidence across eight viewport/theme cases')
         for width in (320,390,768,1440):
             for theme in ('light','dark'):
                 page.set_viewport_size({'width':width,'height':844})

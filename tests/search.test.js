@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {searchCurriculum,lessonRoute,lessonHref,lessonSections,validSection} from '../site/platform/search.js';
+import {searchCurriculum,lessonRoute,lessonHref,lessonSections,validSection,labHref} from '../site/platform/search.js';
 import {iosLabs} from '../site/content/ios-labs.js';
 const data=JSON.parse(fs.readFileSync(new URL('../site/content/ios.json',import.meta.url)));
 test('search separates published copy-on-write lab and planned runtime topic',()=>{
@@ -70,4 +70,13 @@ test('lesson discovery ranks title matches first, preserves ties and does not in
   ],modules:[]};
   assert.deepEqual(searchCurriculum(sample,[],'receipt identity').lessons.map(l=>l.id),['title','tie','body']);
   assert.deepEqual(searchCurriculum(sample,[],'quiz only'),{lessons:[],labs:[],planned:[]});
+});
+
+test('problem-first receipt search investigation is discoverable at its actual Understand route',()=>{
+  const result=searchCurriculum(data,iosLabs,'stale receipt search').labs;
+  const investigation=result.find(l=>l.section==='understand');
+  assert(investigation);
+  assert.equal(labHref(investigation),'#testing');
+  assert.equal(labHref(iosLabs.find(l=>l.lesson==='testing'&&!l.section)),'#testing/practice');
+  assert.equal(labHref({lesson:'testing',section:'invalid'}),'#testing/practice');
 });

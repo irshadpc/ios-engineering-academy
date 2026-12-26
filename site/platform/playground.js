@@ -1,19 +1,21 @@
-import {lessonHref} from './search.js';
+import {labHref} from './search.js';
 
 // Directory metadata belongs to the subject. Only actual authored, mounted lesson
-// models are listed; multiple models inside a lesson share its Practice route.
+// models are listed; deduplicate by mounted section route, not lesson ID.
 export function playgroundGroups(data,labs){
   const groups=[
     {id:'dedicated',title:'Mechanism experiments',description:'Explore a specific mechanism, then compare your prediction with the model.',items:[]},
+    {id:'investigation',title:'Problem-first investigations',description:'Reproduce a symptom, test an explanation, then transfer to a changed constraint.',items:[]},
     {id:'shared',title:'Shared replay practice',description:'This lesson reuses the conceptual transaction replay model; it is not a dedicated testing simulator.',items:[]}
   ];
   const seen=new Set();
   for(const entry of labs){
     const d=entry.directory,lesson=data.lessons.find(l=>l.id===entry.lesson);
     const group=d&&groups.find(g=>g.id===d.group);
-    if(!lesson||!group||lesson.lab!==d.lab||seen.has(lesson.id))continue;
-    seen.add(lesson.id);
-    group.items.push({id:lesson.id,title:lesson.title,href:lessonHref(lesson.id,'practice'),
+    const href=labHref(entry);
+    if(!lesson||!group||lesson.lab!==d.lab||seen.has(href))continue;
+    seen.add(href);
+    group.items.push({id:lesson.id,title:d.title||lesson.title,href,
       mechanism:d.mechanism,description:d.description,action:d.action});
   }
   return groups.filter(g=>g.items.length);

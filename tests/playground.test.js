@@ -6,11 +6,12 @@ import {playgroundGroups,renderPlayground} from '../site/platform/playground.js'
 const data=JSON.parse(fs.readFileSync(new URL('../site/content/ios.json',import.meta.url)));
 test('directory has one direct Practice link for every mounted live lesson',()=>{
   const groups=playgroundGroups(data,iosLabs);
-  assert.deepEqual(groups.map(g=>g.id),['dedicated']);
+  assert.deepEqual(groups.map(g=>g.id),['dedicated','investigation']);
   assert.deepEqual(groups[0].items.map(i=>i.id),['values','arc','state','actors','http','outbox','boundaries','testing','performance']);
   const all=groups.flatMap(g=>g.items);
-  assert.equal(new Set(all.map(i=>i.href)).size,9);
-  assert(all.every(i=>i.href==='#'+i.id+'/practice'));
+  assert.equal(new Set(all.map(i=>i.href)).size,10);
+  assert(groups[0].items.every(i=>i.href==='#'+i.id+'/practice'));
+  assert.deepEqual(groups[1].items.map(i=>i.href),['#testing']);
   assert.equal(all.find(i=>i.id==='values').mechanism,'Copy-on-write and ledger replay');
 });
 test('directory rejects stale, mismatched and duplicate metadata and handles empty state',()=>{
@@ -26,11 +27,12 @@ test('rendered directory labels shared models honestly and exposes one action pe
   const target={};renderPlayground(target,data,iosLabs,String);
   assert.match(target.innerHTML,/Mechanism experiments/);
   assert.doesNotMatch(target.innerHTML,/Shared replay practice/);
-  const shared=iosLabs.map(l=>l.lesson==='testing'?{...l,directory:{...l.directory,group:'shared'}}:l);
+  const shared=iosLabs.map(l=>l.lesson==='testing'&&!l.section?{...l,directory:{...l.directory,group:'shared'}}:l);
   const sharedTarget={};renderPlayground(sharedTarget,data,shared,String);
   assert.match(sharedTarget.innerHTML,/Shared replay practice/);
   assert.match(sharedTarget.innerHTML,/not a dedicated testing simulator/);
-  assert.equal((target.innerHTML.match(/class="action-secondary"/g)||[]).length,9);
+  assert.equal((target.innerHTML.match(/class="action-secondary"/g)||[]).length,10);
+  assert.match(target.innerHTML,/href="#testing">Open investigation/);
   assert.match(target.innerHTML,/href="#arc\/practice">Open ARC lab/);
   assert.match(target.innerHTML,/conceptual, not Swift execution/);
 });
