@@ -1,0 +1,91 @@
+import XCTest
+@testable import AcademyCore
+
+final class ReceiptBufferTests: XCTestCase {
+    private let a = ReceiptLine(id: "a", minor: 1250)
+    private let b = ReceiptLine(id: "b", minor: 500)
+    private let c = ReceiptLine(id: "c", minor: 250)
+
+    func testAssignmentSharesStorageUntilAppend() {
+        let original = ReceiptBuffer([a, b])
+        var copy = original
+        XCTAssertEqual(original.storageIdentity, copy.storageIdentity)
+        copy.append(c)
+        XCTAssertNotEqual(original.storageIdentity, copy.storageIdentity)
+        XCTAssertEqual(original.lines, [a, b])
+        XCTAssertEqual(copy.lines, [a, b, c])
+    }
+
+    func testReplaceSeparatesSharedStorage() throws {
+        var original = ReceiptBuffer([a, b])
+        let snapshot = original
+        try original.replace(at: 0, with: c)
+        XCTAssertNotEqual(original.storageIdentity, snapshot.storageIdentity)
+        XCTAssertEqual(original.lines, [c, b])
+        XCTAssertEqual(snapshot.lines, [a, b])
+    }
+
+    func testRemoveSeparatesSharedStorage() {
+        let original = ReceiptBuffer([a, b])
+        var copy = original
+        XCTAssertEqual(copy.removeLast(), b)
+        XCTAssertNotEqual(original.storageIdentity, copy.storageIdentity)
+        XCTAssertEqual(original.lines, [a, b])
+        XCTAssertEqual(copy.lines, [a])
+    }
+
+    func testUniqueMutationDoesNotReplaceOuterStorage() throws {
+        var buffer = ReceiptBuffer([a])
+        let identity = buffer.storageIdentity
+        buffer.append(b)
+        XCTAssertEqual(buffer.storageIdentity, identity)
+        try buffer.replace(at: 0, with: c)
+        XCTAssertEqual(buffer.storageIdentity, identity)
+        XCTAssertEqual(buffer.removeLast(), b)
+        XCTAssertEqual(buffer.storageIdentity, identity)
+        XCTAssertEqual(buffer.lines, [c])
+        XCTAssertEqual(buffer.count, 1)
+    }
+
+    func testFailedOrEmptyMutationDoesNotDetachStorage() throws {
+        let original = ReceiptBuffer([a])
+        var copy = original
+        for index in [-1, 1, Int.max] {
+            XCTAssertThrowsError(try copy.replace(at: index, with: b)) { error in
+                XCTAssertEqual(error as? ReceiptBufferError, .indexOutOfBounds)
+            }
+            XCTAssertEqual(original.storageIdentity, copy.storageIdentity)
+            XCTAssertEqual(copy.lines, [a])
+        }
+        let empty = ReceiptBuffer()
+        var emptyCopy = empty
+        XCTAssertNil(emptyCopy.removeLast())
+        XCTAssertEqual(emptyCopy.storageIdentity, empty.storageIdentity)
+        XCTAssertEqual(emptyCopy.count, 0)
+    }
+
+    func testExportedArrayAndElementAreIndependentValues() {
+        let buffer = ReceiptBuffer([a, b])
+        var exported = buffer.lines
+        exported[0].minor = 99
+        exported.removeLast()
+        XCTAssertEqual(buffer.lines, [a, b])
+        XCTAssertEqual(exported, [ReceiptLine(id: "a", minor: 99)])
+    }
+
+    func testMultipleSnapshotsDetachOneWriterAtATime() throws {
+        var original = ReceiptBuffer([a])
+        var first = original
+        let second = original
+        XCTAssertEqual(first.storageIdentity, second.storageIdentity)
+        first.append(b)
+        XCTAssertEqual(original.storageIdentity, second.storageIdentity)
+        XCTAssertNotEqual(first.storageIdentity, second.storageIdentity)
+        try original.replace(at: 0, with: c)
+        XCTAssertNotEqual(original.storageIdentity, second.storageIdentity)
+        XCTAssertNotEqual(first.storageIdentity, original.storageIdentity)
+        XCTAssertEqual(first.lines, [a, b])
+        XCTAssertEqual(second.lines, [a])
+        XCTAssertEqual(original.lines, [c])
+    }
+}
