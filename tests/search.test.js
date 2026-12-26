@@ -50,3 +50,24 @@ test('deterministic testing lab search points to controlled completion order',()
 test('boundary lab search discovers the offline fixture adapter',()=>{
   assert(searchCurriculum(data,iosLabs,'composition root offline fixture test').labs.some(l=>l.lesson==='boundaries'));
 });
+
+test('concept discovery finds visible lesson definitions and mechanisms before reading',()=>{
+  for(const [phrase,id] of [
+    ['unowned reference','arc'], ['exactly once network delivery','outbox'],
+    ['device lock conditions','security'], ['main actor work','performance'],
+    ['view description reconciliation','state'], ['operation suspends','actors']
+  ]){
+    assert(searchCurriculum(data,iosLabs,phrase).lessons.some(l=>l.id===id),phrase);
+  }
+});
+
+test('lesson discovery ranks title matches first, preserves ties and does not index hidden assessment answers',()=>{
+  const sample={lessons:[
+    {id:'body',title:'First',objectives:[],definition:'Receipt identity'},
+    {id:'title',title:'Receipt identity',objectives:[]},
+    {id:'tie',title:'Receipt identity',objectives:[]},
+    {id:'quiz-only',title:'Other',objectives:[],question:'Receipt identity',options:['Receipt identity'],feedback:'Receipt identity'}
+  ],modules:[]};
+  assert.deepEqual(searchCurriculum(sample,[],'receipt identity').lessons.map(l=>l.id),['title','tie','body']);
+  assert.deepEqual(searchCurriculum(sample,[],'quiz only'),{lessons:[],labs:[],planned:[]});
+});

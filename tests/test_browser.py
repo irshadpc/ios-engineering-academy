@@ -506,7 +506,21 @@ try:
                 assert 'Resume lesson' in resume.inner_text() and resume.get_attribute('href')=='#values/practice'
                 page.goto('https://academy.test/#values')
                 assert page.get_by_role('button',name='Understand',exact=True).get_attribute('aria-pressed')=='true'
-        print('PASS: skip preserves review/history, keyboard search/empty state, direct practice link/reload/back, planned results, saved evidence/theme, eight viewport/theme cases')
+                # A term present only in explanatory text must find the authored lesson.
+                page.keyboard.press('Control+k')
+                search.fill('unowned reference')
+                hit=page.locator('#nav .search-group a[href="#arc"]')
+                hit.wait_for()
+                assert hit.is_visible()
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                if width in (390,1440):
+                    page.screenshot(path=f'browser-evidence/concept-search-{width}-{theme}.png')
+                search.press('Enter')
+                page.wait_for_url('**/#arc')
+                page.get_by_role('heading',name='ARC and closure ownership').wait_for()
+                assert page.get_by_role('button',name='Understand',exact=True).get_attribute('aria-pressed')=='true'
+                assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==recorded
+        print('PASS: skip preserves review/history, keyboard search/empty state, direct practice link/reload/back, planned results, saved evidence/theme, concept discovery, eight viewport/theme cases')
         # Module cards prioritize actual authored lessons, evidence and a meaningful preview.
         for width in (320,390,768,1440):
             for theme in ('light','dark'):

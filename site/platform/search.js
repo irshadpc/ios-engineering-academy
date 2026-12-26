@@ -7,8 +7,20 @@ export function searchCurriculum(data, labs, query) {
     const haystack = normalize(fields.join(' '));
     return words.every(word => haystack.includes(word));
   };
+  // Search authored explanatory text, but never quiz answers, feedback,
+  // private evidence or separate solutions. Keep exact and title hits above body hits.
+  const phrase = words.join(' ');
+  const lessons = data.lessons.map((lesson,index) => {
+    const title = normalize(lesson.title);
+    const objectives = Array.isArray(lesson.objectives) ? lesson.objectives : [];
+    const mechanism = Array.isArray(lesson.mentalModel) ? lesson.mentalModel : [];
+    const rank = title===phrase ? 0 : matches(lesson.title) ? 1 :
+      matches(lesson.title,...objectives) ? 2 :
+      matches(lesson.title,...objectives,lesson.definition,lesson.firstPrinciples,...mechanism) ? 3 : null;
+    return {lesson,index,rank};
+  }).filter(hit=>hit.rank!==null).sort((a,b)=>a.rank-b.rank||a.index-b.index).map(hit=>hit.lesson);
   return {
-    lessons: data.lessons.filter(l => matches(l.title, ...l.objectives)),
+    lessons,
     labs: labs.filter(l => data.lessons.some(lesson=>lesson.id===l.lesson) && matches(l.title,l.aliases)),
     planned: data.modules.flatMap(m => m.topics.filter(t=>!t.lesson && matches(t.title)).map(t=>({title:t.title,module:m.title})))
   };
