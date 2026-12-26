@@ -591,6 +591,12 @@ try:
                 history=page.evaluate('history.length')
                 page.evaluate('window.scrollTo(0,300)')
                 scroll=page.evaluate('scrollY')
+                # CSS media matching can precede delivery of resize/change events.
+                # Wait for the actual DOM placement, then assert the same invariants.
+                parent='#curriculum-sheet-content' if width<=390 else '#curriculum'
+                page.locator(parent+' #search').wait_for(state='attached')
+                assert page.locator('#search').count()==1
+                page.evaluate('window.__testSearchNode=document.querySelector("#search")')
                 if width<=390:
                     assert not sheet.is_visible() and toggle.is_visible() and not page.locator('#curriculum').is_visible()
                     assert toggle.evaluate('(e)=>{let r=e.getBoundingClientRect();return r.width>=44 && r.height>=44 && r.right<=innerWidth}')
@@ -640,11 +646,13 @@ try:
                     page.locator('#curriculum #search').wait_for()
                     assert not sheet.is_visible() and search.input_value()=='copy-on-write'
                     assert search.evaluate('(e)=>document.activeElement===e')
+                    assert page.evaluate('window.__testSearchNode===document.querySelector("#search")')
                     page.set_viewport_size({'width':width,'height':844})
                     toggle.wait_for();assert not sheet.is_visible()
                     page.wait_for_function('document.querySelector("#curriculum-sheet #search")!==null')
                     page.keyboard.press('Control+k')
                     assert search.input_value()=='copy-on-write' and sheet.is_visible()
+                    assert page.evaluate('window.__testSearchNode===document.querySelector("#search")')
                 link=page.locator('#nav .search-group a').first
                 link.wait_for();assert link.get_attribute('href')=='#values/practice'
                 assert search.evaluate('(e)=>document.activeElement===e')
