@@ -367,7 +367,7 @@
       "mechanism": "Use synchronous actor-isolated mutation for check-and-commit, or reserve funds before suspension and reconcile afterward. Swift 6 language-mode checking and Sendable boundaries help prevent data races; they do not prove financial invariants. Swift 6.2 async isolation defaults depend on compiler settings (SE-0461).",
       "workedExample": "actor Counter {\n    private var value = 0\n    func increment() { value += 1 }\n    func snapshot() -> Int { value }\n}\n// Outside the actor: await counter.increment()",
       "guided": "In swift-labs, run swift test --filter testOutbox. Implement PendingOutbox.enqueue, snapshot and acknowledge in Sources/AcademyCore/AcademyCore.swift. Keep the state change non-suspending.",
-      "independent": "Design reservation and release for an asynchronous payment verification. Use a test-controlled gate to force competing requests and demonstrate no overspend.",
+      "independent": "Run swift test --filter ApprovalBudgetTests in swift-labs. Predict A-first and B-first, then repair the intentionally stale check in Sources/AcademyCore/ApprovalBudget.swift. The tests use explicit validation gates and cover cancellation, rejection, invalid amounts and integer limits. Follow docs/ACTOR_APPROVAL.md; only after attempting consult the separate solution. Independently design reservation and release; distinguish local budget from remote authorization.",
       "failure": "Two requests both check sufficient balance before remote validation. A deterministic interleaving exposes the stale predicate; repair by reserving funds or rechecking atomically.",
       "edgeCases": "Cancellation after reserve, timeout with unknown outcome, duplicate requests, same key different payload, overflow.",
       "performance": "Avoid one actor as a global bottleneck without evidence; partition by invariant boundary and measure contention. Never block a cooperative executor with a semaphore waiting for future work.",
@@ -384,7 +384,7 @@
       "answer": 1,
       "feedback": "Reentrancy allows another operation to mutate state during suspension.",
       "interview": "Compare actor isolation, mutual exclusion, Sendable and reentrancy. Describe a deterministic test.",
-      "challenge": "Pass the outbox tests. Independently add a concurrent duplicate test and explain why local isolation is not remote exactly-once execution.",
+      "challenge": "Pass the outbox and ApprovalBudgetTests. Record both controlled completion orders, remaining budget, and cancellation outcome. Independently add a concurrent duplicate test and explain why local isolation is not remote exactly-once execution.",
       "references": [
         "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0306-actors.md",
         "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0461-async-function-isolation.md",

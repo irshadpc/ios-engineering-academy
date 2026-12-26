@@ -8,4 +8,5 @@ with tempfile.TemporaryDirectory() as tmp:
     shutil.copy(root/'solutions/PersistedOutbox.swift',target/'Sources/AcademyCore/PersistedOutbox.swift')
     shutil.copy(root/'solutions/BalanceBoundary.swift',target/'Sources/AcademyCore/BalanceBoundary.swift')
     shutil.copy(root/'solutions/SessionBalanceTransport.swift',target/'Sources/AcademyCore/SessionBalanceTransport.swift')
+    shutil.copy(root/'solutions/ApprovalBudget.swift',target/'Sources/AcademyCore/ApprovalBudget.swift')
     subprocess.run(['swift','test'],cwd=target,check=True)
