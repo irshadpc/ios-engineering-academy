@@ -290,3 +290,20 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 .incident-defense{border-top:1px solid var(--line);margin-top:1rem;padding-top:.5rem}
 @media(min-width:768px){.incident-picker{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:1050px){.incident-layout{grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr)}}
+
+/* Problem-first investigation: bounded reading column, explicit steps and trace. */
+.investigation{padding:clamp(1rem,3vw,1.45rem);scroll-margin-block:6rem}
+.investigation-kicker{font-size:.78rem;font-weight:700;color:var(--accent);margin:0 0 .4rem}
+.investigation h2{font-size:clamp(1.35rem,4vw,1.85rem);line-height:1.17;margin:.3rem 0 .65rem}
+.investigation-context{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin:1rem 0}
+.investigation-context>div{background:var(--soft);padding:.8rem;border-radius:12px;display:flex;flex-direction:column;gap:.25rem}
+.investigation-context span{font-size:.88rem}
+.investigation-stage{border-bottom:1px solid var(--line);padding-bottom:.65rem;font-weight:650}
+.investigation select{min-height:44px;width:100%;min-width:0}
+.investigation-actions{display:flex;flex-wrap:wrap;gap:.55rem;margin:.8rem 0}
+.investigation-actions button{min-height:44px}
+.investigation ol{padding-left:1.5rem;margin:.5rem 0;overflow-wrap:anywhere}
+.investigation ol li{padding:.35rem 0;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace;font-size:.85rem}
+.investigation #investigation-status:empty,.investigation #investigation-save-status:empty{display:none}
+.investigation-next a{display:inline-block;padding:.6rem 0;min-height:44px}
+@media(max-width:480px){.investigation-context{grid-template-columns:1fr}.investigation-actions button{width:100%}}
