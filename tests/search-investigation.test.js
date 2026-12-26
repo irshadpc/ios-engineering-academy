@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {searchInvestigation,saveInvestigationReflection,investigationResume} from '../site/content/search-investigation.js';
+import {readFileSync} from 'node:fs';
+import {searchInvestigation,saveInvestigationReflection,investigationResume,nativeSearchChallenge} from '../site/content/search-investigation.js';
 test('all twelve scenario, policy and order combinations distinguish query text and identity',()=>{
   for(const scenario of ['different','repeat'])for(const policy of ['unguarded','query','generation'])for(const order of ['forward','reverse']){
     const r=searchInvestigation({scenario,policy,order});
@@ -49,4 +50,17 @@ test('investigation resume reflects saved stage without claiming evidence or mas
   assert.equal(investigationResume({...run,order:'forward',savedReflection:{...reflection,order:'forward'}}),'Test reverse order');
   assert.equal(investigationResume({scenario:'repeat',policy:'query',prior:reflection}),'Choose a hypothesis');
   assert.equal(investigationResume({...run,scenario:'repeat',policy:'generation',savedReflection:{...reflection,policy:'generation'}}),'Revisit transfer');
+});
+
+test('native challenge points at real starter and deterministic test suite, not solutions',()=>{
+  const challenge=nativeSearchChallenge;
+  assert.equal(challenge.command,'cd swift-labs && swift test --filter ReceiptSearchTests');
+  const source=readFileSync(new URL('../'+challenge.starter,import.meta.url),'utf8');
+  const tests=readFileSync(new URL('../'+challenge.tests,import.meta.url),'utf8');
+  assert.match(source,/ReceiptSearch/);
+  for(const name of ['testDifferentQueriesReverseCompletion','testRepeatedQueryReverseCompletion','testRepeatedQueryForwardCompletion']){
+    assert.ok(tests.includes('func '+name+'('),name);
+  }
+  assert.match(readFileSync(new URL('../'+challenge.guide,import.meta.url),'utf8'),/swift test --filter ReceiptSearchTests/);
+  assert.ok([challenge.starter,challenge.tests,challenge.guide].every(path=>!path.startsWith('solutions/')));
 });

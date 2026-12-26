@@ -30,6 +30,7 @@ with sync_playwright() as p:
             page.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             assert lab.locator('#investigation-output').is_hidden()
+            assert lab.locator('.investigation-native').is_hidden()
             assert lab.locator('#investigation-transfer').is_hidden()
             lab.locator('#investigation-hypothesis').focus()
             assert lab.locator('#investigation-hypothesis').evaluate('(el)=>el.matches(":focus-visible")')
@@ -41,6 +42,15 @@ with sync_playwright() as p:
             lab.locator('#investigation-prediction').select_option('A')
             lab.get_by_role('button',name='Run experiment').press('Enter')
             assert 'Prediction differed' in lab.locator('#investigation-status').inner_text()
+            native=lab.locator('.investigation-native')
+            assert native.is_visible()
+            assert native.locator('code').inner_text()=='cd swift-labs && swift test --filter ReceiptSearchTests'
+            assert native.get_by_role('link',name='Open the Swift starter').get_attribute('href').endswith('/swift-labs/Sources/AcademyCore/ReceiptSearch.swift')
+            assert native.get_by_role('link',name='Inspect the deterministic tests').get_attribute('href').endswith('/swift-labs/Tests/AcademyCoreTests/ReceiptSearchTests.swift')
+            assert native.get_by_role('link',name='Review the challenge guide after your first attempt').get_attribute('href').endswith('/docs/RECEIPT_SEARCH.md')
+            native.get_by_role('link',name='Open the Swift starter').focus()
+            assert native.get_by_role('link',name='Open the Swift starter').evaluate('(el)=>el.matches(":focus-visible")')
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             assert 'does not discriminate' in lab.locator('#investigation-explanation').inner_text()
             lab.locator('#investigation-order').select_option('reverse')
             assert lab.locator('#investigation-prediction').input_value()==''
@@ -64,6 +74,7 @@ with sync_playwright() as p:
             lab.wait_for(state='visible')
             assert 'violated' in lab.locator('#investigation-observation').inner_text()
             assert lab.locator('#investigation-prediction').input_value()=='A'
+            assert native.is_visible()
             lab.locator('#investigation-reflection').fill('Serial updates can still be stale; test reverse order.')
             # Quota failure is not a saved reflection or a completed transfer prerequisite.
             page.evaluate("""()=>{

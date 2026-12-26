@@ -47,6 +47,14 @@ export function saveInvestigationReflection(state,draft,persist){
     hypothesis:state.hypothesis,policy:state.policy,order:state.order,prediction:state.prediction,reflection}};
   try{return persist(next)===true?next:null;}catch{return null;}
 }
+// The simulation is a rehearsal for the actual Swift package, not native test evidence.
+export const nativeSearchChallenge=Object.freeze({
+  command:'cd swift-labs && swift test --filter ReceiptSearchTests',
+  starter:'swift-labs/Sources/AcademyCore/ReceiptSearch.swift',
+  tests:'swift-labs/Tests/AcademyCoreTests/ReceiptSearchTests.swift',
+  guide:'docs/RECEIPT_SEARCH.md'
+});
+const nativeLink=path=>'https://github.com/irshadpc/ios-engineering-academy/blob/main/'+path;
 export function mountSearchInvestigation(host,stored,onSave){
   const initial={scenario:'different',hypothesis:'',policy:'unguarded',order:'',prediction:'',ran:false,reflection:'',savedReflection:null,first:null,prior:null};
   let state={...initial};
@@ -91,6 +99,16 @@ export function mountSearchInvestigation(host,stored,onSave){
       <textarea id="investigation-reflection" maxlength="1200" placeholder="What did the trace disprove? Which test would you add?"></textarea>
       <div class="investigation-actions"><button type="button" id="investigation-save">Save reflection</button><button type="button" id="investigation-transfer" hidden>Try the same query twice</button></div>
       <p id="investigation-save-status" role="status"></p>
+      <section class="investigation-native" aria-labelledby="investigation-native-title">
+        <h3 id="investigation-native-title">Take this experiment into Swift</h3>
+        <p>In a local checkout of the academy, use a Swift toolchain that supports the package. No iOS simulator or network is needed for these tests.</p>
+        <p><a href="${nativeLink(nativeSearchChallenge.starter)}">Open the Swift starter</a> · <a href="${nativeLink(nativeSearchChallenge.tests)}">Inspect the deterministic tests</a></p>
+        <p>From the repository root, run:</p>
+        <pre><code>${nativeSearchChallenge.command.replaceAll('&','&amp;')}</code></pre>
+        <p>Expect the unfinished starter to fail freshness assertions. Predict which assertions fail for different queries and repeated queries. Record the release order, failing assertion and visible snapshot before changing the coordinator; rerun the same tests after your change.</p>
+        <p><a href="${nativeLink(nativeSearchChallenge.guide)}">Review the challenge guide after your first attempt</a></p>
+        <p>Record the actual Swift version, command, before/after assertions and next risk in your test evidence. The browser trace alone is not a Swift test result.</p>
+      </section>
       <p class="investigation-next"><a href="#testing/practice">Continue to assertion and mutation testing</a> · <a href="#testing/demonstrate">Record your own Swift test evidence</a></p>
       <small>Escalation: share the two synthetic request IDs, start/completion order, expected/actual snapshot and a failing test. Do not share customer data. In production, keep a rollback path; cancellation may reduce work but does not prove freshness.</small>
     </div>

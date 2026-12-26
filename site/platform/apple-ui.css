@@ -306,5 +306,7 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 .investigation ol{padding-left:1.5rem;margin:.5rem 0;overflow-wrap:anywhere}
 .investigation ol li{padding:.35rem 0;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace;font-size:.85rem}
 .investigation #investigation-status:empty,.investigation #investigation-save-status:empty{display:none}
-.investigation-next a{display:inline-block;padding:.6rem 0;min-height:44px}
+.investigation-native{border-top:1px solid var(--line);margin-top:1rem;padding-top:.6rem;min-width:0}
+.investigation-native pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.investigation-native a,.investigation-next a{display:inline-block;padding:.6rem 0;min-height:44px}
 @media(max-width:480px){.investigation-context{grid-template-columns:1fr}.investigation-actions button{width:100%}}
