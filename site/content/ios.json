@@ -270,7 +270,7 @@
       "mechanism": "ARC inserts ownership operations according to compiler rules. A stored escaping closure may retain captured references. A weak capture breaks the strong edge but requires handling nil; an unowned capture can trap if its lifetime assumption fails.",
       "workedExample": "class Screen {\n    var onFinish: (() -> Void)?\n    func connect() {\n        onFinish = { [weak self] in self?.refresh() }\n    }\n    func refresh() {}\n}",
       "guided": "From swift-labs, run swift test --filter testOwnership. The starter is expected to fail. Fix the callback capture and use the weak probe in the test to verify that the owner is released. Then compare the test’s stored closure cycle with the Playground’s temporary queue ownership.",
-      "independent": "Create a delegate cycle example; compare weak delegate, explicit invalidation and lifetime-bound unowned reference using tests.",
+      "independent": "Run swift test --filter ReceiptObservationTests in swift-labs. Predict ownership with a still-live event source and pending delivery; repair Sources/AcademyCore/ReceiptObservation.swift using docs/ARC_OBSERVATION.md. Compare the separate solution only after attempting. Independently create a delegate cycle example; compare weak delegate, explicit invalidation and lifetime-bound unowned reference using tests.",
       "failure": "A dismissed receipt view is never deinitialized. Inspect the memory graph and find a path that returns to the owner; remove only the ownership edge that should be non-owning.",
       "edgeCases": "A closure may be called after dismissal; weak references can be nil. Tasks and observers can extend lifetimes without forming permanent cycles.",
       "performance": "Compare retained instance count after repeated navigation in Instruments. A high retain count alone is not proof of a leak.",
@@ -287,7 +287,7 @@
       "answer": 0,
       "feedback": "The weak capture removes the callback’s owning edge.",
       "interview": "How would you distinguish a retain cycle from expected caching or an outstanding task?",
-      "challenge": "Provide a before/after ownership diagram and a deterministic weak-reference regression test.",
+      "challenge": "Pass testOwnership and ReceiptObservationTests. Provide before/after ownership diagrams and deterministic weak-reference, cancellation and stale-delivery evidence; distinguish a serial fixture from a native device memory graph.",
       "references": [
         "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/automaticreferencecounting/"
       ],
