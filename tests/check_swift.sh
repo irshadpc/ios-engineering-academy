@@ -15,4 +15,5 @@ cp "$root/solutions/BalanceBoundary.swift" "$work/Sources/AcademyCore/BalanceBou
 cp "$root/solutions/SessionBalanceTransport.swift" "$work/Sources/AcademyCore/SessionBalanceTransport.swift"
 cp "$root/solutions/ApprovalBudget.swift" "$work/Sources/AcademyCore/ApprovalBudget.swift"
 cp "$root/solutions/ReceiptBuffer.swift" "$work/Sources/AcademyCore/ReceiptBuffer.swift"
+cp "$root/solutions/ReceiptObservation.swift" "$work/Sources/AcademyCore/ReceiptObservation.swift"
 (cd "$work" && swift test)
