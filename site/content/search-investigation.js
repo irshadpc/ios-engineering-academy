@@ -19,6 +19,26 @@ const valid=(value,values)=>Object.hasOwn(values,value);
 const policies={unguarded:'Accept every completion',query:'Accept matching query text',generation:'Accept latest request ID'};
 const orders={forward:'A completes, then B',reverse:'B completes, then A'};
 const predictions={A:'A · older snapshot',B:'B · newer snapshot'};
+// Resume from persisted controls and matching reflection, never from an inferred score.
+export function investigationResume(stored){
+  if(!stored||!valid(stored.scenario,labels))return null;
+  const hasHypothesis=valid(stored.hypothesis,hypotheses);
+  if(!hasHypothesis){
+    const prior=stored.prior;
+    return stored.scenario==='repeat'&&prior&&valid(prior.hypothesis,hypotheses)&&
+      valid(prior.policy,policies)&&prior.order==='reverse'&&valid(prior.prediction,predictions)&&
+      typeof prior.reflection==='string'&&prior.reflection.trim()?'Choose a hypothesis':null;
+  }
+  const policy=stored.scenario==='different'?'unguarded':stored.policy;
+  if(stored.ran!==true||!valid(policy,policies)||!valid(stored.order,orders)||!valid(stored.prediction,predictions))return 'Predict and run';
+  const reflection=stored.savedReflection;
+  const matches=reflection&&reflection.hypothesis===stored.hypothesis&&reflection.policy===policy&&
+    reflection.order===stored.order&&reflection.prediction===stored.prediction&&
+    typeof reflection.reflection==='string'&&reflection.reflection.trim();
+  if(!matches)return 'Reflect on trace';
+  if(stored.scenario==='repeat')return 'Revisit transfer';
+  return stored.order==='reverse'?'Try repeat query':'Test reverse order';
+}
 // A reflection is attached to its actual run only after the complete snapshot is persisted.
 export function saveInvestigationReflection(state,draft,persist){
   const reflection=draft.trim();

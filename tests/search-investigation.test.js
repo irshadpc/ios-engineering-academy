@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {searchInvestigation,saveInvestigationReflection} from '../site/content/search-investigation.js';
+import {searchInvestigation,saveInvestigationReflection,investigationResume} from '../site/content/search-investigation.js';
 test('all twelve scenario, policy and order combinations distinguish query text and identity',()=>{
   for(const scenario of ['different','repeat'])for(const policy of ['unguarded','query','generation'])for(const order of ['forward','reverse']){
     const r=searchInvestigation({scenario,policy,order});
@@ -34,4 +34,19 @@ test('reflection persistence rejects failure without replacing the last saved ex
   assert.equal(original.savedReflection.reflection,'previous');
   assert.equal(saveInvestigationReflection(original,'  ',()=>{assert.fail('empty draft must not save');}),null);
   assert.equal(saveInvestigationReflection({...original,ran:false},'unrun',()=>{assert.fail('no observed run must not save');}),null);
+});
+
+test('investigation resume reflects saved stage without claiming evidence or mastery',()=>{
+  const run={scenario:'different',hypothesis:'isolation',policy:'unguarded',order:'reverse',prediction:'A',ran:true};
+  const reflection={hypothesis:run.hypothesis,policy:run.policy,order:run.order,prediction:run.prediction,reflection:'trace'};
+  assert.equal(investigationResume(null),null);
+  assert.equal(investigationResume({scenario:'different',policy:'unguarded'}),null);
+  assert.equal(investigationResume({...run,scenario:'invalid'}),null);
+  assert.equal(investigationResume({...run,ran:false}),'Predict and run');
+  assert.equal(investigationResume(run),'Reflect on trace');
+  assert.equal(investigationResume({...run,savedReflection:{...reflection,order:'forward'}}),'Reflect on trace');
+  assert.equal(investigationResume({...run,savedReflection:reflection}),'Try repeat query');
+  assert.equal(investigationResume({...run,order:'forward',savedReflection:{...reflection,order:'forward'}}),'Test reverse order');
+  assert.equal(investigationResume({scenario:'repeat',policy:'query',prior:reflection}),'Choose a hypothesis');
+  assert.equal(investigationResume({...run,scenario:'repeat',policy:'generation',savedReflection:{...reflection,policy:'generation'}}),'Revisit transfer');
 });
