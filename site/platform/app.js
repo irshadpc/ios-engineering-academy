@@ -19,11 +19,11 @@ import {renderPlayground} from './playground.js';
 import {mountCopyOnWrite} from './copy-on-write.js';
 import {mountOwnership} from './ownership.js';
 import {setupStudio,markRoute,segmentLesson} from './studio.js';
-import {nextReview,prerequisites,grade,replay} from './engine.js';
+import {nextReview,prerequisites,grade,replay,recordLessonEvidence} from './engine.js';
 const $=id=>document.getElementById(id), main=$('main');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let data,state={};try{state=JSON.parse(localStorage.getItem('uea-ios-v1')||'{}');if(!state||Array.isArray(state)||typeof state!=='object')state={};}catch{};
-function save(){try{localStorage.setItem('uea-ios-v1',JSON.stringify(state));return true;}catch{return false;}}
+function save(snapshot=state){try{localStorage.setItem('uea-ios-v1',JSON.stringify(snapshot));return true;}catch{return false;}}
 function set(id,patch){state[id]={...state[id],...patch};save();}
 const section=(title,body)=>`<h2>${esc(title)}</h2><p>${esc(body)}</p>`;
 const link=l=>`<a href="#${esc(l.id)}">${esc(l.title)}</a>`;
@@ -83,7 +83,12 @@ function lesson(l){
   </section>`;
   if(l.id==='testing')mountSearchInvestigation($('search-investigation'),state.searchInvestigation,draft=>{state.searchInvestigation=draft;return save();});
   attachQuiz(l,l.id);
-  $('record').onclick=()=>{const e=$('evidence').value.trim();if(!e){$('recordStatus').textContent='Record a concrete attempt first.';return;}set(l.id,{evidence:e});$('recordStatus').textContent='Saved locally. Independent assessment still required.';nav();};
+  $('record').onclick=()=>{
+    const result=recordLessonEvidence(state,l.id,$('evidence').value,save);
+    $('recordStatus').textContent=result==='saved'?'Saved locally. Independent assessment still required.':
+      result==='empty'?'Record a concrete attempt first.':'Could not save in this browser. Your draft is still here; copy it somewhere safe or retry before leaving.';
+    if(result==='saved')nav();
+  };
   lab(l);
 }
 function lab(l){const host=$('interactive');if(l.lab==='ownership'){mountOwnership(host);return;}if(l.lab==='identity'){mountIdentity(host);return;}if(l.lab==='reentrancy'){mountActor(host);return;}if(l.lab==='http-recovery'){mountHTTP(host);return;}if(l.lab==='outbox-crash'){mountOutbox(host);return;}if(l.lab==='testing-schedule'){mountTesting(host);return;}if(l.lab==='boundary'){mountBoundary(host);return;}if(l.id==='values'){const cow=document.createElement('div');host.before(cow);mountCopyOnWrite(cow);}if(l.lab==='money'||l.lab==='actor'||l.lab==='retry'){host.innerHTML='<section class="lab"><h2>Interactive lab · replay and conflict</h2><p>Apply A +100, B −30. Choose whether to replay A or send a conflicting payload. Predict the outcome before running.</p><label for="scenario">Scenario</label><select id="scenario"><option value="same">Identical replay</option><option value="conflict">Conflicting payload</option></select><button id="run">Run model</button><p id="result" role="status"></p><small>JavaScript illustration with safe integers, not execution of Swift or a real payment.</small></section>'; $('run').onclick=()=>{const r=replay([{id:'A',amount:100},{id:'B',amount:-30},{id:'A',amount:$('scenario').value==='same'?100:200}]);$('result').textContent=`Balance ${r.balance}; ${r.error||'replay ignored'}`;};}else if(l.lab==='frame'){mountFrame(host);}else{host.innerHTML='<section class="lab"><h2>Prediction exercise</h2><p>Use the mental model in Understand to predict the effect of the failure scenario. Record the expected result, reproduce it in Swift or Xcode, then compare with your observation. This is a guided worksheet, not an executed native lab.</p></section>';}}

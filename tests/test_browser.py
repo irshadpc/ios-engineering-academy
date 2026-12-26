@@ -1490,6 +1490,46 @@ try:
                 assert recall.locator('#recall-form').count()==0
         print('PASS: review queue partitions, ordered due actions, alternate prompt, wrong/correct response, early review lock, persistence and evidence isolation, keyboard/contrast/overflow, eight viewport/theme cases')
         review_screenshots(recall,'after');recall.close()
+        # Simulate browser quota rejection without altering real learner storage.
+        evidence_page=browser.new_page();evidence_page.on('pageerror',lambda e: errors.append(str(e)))
+        evidence_page.route('https://academy.test/**',serve)
+        for width in (320,390,768,1440):
+            for theme in ('light','dark'):
+                evidence_page.set_viewport_size({'width':width,'height':844})
+                evidence_page.goto('https://academy.test/#values/demonstrate')
+                evidence_page.locator('#evidence').wait_for()
+                evidence_page.evaluate("""t=>{
+                    localStorage.setItem('uea-theme',t);
+                    localStorage.setItem('uea-ios-v1',JSON.stringify({values:{evidence:'prior trace',review:{stage:1,due:999,correct:true}}}));
+                }""",theme)
+                evidence_page.reload()
+                evidence_page.locator('#evidence').wait_for()
+                evidence_page.emulate_media(reduced_motion='reduce')
+                evidence_page.evaluate("""()=>{
+                    window.originalSetItem=Storage.prototype.setItem;
+                    Storage.prototype.setItem=function(key,value){
+                        if(key==='uea-ios-v1')throw new DOMException('Synthetic quota rejection','QuotaExceededError');
+                        return window.originalSetItem.call(this,key,value);
+                    };
+                }""")
+                evidence_page.locator('#evidence').fill('new trace')
+                evidence_page.locator('#record').focus()
+                evidence_page.locator('#record').press('Enter')
+                status=evidence_page.locator('#recordStatus')
+                assert status.inner_text().startswith('Could not save in this browser.')
+                assert evidence_page.locator('#evidence').input_value()=='new trace'
+                assert evidence_page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")=='prior trace'
+                assert evidence_page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                evidence_page.evaluate('Storage.prototype.setItem=window.originalSetItem')
+                evidence_page.locator('#record').press('Enter')
+                assert status.inner_text().startswith('Saved locally.')
+                evidence_page.reload()
+                evidence_page.locator('#evidence').wait_for()
+                assert evidence_page.locator('#evidence').input_value()=='new trace'
+                assert evidence_page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.review.stage")==1
+        evidence_page.close()
+        print('PASS: evidence quota failure, draft retention, keyboard retry, persisted evidence and review isolation, eight viewport/theme cases')
+
         incident_screenshots(page,'after')
         interview_screenshots(page,'after')
         boundary_screenshots(page,'after')
