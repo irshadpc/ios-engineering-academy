@@ -1,0 +1,143 @@
+from pathlib import Path
+import mimetypes, os
+from urllib.parse import urlsplit
+from playwright.sync_api import sync_playwright
+
+root=Path(__file__).resolve().parents[1]
+evidence=root/'browser-evidence'
+evidence.mkdir(exist_ok=True)
+baseline=Path(os.getenv('ACADEMY_BASELINE', str(root/'.baseline'/'site')))
+def route_site(page, site):
+    def serve(route):
+        path=urlsplit(route.request.url).path.lstrip('/') or 'index.html'
+        f=site/path
+        route.fulfill(status=200,body=f.read_bytes(),content_type=mimetypes.guess_type(f.name)[0] or 'application/octet-stream') if f.is_file() else route.fulfill(status=404,body='not found')
+    page.route('https://academy.test/**',serve)
+
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox'])
+    errors=[]
+    for width in (320,390,768,1440):
+        for theme in ('light','dark'):
+            page=browser.new_page(viewport={'width':width,'height':844},color_scheme=theme,reduced_motion='reduce')
+            page.on('pageerror',lambda e: errors.append(str(e)))
+            route_site(page,root/'site')
+            page.goto('https://academy.test/#testing')
+            lab=page.locator('.investigation');lab.wait_for()
+            page.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+            page.evaluate("localStorage.setItem('uea-ios-v1',JSON.stringify({testing:{evidence:'existing learner evidence'},lastLesson:'testing',lastSection:'understand'}))")
+            page.reload();lab.wait_for()
+            page.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            assert lab.locator('#investigation-output').is_hidden()
+            assert lab.locator('#investigation-transfer').is_hidden()
+            lab.locator('#investigation-hypothesis').focus()
+            assert lab.locator('#investigation-hypothesis').evaluate('(el)=>el.matches(":focus-visible")')
+            for control in lab.locator('select:visible,button:visible').all():
+                assert control.bounding_box()['height']>=44
+            # Protocol: predict, run, inspect, retry, reflect, transfer; no learner credit.
+            lab.locator('#investigation-hypothesis').select_option('isolation')
+            lab.locator('#investigation-order').select_option('forward')
+            lab.locator('#investigation-prediction').select_option('A')
+            lab.get_by_role('button',name='Run experiment').press('Enter')
+            assert 'Prediction differed' in lab.locator('#investigation-status').inner_text()
+            assert 'does not discriminate' in lab.locator('#investigation-explanation').inner_text()
+            lab.locator('#investigation-order').select_option('reverse')
+            assert lab.locator('#investigation-prediction').input_value()==''
+            assert lab.locator('#investigation-output').is_hidden()
+            lab.locator('#investigation-prediction').select_option('A')
+            lab.get_by_role('button',name='Run experiment').press('Enter')
+            assert 'violated' in lab.locator('#investigation-observation').inner_text()
+            assert 'First run: predicted A, observed B' in lab.locator('#investigation-status').inner_text()
+            assert lab.locator('#investigation-trace li').count()==4
+            lab.locator('#investigation-reflection').fill('Serial updates can still be stale; test reverse order.')
+            lab.locator('#investigation-save').click()
+            assert 'not graded evidence' in lab.locator('#investigation-save-status').inner_text()
+            page.reload();lab.wait_for()
+            assert lab.locator('#investigation-reflection').input_value()=='Serial updates can still be stale; test reverse order.'
+            assert lab.locator('#investigation-transfer').is_visible()
+            # A saved explanation belongs to its tested attempt, not to the editor.
+            lab.locator('#investigation-order').select_option('forward')
+            assert lab.locator('#investigation-output').is_hidden()
+            assert 'Serial updates can still be stale' in lab.locator('#investigation-saved').inner_text()
+            assert 'B completes, then A' in lab.locator('#investigation-saved').inner_text()
+            page.reload();lab.wait_for()
+            assert 'Serial updates can still be stale' in lab.locator('#investigation-saved').inner_text()
+            assert lab.locator('#investigation-output').is_hidden()
+            lab.locator('#investigation-prediction').select_option('B')
+            lab.get_by_role('button',name='Run experiment').press('Enter')
+            assert 'First run: predicted A, observed B' in lab.locator('#investigation-status').inner_text()
+            assert lab.locator('#investigation-reflection').input_value()==''
+            assert 'Serial updates can still be stale' in lab.locator('#investigation-saved').inner_text()
+            lab.locator('#investigation-order').select_option('reverse')
+            lab.locator('#investigation-prediction').select_option('A')
+            lab.get_by_role('button',name='Run experiment').press('Enter')
+            lab.locator('#investigation-reflection').fill('Serial updates can still be stale; test reverse order.')
+            lab.locator('#investigation-save').click()
+            lab.locator('#investigation-transfer').click()
+            assert lab.locator('#investigation-saved').is_hidden()
+            assert 'both search' in lab.locator('#investigation-stage').inner_text()
+            assert 'Serial updates' in lab.locator('#investigation-prior').inner_text()
+            lab.locator('#investigation-hypothesis').select_option('freshness')
+            lab.locator('#investigation-order').select_option('reverse')
+            lab.locator('#investigation-prediction').select_option('A')
+            lab.get_by_role('button',name='Run experiment').click()
+            assert 'Matching text cannot distinguish' in lab.locator('#investigation-explanation').inner_text()
+            lab.locator('#investigation-reflection').fill('Same text is not a unique request identity.')
+            lab.locator('#investigation-save').click()
+            lab.locator('#investigation-policy').select_option('generation')
+            assert 'Same text is not a unique request identity' in lab.locator('#investigation-saved').inner_text()
+            assert 'Accept matching query text' in lab.locator('#investigation-saved').inner_text()
+            assert 'Serial updates' in lab.locator('#investigation-prior').inner_text()
+            page.reload();lab.wait_for()
+            assert 'Serial updates' in lab.locator('#investigation-prior').inner_text()
+            assert 'Same text is not a unique request identity' in lab.locator('#investigation-saved').inner_text()
+            assert lab.locator('#investigation-output').is_hidden()
+            lab.locator('#investigation-prediction').select_option('B')
+            lab.get_by_role('button',name='Run experiment').press('Enter')
+            assert 'contract met' in lab.locator('#investigation-observation').inner_text()
+            assert 'ignore stale' in lab.locator('#investigation-trace li').last.inner_text()
+            assert 'Same text is not a unique request identity' in lab.locator('#investigation-saved').inner_text()
+            assert lab.locator('#investigation-reflection').input_value()==''
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).testing.evidence")=='existing learner evidence'
+            if width in (390,1440):
+                lab.locator('#investigation-output').scroll_into_view_if_needed()
+                page.screenshot(path=str(evidence/f'investigation-trace-{width}-{theme}.png'))
+            lab.get_by_role('link',name='Continue to assertion and mutation testing').click()
+            page.locator('.testing-lab').wait_for(state='visible')
+            page.go_back();lab.wait_for(state='visible')
+            assert lab.locator('#investigation-observation').is_visible()
+            lab.locator('#investigation-reset').click()
+            assert lab.locator('#investigation-output').is_hidden()
+            assert lab.locator('#investigation-saved').is_hidden()
+            assert lab.locator('#investigation-prior').is_hidden()
+            page.reload();lab.wait_for()
+            assert lab.locator('#investigation-saved').is_hidden()
+            assert lab.locator('#investigation-prior').is_hidden()
+            if width in (390,1440):
+                page.evaluate('window.scrollTo(0,0)')
+                page.screenshot(path=str(evidence/f'investigation-after-{width}-{theme}.png'))
+            # Contrast between text and soft background (opaque theme tokens).
+            ratio=lab.locator('.investigation-context>div').first.evaluate(r"""el=>{
+              const rgb=s=>s.match(/\d+(\.\d+)?/g).slice(0,3).map(Number).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+              const lum=s=>rgb(s).reduce((v,x,i)=>v+x*[.2126,.7152,.0722][i],0);
+              const a=lum(getComputedStyle(el).color),b=lum(getComputedStyle(el).backgroundColor);
+              return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+            }""")
+            assert ratio>=4.5,ratio
+            assert page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")
+            page.close()
+    if baseline.is_dir():
+        for width in (390,1440):
+            for theme in ('light','dark'):
+                page=browser.new_page(viewport={'width':width,'height':844},color_scheme=theme)
+                route_site(page,baseline)
+                page.goto('https://academy.test/#testing')
+                page.locator('.lesson-reading').first.wait_for()
+                page.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                page.screenshot(path=str(evidence/f'investigation-before-{width}-{theme}.png'))
+                page.close()
+    assert not errors,errors
+    browser.close()
+print('PASS: investigation prediction, counterexample, retry, reflection, repeat-query transfer, deep links, history, reload, evidence isolation, focus/contrast/touch/overflow/reduced motion at eight viewport/theme combinations')

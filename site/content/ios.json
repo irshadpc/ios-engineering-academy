@@ -631,7 +631,7 @@
       "answer": 0,
       "feedback": "A gate provides deterministic evidence for the chosen schedule.",
       "interview": "Explain testing pyramid trade-offs and show a regression test that catches a previously missed bug.",
-      "challenge": "Submit a reproducible failing-before/passing-after test and the CI log.",
+      "challenge": "After the search investigation, construct a Swift fake with explicitly controlled completion order. Assert that the latest request ID wins even when query text repeats; submit a failing-before/passing-after test and CI log. The browser trace is not native proof. If blocked, share the minimal synthetic schedule, expected and observed values, and the assertion.",
       "references": [
         "https://developer.apple.com/documentation/xcode/testing",
         "https://developer.apple.com/documentation/xcode/writing-and-running-performance-tests"
