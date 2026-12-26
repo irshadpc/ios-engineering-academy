@@ -13,4 +13,5 @@ cp "$root/solutions/AcademyCore.swift" "$work/Sources/AcademyCore/AcademyCore.sw
 cp "$root/solutions/PersistedOutbox.swift" "$work/Sources/AcademyCore/PersistedOutbox.swift"
 cp "$root/solutions/BalanceBoundary.swift" "$work/Sources/AcademyCore/BalanceBoundary.swift"
 cp "$root/solutions/SessionBalanceTransport.swift" "$work/Sources/AcademyCore/SessionBalanceTransport.swift"
+cp "$root/solutions/ApprovalBudget.swift" "$work/Sources/AcademyCore/ApprovalBudget.swift"
 (cd "$work" && swift test)
