@@ -11,4 +11,5 @@ with tempfile.TemporaryDirectory() as tmp:
     shutil.copy(root/'solutions/ApprovalBudget.swift',target/'Sources/AcademyCore/ApprovalBudget.swift')
     shutil.copy(root/'solutions/ReceiptBuffer.swift',target/'Sources/AcademyCore/ReceiptBuffer.swift')
     shutil.copy(root/'solutions/ReceiptObservation.swift',target/'Sources/AcademyCore/ReceiptObservation.swift')
+    shutil.copy(root/'solutions/ReceiptDrafts.swift',target/'Sources/AcademyCore/ReceiptDrafts.swift')
     subprocess.run(['swift','test'],cwd=target,check=True)
