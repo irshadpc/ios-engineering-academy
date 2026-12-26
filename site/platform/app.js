@@ -1,4 +1,4 @@
-import {mountSearchInvestigation} from '../content/search-investigation.js';
+import {mountSearchInvestigation,investigationResume} from '../content/search-investigation.js';
 import {interviewRoute,renderInterview} from './interview.js';
 import {interviewLenses,interviewGuides} from '../content/interview-guides.js';
 import {selectedIncident,renderIncidents} from './incident-studio.js';
@@ -46,7 +46,11 @@ function nav(){
     return `<details ${topics.some(t=>t.lesson===current)?'open':''}><summary>${m.id} · ${esc(m.title)}</summary>${topics.map(t=>t.lesson?`<a ${current===t.lesson?'aria-current="page"':''} href="#${esc(t.lesson)}">${esc(t.title)} ${state[t.lesson]?.evidence?'✓':''}</a>`:`<p class="muted"><small>${esc(t.title)} · planned</small></p>`).join('')}</details>`;
   }).join('');
 }
-function home(){renderHome(main,data,state,$('role').value,esc,iosLabs);}
+function home(){
+  const next=investigationResume(state.searchInvestigation);
+  const investigation=iosLabs.find(l=>l.directory?.group==='investigation'&&data.lessons.some(lesson=>lesson.id===l.lesson));
+  renderHome(main,data,state,$('role').value,esc,iosLabs,next&&investigation?{href:labHref(investigation),label:'Resume investigation',detail:next}:null);
+}
 function lesson(l){
   const missing=prerequisites(l,state);
   const module=data.modules.find(m=>m.id===l.module);

@@ -50,7 +50,7 @@ function moduleCard(m, state, labs, esc) {
   </article>`;
 }
 
-export function renderHome(main, data, state, roleId, esc, labs = []) {
+export function renderHome(main, data, state, roleId, esc, labs = [], investigation = null) {
   const {role, resume, resumeSection, resumed, completed, total, modules, nextRoleLesson, pathTotal, pathRecorded, outsidePath, pathComplete, dueReviewCount, nextDueReview} = homeSummary(data, state, roleId);
   main.innerHTML = `
     <div class="academy-home">
@@ -95,6 +95,7 @@ copy.append(250)</code></pre>
             <a href="#review">Review queue</a>
             ${nextDueReview ? `<a class="action-secondary" href="#review/${esc(nextDueReview.id)}" aria-label="Recall ${esc(nextDueReview.title)}, ${dueReviewCount} due">Recall next · ${dueReviewCount} due</a>` : ''}
             <a href="#diagnostic">Diagnostic</a><a href="#projects">Projects</a>
+            ${investigation ? `<a class="action-secondary home-investigation" href="${esc(investigation.href)}">${esc(investigation.label)} · ${esc(investigation.detail)}</a>` : ''}
           </div>
         </section>
       </div>

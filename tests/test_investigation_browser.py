@@ -50,6 +50,20 @@ with sync_playwright() as p:
             assert 'violated' in lab.locator('#investigation-observation').inner_text()
             assert 'First run: predicted A, observed B' in lab.locator('#investigation-status').inner_text()
             assert lab.locator('#investigation-trace li').count()==4
+            # Home resumes the persisted experiment, not the last visited lesson or a mastery score.
+            page.goto('https://academy.test/#arc/practice')
+            page.locator('#interactive').wait_for()
+            page.goto('https://academy.test/#home')
+            resume=page.locator('.home-investigation')
+            resume.wait_for()
+            assert resume.inner_text()=='Resume investigation · Reflect on trace'
+            assert resume.get_attribute('href')=='#testing'
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            assert resume.bounding_box()['height']>=44
+            resume.press('Enter')
+            lab.wait_for(state='visible')
+            assert 'violated' in lab.locator('#investigation-observation').inner_text()
+            assert lab.locator('#investigation-prediction').input_value()=='A'
             lab.locator('#investigation-reflection').fill('Serial updates can still be stale; test reverse order.')
             # Quota failure is not a saved reflection or a completed transfer prerequisite.
             page.evaluate("""()=>{
@@ -71,6 +85,12 @@ with sync_playwright() as p:
             assert 'not graded evidence' in lab.locator('#investigation-save-status').inner_text()
             page.reload();lab.wait_for()
             assert lab.locator('#investigation-reflection').input_value()=='Serial updates can still be stale; test reverse order.'
+            assert lab.locator('#investigation-transfer').is_visible()
+            page.goto('https://academy.test/#home')
+            resume.wait_for()
+            assert resume.inner_text()=='Resume investigation · Try repeat query'
+            resume.press('Enter')
+            lab.wait_for(state='visible')
             assert lab.locator('#investigation-transfer').is_visible()
             # A saved explanation belongs to its tested attempt, not to the editor.
             lab.locator('#investigation-order').select_option('forward')
@@ -131,6 +151,12 @@ with sync_playwright() as p:
             page.reload();lab.wait_for()
             assert lab.locator('#investigation-saved').is_hidden()
             assert lab.locator('#investigation-prior').is_hidden()
+            page.goto('https://academy.test/#home')
+            page.locator('.home-progress').wait_for()
+            assert page.locator('.home-investigation').count()==0
+            assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).testing.evidence")=='existing learner evidence'
+            page.goto('https://academy.test/#testing')
+            lab.wait_for(state='visible')
             if width in (390,1440):
                 page.evaluate('window.scrollTo(0,0)')
                 page.screenshot(path=str(evidence/f'investigation-after-{width}-{theme}.png'))
