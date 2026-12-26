@@ -5,8 +5,10 @@ import {searchInvestigation,saveInvestigationReflection,investigationResume,nati
 test('all twelve scenario, policy and order combinations distinguish query text and identity',()=>{
   for(const scenario of ['different','repeat'])for(const policy of ['unguarded','query','generation'])for(const order of ['forward','reverse']){
     const r=searchInvestigation({scenario,policy,order});
-    const expected=order==='forward'||policy==='generation'||(scenario==='different'&&policy==='query');
-    assert.equal(r.contractMet,expected);assert.equal(r.displayed,expected?'B':'A');assert.equal(r.trace.length,4);
+    const acceptsStale=policy==='unguarded'||(scenario==='repeat'&&policy==='query');
+    const finalMatches=order==='forward'||!acceptsStale;
+    assert.equal(r.finalMatches,finalMatches);assert.equal(r.stalePublished,acceptsStale);
+    assert.equal(r.contractMet,!acceptsStale);assert.equal(r.displayed,finalMatches?'B':'A');assert.equal(r.trace.length,4);
     assert.match(r.trace[0],/request 1/);assert.match(r.trace[1],/request 2/);
   }
 });
@@ -63,4 +65,19 @@ test('native challenge points at real starter and deterministic test suite, not 
   }
   assert.match(readFileSync(new URL('../'+challenge.guide,import.meta.url),'utf8'),/swift test --filter ReceiptSearchTests/);
   assert.ok([challenge.starter,challenge.tests,challenge.guide].every(path=>!path.startsWith('solutions/')));
+});
+
+test('a matching final snapshot does not excuse a stale intermediate publication',()=>{
+  const broken=searchInvestigation({scenario:'repeat',policy:'query',order:'forward'});
+  assert.equal(broken.displayed,'B');
+  assert.equal(broken.finalMatches,true);
+  assert.equal(broken.stalePublished,true);
+  assert.equal(broken.contractMet,false);
+  assert.match(broken.trace[2],/display A/);
+  const guarded=searchInvestigation({scenario:'repeat',policy:'generation',order:'forward'});
+  assert.equal(guarded.displayed,'B');
+  assert.equal(guarded.finalMatches,true);
+  assert.equal(guarded.stalePublished,false);
+  assert.equal(guarded.contractMet,true);
+  assert.match(guarded.trace[2],/ignore stale/);
 });
