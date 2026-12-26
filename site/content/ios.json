@@ -433,7 +433,7 @@
       "answer": 2,
       "feedback": "The outcome is unknown; preserve operation identity and reconcile.",
       "interview": "Walk through error taxonomy, cancellation, token refresh single-flight and duplicate prevention.",
-      "challenge": "Pass HTTP policy tests and document which outcomes are safe to retry automatically.",
+      "challenge": "Pass HTTP policy tests and RetryingBalanceTransportTests in swift-labs. Implement the bounded read-only timeout retry with an injected wait and explicit cancellation checkpoints in RetryingBalanceTransport.swift; see docs/RETRYING_BALANCE.md. Keep HTTP status policy and payment recovery separate. Compare the reference only after attempting the starter.",
       "references": [
         "https://developer.apple.com/documentation/foundation/urlsession",
         "https://www.rfc-editor.org/rfc/rfc9110"
