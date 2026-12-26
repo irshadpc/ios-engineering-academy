@@ -4,10 +4,16 @@ import {copyOnWrite} from './copy-on-write.js';
 // Evidence is local, learner-recorded, and distinct from authored/planned topics.
 export function homeSummary(data, state, roleId) {
   const role = data.roles.find(r => r.id === roleId) || data.roles[0];
-  const resume = data.lessons.find(l => l.id === state.lastLesson)
-    || data.lessons.find(l => !state[l.id]?.evidence) || data.lessons[0];
+  const path = data.lessons.filter(l => role.focus.includes(l.module));
+  const nextRoleLesson = path.find(l => !state[l.id]?.evidence);
+  const last = data.lessons.find(l => l.id === state.lastLesson);
+  const resume = last || nextRoleLesson || path[0] || data.lessons[0];
+  const pathRecorded = path.filter(l => state[l.id]?.evidence).length;
   return {
-    role, resume, resumeSection: validSection(resume.id===state.lastLesson ? state.lastSection : undefined), resumed: data.lessons.some(l => l.id === state.lastLesson),
+    role, resume, nextRoleLesson, pathTotal:path.length, pathRecorded,
+    pathComplete:path.length>0 && pathRecorded===path.length,
+    outsidePath:!!last&&!role.focus.includes(last.module),
+    resumeSection: validSection(last ? state.lastSection : undefined), resumed: !!last,
     completed: data.lessons.filter(l => state[l.id]?.evidence).length,
     total: data.lessons.length,
     modules: data.modules.filter(m => role.focus.includes(m.id)).map(m => {
@@ -41,16 +47,18 @@ function moduleCard(m, state, labs, esc) {
 }
 
 export function renderHome(main, data, state, roleId, esc, labs = []) {
-  const {role, resume, resumeSection, resumed, completed, total, modules} = homeSummary(data, state, roleId);
+  const {role, resume, resumeSection, resumed, completed, total, modules, nextRoleLesson, pathTotal, pathRecorded, outsidePath, pathComplete} = homeSummary(data, state, roleId);
   main.innerHTML = `
     <div class="academy-home">
       <div class="home-heading"><h1>${esc(data.title)}</h1></div>
       <div class="home-workspace">
         <section class="home-resume card" aria-labelledby="resume-title">
-          <p class="home-kicker">${resumed ? 'Continue learning' : 'Start learning'} · Module ${esc(resume.module)}</p>
+          <p class="home-kicker">${resumed ? 'Continue learning' : pathComplete ? 'Revisit your path' : 'Start learning'} · Module ${esc(resume.module)}</p>
           <h2 id="resume-title">${esc(resume.title)}</h2>
           <p class="home-objective">${resumed ? esc(sectionLabel(resumeSection)) + ' · Section ' + (lessonSections.indexOf(resumeSection)+1) + ' of ' + lessonSections.length : esc(resume.objectives[0])}</p>
-          <a class="action-primary" href="${esc(lessonHref(resume.id,resumeSection))}">${resumed ? 'Resume lesson' : 'Start lesson'} →</a>
+          <a class="action-primary" href="${esc(lessonHref(resume.id,resumeSection))}">${resumed ? 'Resume lesson' : pathComplete ? 'Revisit lesson' : 'Start lesson'} →</a>
+          ${outsidePath ? '<small>Last visited lesson is outside your selected path.</small>' : ''}
+          ${outsidePath && nextRoleLesson ? `<a href="#${esc(nextRoleLesson.id)}">Continue ${esc(role.title)} path · ${esc(nextRoleLesson.title)}</a>` : ''}
         </section>
         <section class="home-preview card" aria-labelledby="preview-title">
           <p class="home-kicker">Quick practice · Copy-on-write</p>
@@ -77,7 +85,7 @@ copy.append(250)</code></pre>
           <div class="home-evidence">
             <div><strong>${completed} of ${total}</strong> lessons with recorded evidence</div>
             <progress value="${completed}" max="${total}" aria-label="Lessons with learner-recorded evidence"></progress>
-            <small>Saved in this browser; not a mastery certification.</small>
+            <small>${pathRecorded} of ${pathTotal} lessons in your selected path have recorded evidence. Saved in this browser; not a mastery certification.</small>
           </div>
           <div class="home-shortcuts">
             <a href="#review">Review</a><a href="#diagnostic">Diagnostic</a><a href="#projects">Projects</a>

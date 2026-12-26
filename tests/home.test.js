@@ -58,3 +58,28 @@ test('resume section is validated and scoped to an authored last lesson, not evi
     assert.equal(homeSummary(data,state,'senior').resumeSection,'understand');
   }
 });
+
+test('new start follows selected role rather than an unfinished outside-path lesson',()=>{
+  const s=homeSummary(data,{values:{evidence:'log'},arc:{evidence:'log'}},'architect');
+  assert.equal(s.resume.id,'actors');
+  assert.equal(s.pathTotal,data.lessons.filter(l=>data.roles.find(r=>r.id==='architect').focus.includes(l.module)).length);
+  assert.equal(s.pathRecorded,2);
+});
+
+test('explicit out-of-path resume stays intact while offering next role lesson',()=>{
+  const s=homeSummary(data,{lastLesson:'state',lastSection:'practice',values:{evidence:'log'},arc:{evidence:'log'}},'architect');
+  assert.equal(s.resume.id,'state');
+  assert.equal(s.resumeSection,'practice');
+  assert.equal(s.outsidePath,true);
+  assert.equal(s.nextRoleLesson.id,'actors');
+});
+
+test('completed role path offers review, not an unrelated lesson or mastery',()=>{
+  const role=data.roles.find(r=>r.id==='architect');
+  const state=Object.fromEntries(data.lessons.filter(l=>role.focus.includes(l.module)).map(l=>[l.id,{evidence:'local'}]));
+  const s=homeSummary(data,state,'architect');
+  assert.equal(s.pathRecorded,s.pathTotal);
+  assert.equal(s.pathComplete,true);
+  assert.equal(s.resume.id,'values');
+  assert.equal(s.completed,s.pathTotal);
+});
