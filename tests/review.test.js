@@ -49,3 +49,23 @@ test('deep links accept only authored lesson IDs',()=>{
   assert.deepEqual(reviewRoute('#review/arc',lessons),{selected:'arc'});
   for(const hash of ['#review/unknown','#review/arc/extra','#arc'])assert.equal(reviewRoute(hash,lessons),null);
 });
+
+test('invalid stored review dates or inconsistent correctness never masquerade as scheduled work',()=>{
+  const item=reviewItems.values;
+  for(const invalid of [
+    {stage:1,due:8640000000000001,correct:true},
+    {stage:0,due:-1,correct:false},
+    {stage:1,due:0.5,correct:true},
+    {stage:1,due:0,correct:false},
+    {stage:0,due:0,correct:true},
+    {stage:1,due:0,correct:'true'}
+  ]){
+    const record={evidence:'keep this',review:invalid};
+    const groups=reviewGroups([{id:'values'}],{values:record},100);
+    assert.equal(groups.unstarted.length,1);
+    assert.equal(groups.due.length+groups.upcoming.length,0);
+    assert.equal(answerReview(record,item,0,100),null);
+    assert.deepEqual(practiceReview(invalid,true,100),{stage:1,due:100+DAY,correct:true});
+    assert.equal(record.evidence,'keep this');
+  }
+});
