@@ -1,3 +1,4 @@
+import {defenseMarkup,mountDefense} from './defense.js';
 import {lessonHref} from './search.js';
 
 export function selectedProject(projects,hash){
@@ -17,7 +18,7 @@ export function projectMarkup(data,state,p,esc){
     <nav class="project-picker" aria-label="Project milestones">${data.projects.map(item=>`<a href="#projects/${esc(item.id)}" ${item.id===p.id?'aria-current="page"':''}><strong>${esc(item.title)}</strong><span>${esc(item.execution)}</span></a>`).join('')}</nav>
     <div class="project-layout">
       <article class="card project-plan">
-        <h2>${esc(p.title)}</h2><h3>Build plan</h3>
+        <h2>${esc(p.title)}</h2>${p.defenseRubric?'<button type="button" id="open-defense">Prepare defense ↓</button>':''}<h3>Build plan</h3>
         <ol class="project-steps">${p.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
         <h3>Acceptance checks</h3><ul>${p.criteria.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
         <h3>Verification</h3><pre tabindex="0" aria-label="Verification instructions"><code>${esc(p.command)}</code></pre>
@@ -31,10 +32,15 @@ export function projectMarkup(data,state,p,esc){
         <h3>Relevant lessons</h3><ul class="project-lessons">${p.lessons.map(id=>data.lessons.find(l=>l.id===id)).filter(Boolean).map(l=>`<li><a href="${esc(lessonHref(l.id,'understand'))}">${esc(l.title)}</a></li>`).join('')}</ul>
       </section>
     </div>
+    ${p.defenseRubric?defenseMarkup(p.defenseRubric,state,esc):''}
   </div>`;
 }
 export function renderProjects(main,data,state,p,esc,onSave){
   main.innerHTML=projectMarkup(data,state,p,esc);
+  if(p.defenseRubric){
+    mountDefense(main,p.defenseRubric,state,onSave);
+    main.querySelector('#open-defense').onclick=()=>main.querySelector('#defense-title').focus();
+  }
   main.querySelector('#save-project-note').onclick=()=>{
     const note=main.querySelector('#project-note').value;
     state.projectNotes=withProjectNote(state,p.id,note);
