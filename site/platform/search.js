@@ -46,3 +46,8 @@ export function lessonRoute(hash) {
     ? {id,section}
     : {id:value,section:lessonSections[0]};
 }
+
+// Lab registry may explicitly place a problem-first exercise in Understand.
+export function labHref(entry) {
+  return lessonHref(entry.lesson,entry.section==='understand'?'understand':'practice');
+}
