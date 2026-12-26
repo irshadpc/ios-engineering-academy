@@ -1520,7 +1520,8 @@ try:
                 assert evidence_page.locator('#evidence').input_value()=='new trace'
                 assert evidence_page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")=='prior trace'
                 assert evidence_page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-                evidence_page.evaluate('Storage.prototype.setItem=window.originalSetItem')
+                # Return a boolean, not the native method (Playwright auto-invokes functions).
+                assert evidence_page.evaluate('()=>{Storage.prototype.setItem=window.originalSetItem;return Storage.prototype.setItem===window.originalSetItem;}')
                 evidence_page.locator('#record').press('Enter')
                 assert status.inner_text().startswith('Saved locally.')
                 evidence_page.reload()
