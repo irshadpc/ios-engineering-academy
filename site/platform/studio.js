@@ -37,7 +37,11 @@ export function setupStudio(){
       restore?.focus({preventScroll:true});
     }
   }
-  adapt();media.addEventListener('change',adapt);
+  adapt();
+  // Resize may be delivered before MediaQueryList.change. Reconcile against the
+  // current media state on either event; adapt is idempotent once controls move.
+  window.addEventListener('resize',adapt);
+  media.addEventListener('change',adapt);
   toggle.addEventListener('click',openSheet);
   document.getElementById('curriculum-close').addEventListener('click',()=>closeSheet());
   sheet.addEventListener('cancel',e=>{e.preventDefault();closeSheet();});
