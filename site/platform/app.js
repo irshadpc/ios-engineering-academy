@@ -81,7 +81,7 @@ function lesson(l){
     <label for="evidence">Your attempt / evidence (test output or commit link, no sensitive data)</label><textarea id="evidence">${esc(state[l.id]?.evidence||'')}</textarea><button id="record">Record evidence</button><p id="recordStatus" role="status"></p>
     <h2>Primary references</h2>${l.references.map(r=>`<p><a href="${esc(r)}" rel="noopener noreferrer">${esc(r)}</a></p>`).join('')}
   </section>`;
-  if(l.id==='testing')mountSearchInvestigation($('search-investigation'),state.searchInvestigation,draft=>{state.searchInvestigation=draft;return save();});
+  if(l.id==='testing')mountSearchInvestigation($('search-investigation'),state.searchInvestigation,draft=>{if(!save({...state,searchInvestigation:draft}))return false;state.searchInvestigation=draft;return true;});
   attachQuiz(l,l.id);
   $('record').onclick=()=>{
     const result=recordLessonEvidence(state,l.id,$('evidence').value,save);

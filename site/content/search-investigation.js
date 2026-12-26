@@ -19,6 +19,14 @@ const valid=(value,values)=>Object.hasOwn(values,value);
 const policies={unguarded:'Accept every completion',query:'Accept matching query text',generation:'Accept latest request ID'};
 const orders={forward:'A completes, then B',reverse:'B completes, then A'};
 const predictions={A:'A · older snapshot',B:'B · newer snapshot'};
+// A reflection is attached to its actual run only after the complete snapshot is persisted.
+export function saveInvestigationReflection(state,draft,persist){
+  const reflection=draft.trim();
+  if(!reflection||!state.ran)return null;
+  const next={...state,reflection,savedReflection:{
+    hypothesis:state.hypothesis,policy:state.policy,order:state.order,prediction:state.prediction,reflection}};
+  try{return persist(next)===true?next:null;}catch{return null;}
+}
 export function mountSearchInvestigation(host,stored,onSave){
   const initial={scenario:'different',hypothesis:'',policy:'unguarded',order:'',prediction:'',ran:false,reflection:'',savedReflection:null,first:null,prior:null};
   let state={...initial};
@@ -116,10 +124,14 @@ export function mountSearchInvestigation(host,stored,onSave){
   find('save').addEventListener('click',()=>{
     const text=find('reflection').value.trim();
     if(!text){find('save-status').textContent='Write your revised explanation and next action first.';return;}
-    state.reflection=text;
-    state.savedReflection={hypothesis:state.hypothesis,policy:state.policy,order:state.order,prediction:state.prediction,reflection:text};
-    const saved=persist();showSaved();
-    find('save-status').textContent=saved===false?'Reflection kept for this visit; browser storage unavailable.':'Reflection saved locally, not graded evidence.';
+    const saved=saveInvestigationReflection(state,text,onSave);
+    if(!saved){
+      find('save-status').textContent='Could not save reflection. Your draft is still here; copy it somewhere safe or retry before leaving.';
+      find('transfer').hidden=true;
+      return;
+    }
+    state=saved;showSaved();
+    find('save-status').textContent='Reflection saved locally, not graded evidence.';
     find('transfer').hidden=state.scenario!=='different'||state.order!=='reverse';
   });
   find('transfer').addEventListener('click',()=>{

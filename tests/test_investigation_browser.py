@@ -51,7 +51,23 @@ with sync_playwright() as p:
             assert 'First run: predicted A, observed B' in lab.locator('#investigation-status').inner_text()
             assert lab.locator('#investigation-trace li').count()==4
             lab.locator('#investigation-reflection').fill('Serial updates can still be stale; test reverse order.')
-            lab.locator('#investigation-save').click()
+            # Quota failure is not a saved reflection or a completed transfer prerequisite.
+            page.evaluate("""()=>{
+              window.originalSetItem=Storage.prototype.setItem;
+              Storage.prototype.setItem=function(key,value){
+                if(key==='uea-ios-v1')throw new DOMException('Synthetic quota rejection','QuotaExceededError');
+                return window.originalSetItem.call(this,key,value);
+              };
+            }""")
+            lab.locator('#investigation-save').press('Enter')
+            assert 'Could not save reflection' in lab.locator('#investigation-save-status').inner_text()
+            assert lab.locator('#investigation-reflection').input_value()=='Serial updates can still be stale; test reverse order.'
+            assert lab.locator('#investigation-saved').is_hidden()
+            assert lab.locator('#investigation-transfer').is_hidden()
+            assert page.evaluate("!JSON.parse(localStorage.getItem('uea-ios-v1')).searchInvestigation.savedReflection")
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            assert page.evaluate('()=>{Storage.prototype.setItem=window.originalSetItem;return Storage.prototype.setItem===window.originalSetItem;}')
+            lab.locator('#investigation-save').press('Enter')
             assert 'not graded evidence' in lab.locator('#investigation-save-status').inner_text()
             page.reload();lab.wait_for()
             assert lab.locator('#investigation-reflection').input_value()=='Serial updates can still be stale; test reverse order.'
