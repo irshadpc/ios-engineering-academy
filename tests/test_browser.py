@@ -233,6 +233,18 @@ try:
                         tab.locator('[data-stage="1"][data-answer="1"]').click()
                         tab.locator('.incident-defense').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
                         tab.screenshot(path=f'browser-evidence/incident-defense-{width}-{theme}.png')
+        def interview_screenshots(tab,prefix):
+            for width in (390,1440):
+                tab.set_viewport_size({'width':width,'height':844})
+                tab.goto('https://academy.test/#interview'+('/senior/arc' if prefix=='after' else ''))
+                tab.get_by_role('heading',name='Interview preparation').wait_for()
+                for theme in ('light','dark'):
+                    tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                    tab.evaluate('window.scrollTo(0,0)')
+                    tab.screenshot(path=f'browser-evidence/interview-{prefix}-{width}-{theme}.png')
+                    if prefix=='after':
+                        tab.locator('.interview-question').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
+                        tab.screenshot(path=f'browser-evidence/interview-question-{width}-{theme}.png')
         if baseline.is_dir():
             before=browser.new_page()
             def serve_before(route):
@@ -266,6 +278,7 @@ try:
             frame_screenshots(before,'before')
             boundary_screenshots(before,'before')
             incident_screenshots(before,'before')
+            interview_screenshots(before,'before')
             before.close()
         module_screenshots(page,'after')
         page.evaluate('window.scrollTo(0,0)')
@@ -1168,6 +1181,66 @@ try:
                     assert studio.locator('[data-stage="1"]').count()==0
                 assert page.evaluate("localStorage.getItem('uea-ios-v1')")==previous
         print('PASS: incident studio three cases, two ordered decisions, wrong/correct, reset, keyboard, contrast/touch, route/history, evidence isolation and eight viewport/theme cases')
+        # Isolated synthetic interview state; never a real learner response.
+        rehearsal=browser.new_page();rehearsal.on('pageerror',lambda e: errors.append(str(e)))
+        rehearsal.route('https://academy.test/**',serve)
+        for width in (320,390,768,1440):
+            for theme in ('light','dark'):
+                rehearsal.set_viewport_size({'width':width,'height':844})
+                rehearsal.goto('https://academy.test/#interview')
+                studio=rehearsal.locator('.interview-studio');studio.wait_for()
+                rehearsal.evaluate("(t)=>{localStorage.setItem('uea-theme',t);localStorage.setItem('uea-ios-v1',JSON.stringify({role:'senior',values:{evidence:'synthetic artifact'},projectNotes:{p1:'synthetic draft'}}))}",theme)
+                rehearsal.reload();studio.wait_for()
+                rehearsal.emulate_media(reduced_motion='reduce')
+                track=studio.get_by_role('navigation',name='Interview tracks')
+                assert track.get_by_role('link').count()==4
+                assert track.locator('[aria-current=page]').get_attribute('href')=='#interview/senior'
+                assert rehearsal.locator('.primary-nav a[href="#interview"]').get_attribute('aria-current')=='page'
+                question=studio.get_by_label('Choose question');assert question.locator('option').count()==8
+                question.select_option('#interview/senior/arc');rehearsal.wait_for_url('**/#interview/senior/arc')
+                studio.get_by_role('heading',name='ARC and closure ownership').wait_for()
+                assert studio.locator('.interview-comparison').count()==0
+                response=studio.get_by_label('First response');record=studio.get_by_role('button',name='Record first response')
+                response.focus();rehearsal.keyboard.press('Tab');rehearsal.keyboard.press('Shift+Tab')
+                assert response.evaluate('e=>e.matches(":focus-visible")')
+                assert record.evaluate("""e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const s=getComputedStyle(e),a=lum(s.color),b=lum(s.backgroundColor);
+                    return e.getBoundingClientRect().height>=44&&(Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                }""")
+                before=rehearsal.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1'))")
+                response.fill('   ');record.press('Enter');assert studio.locator('#interview-status').inner_text()=='Write a response before recording.'
+                assert rehearsal.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1'))")==before
+                value=f'Synthetic ownership reasoning {width} {theme}'
+                response.fill(value);record.press('Enter')
+                assert studio.locator('#interview-status').inner_text()=='First response saved on this browser.'
+                assert studio.locator('#interview-compare-title').evaluate('e=>e===document.activeElement')
+                assert response.get_attribute('readonly') is not None and response.input_value()==value
+                assert studio.locator('.interview-comparison li').count()==2
+                assert studio.locator('.interview-count').inner_text()=='1 of 8 first responses recorded (not scored)'
+                stored=rehearsal.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1'))")
+                assert stored.pop('interviewResponses')=={'arc':value} and stored==before
+                assert rehearsal.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                studio.get_by_role('link',name='Next question').click();rehearsal.wait_for_url('**/#interview/senior/state')
+                studio.get_by_role('heading',name='SwiftUI state, identity and rendering').wait_for()
+                assert studio.locator('.interview-comparison').count()==0 and response.input_value()==''
+                rehearsal.go_back();studio.locator('#interview-compare-title').wait_for();assert response.input_value()==value
+                track.get_by_role('link',name='Systems Architect').press('Enter');rehearsal.wait_for_url('**/#interview/architect')
+                track.locator('a[aria-current=page][href="#interview/architect"]').wait_for()
+                question.select_option('#interview/architect/arc');rehearsal.wait_for_url('**/#interview/architect/arc')
+                studio.locator('#interview-compare-title').wait_for()
+                assert response.input_value()==value and response.get_attribute('readonly') is not None
+                track.get_by_role('link',name='All topics').press('Enter');rehearsal.wait_for_url('**/#interview/all')
+                track.locator('a[aria-current=page][href="#interview/all"]').wait_for()
+                assert question.locator('option').count()==11
+                question.select_option('#interview/all/lead');rehearsal.wait_for_url('**/#interview/all/lead')
+                studio.get_by_role('heading',name='Architecture defense: resilient payment client').wait_for()
+                rehearsal.goto('https://academy.test/#interview/all/arc');studio.locator('#interview-compare-title').wait_for()
+                rehearsal.reload();studio.locator('#interview-compare-title').wait_for();assert response.input_value()==value
+                assert rehearsal.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")=='synthetic artifact'
+                assert rehearsal.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        rehearsal.close()
+        print('PASS: role interview tracks and all 11 prompts, first response locked across tracks/reload, comparison withheld, keyboard/focus, evidence isolation, touch/contrast, eight viewport/theme cases')
         # Directory: dedicated mechanisms versus shared replay, one direct path per mounted lesson.
         expected_links=['#values/practice','#arc/practice','#state/practice','#actors/practice','#http/practice','#outbox/practice','#boundaries/practice','#testing/practice','#performance/practice']
         for width in (320,390,768,1440):
@@ -1352,6 +1425,7 @@ try:
         print('PASS: review queue partitions, ordered due actions, alternate prompt, wrong/correct response, early review lock, persistence and evidence isolation, keyboard/contrast/overflow, eight viewport/theme cases')
         review_screenshots(recall,'after');recall.close()
         incident_screenshots(page,'after')
+        interview_screenshots(page,'after')
         boundary_screenshots(page,'after')
         frame_screenshots(page,'after')
         testing_screenshots(page,'after')

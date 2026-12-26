@@ -58,3 +58,21 @@ main{overflow-wrap:anywhere}pre{overflow-wrap:normal}
 .defense-workspace button{min-height:44px}
 .defense-review{border-top:1px solid var(--line);padding-top:.5rem;margin-top:1rem}
 @media(min-width:1050px){.defense-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Interview tracks and one-question rehearsal. */
+.interview-roles{display:grid;gap:.65rem;margin:1rem 0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.interview-layout{display:grid;gap:1rem;align-items:start;grid-template-columns:minmax(0,1fr)}
+.interview-layout>*{margin:0;min-width:0}
+.interview-layout h2{margin-top:0}
+.interview-count{font-weight:650}
+.interview-question>.muted{margin-top:0;font-size:.9rem}
+.interview-prompt{font-size:1.08rem;font-weight:650}
+.interview-question textarea{width:100%;resize:vertical;min-height:130px}
+.interview-question textarea[readonly]{background:var(--bg)}
+#interview-help{color:var(--muted);font-size:.9rem}
+#record-interview{min-height:44px;margin-top:.5rem}
+.interview-comparison{border-top:1px solid var(--line);padding-top:.5rem;margin-top:1rem}
+.interview-comparison h3{scroll-margin-block:6rem}
+.interview-comparison h3:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.interview-stepper{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between;margin-top:1rem}
+@media(min-width:1050px){.interview-roles{grid-template-columns:repeat(4,minmax(0,1fr))}.interview-layout{grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr)}}
