@@ -316,7 +316,7 @@
       ],
       "mechanism": "@State stores view-owned state; Binding provides access to another owner’s value. Stable explicit IDs help correlate list elements through updates. The framework manages identity from structure and explicit IDs; changing identity can reset local storage.",
       "workedExample": "import SwiftUI\nstruct Counter: View {\n    @State private var count = 0\n    var body: some View {\n        Button(\"Count: \\(count)\") { count += 1 }\n    }\n}",
-      "guided": "In an iOS app target, add Counter. Place it under a parent with a separate toggle. Observe that changing the parent does not necessarily reset the counter; now attach .id(toggle) to Counter.",
+      "guided": "Run swift test --filter ReceiptDraftTests in swift-labs. Repair ReceiptDrafts.swift so drafts follow domain IDs across reordering, filtering and snapshot replacement; see docs/RECEIPT_DRAFTS.md. This executes portable Swift feature state, not SwiftUI rendering. In an iOS app target, add Counter under a parent toggle; observe the counter, then attach .id(toggle) to Counter.",
       "independent": "Build a receipt list whose editable row state follows stable transaction IDs after a reorder. Add an accessibility label for the edit control.",
       "failure": "Rows show edits on the wrong transaction after sorting. Log stable IDs rather than row indices and reproduce inserting at the start.",
       "edgeCases": "Duplicate IDs, conditional branches, identity changes, Dynamic Type, VoiceOver and asynchronous updates after navigation.",
@@ -334,7 +334,7 @@
       "answer": 2,
       "feedback": "Stable identity survives reordering and correlates row state.",
       "interview": "Explain identity, state ownership and why expensive computation in body harms responsiveness.",
-      "challenge": "On a Mac, capture a reorder test and a large-text screenshot; document which state belongs to each feature.",
+      "challenge": "Pass ReceiptDraftTests and explain why a filtered projection is not a complete snapshot. Independently test a metadata refresh with unsaved text. On a Mac, capture a SwiftUI reorder test and a large-text screenshot; document which state belongs to each feature. Compare the separate reference only after attempting the starter.",
       "references": [
         "https://developer.apple.com/documentation/swiftui/state",
         "https://developer.apple.com/documentation/swiftui/performance-analysis",

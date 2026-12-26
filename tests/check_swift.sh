@@ -16,4 +16,5 @@ cp "$root/solutions/SessionBalanceTransport.swift" "$work/Sources/AcademyCore/Se
 cp "$root/solutions/ApprovalBudget.swift" "$work/Sources/AcademyCore/ApprovalBudget.swift"
 cp "$root/solutions/ReceiptBuffer.swift" "$work/Sources/AcademyCore/ReceiptBuffer.swift"
 cp "$root/solutions/ReceiptObservation.swift" "$work/Sources/AcademyCore/ReceiptObservation.swift"
+cp "$root/solutions/ReceiptDrafts.swift" "$work/Sources/AcademyCore/ReceiptDrafts.swift"
 (cd "$work" && swift test)
