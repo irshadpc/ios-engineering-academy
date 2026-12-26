@@ -44,3 +44,17 @@ main{overflow-wrap:anywhere}pre{overflow-wrap:normal}
 #recall-feedback:not(:empty){background:var(--soft);padding:1rem;border-radius:12px;margin:1rem 0}
 #recall-next{display:flex;flex-wrap:wrap;gap:.65rem}
 @media(min-width:1050px){.review-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
+/* Architecture defense: structured local preparation, separate from assessment. */
+.defense-workspace{margin-top:1rem;min-width:0}
+.defense-workspace h2{margin-top:0;scroll-margin-block:6rem}
+.defense-workspace h2:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.defense-count{font-weight:650;color:var(--text)}
+.defense-fields{display:grid;gap:1rem;margin:1rem 0;grid-template-columns:minmax(0,1fr)}
+.defense-field{min-width:0;border-top:1px solid var(--line);padding-top:.8rem}
+.defense-field label{font-weight:700;color:var(--text)}
+.defense-field p{color:var(--muted);font-size:.9rem;margin:.4rem 0}
+.defense-field textarea{width:100%;min-height:110px;resize:vertical}
+.defense-workspace button{min-height:44px}
+.defense-review{border-top:1px solid var(--line);padding-top:.5rem;margin-top:1rem}
+@media(min-width:1050px){.defense-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}

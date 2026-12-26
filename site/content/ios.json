@@ -879,7 +879,34 @@
         "Release/rollback plan retains pending operations"
       ],
       "evidence": "ADR, threat matrix, runbook and recorded peer defense",
-      "command": "Use docs/CAPSTONE.md; manual review required"
+      "command": "Use docs/CAPSTONE.md; manual review required",
+      "defenseRubric": [
+        {
+          "id": "correctness",
+          "title": "Correctness",
+          "prompt": "Which component is authoritative for balance and authorization? Defend operation identity, invariants and at least two alternatives with an ADR reference."
+        },
+        {
+          "id": "failure",
+          "title": "Failure coverage",
+          "prompt": "Trace a crash after remote commit but before local acknowledgement. Cite a deterministic recovery test; distinguish real, mocked and untested boundaries."
+        },
+        {
+          "id": "security",
+          "title": "Security",
+          "prompt": "Identify assets, trust boundaries and misuse cases. Explain authentication, sensitive data handling, and one remaining threat with a threat-matrix reference."
+        },
+        {
+          "id": "operability",
+          "title": "Operability",
+          "prompt": "Defend a measurable rollout and rollback condition, reconciliation ownership, recovery of pending intents, and trace or runbook references."
+        },
+        {
+          "id": "clarity",
+          "title": "Clarity",
+          "prompt": "Summarize the architecture using context, component and sequence diagrams. Explain one tradeoff and a limitation of your evidence in a ten-minute peer defense."
+        }
+      ]
     }
   ],
   "incidents": [

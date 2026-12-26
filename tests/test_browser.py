@@ -107,6 +107,18 @@ try:
                     tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
                     tab.evaluate('window.scrollTo(0,0)')
                     tab.screenshot(path=f'browser-evidence/projects-{prefix}-{width}-{theme}.png',full_page=True)
+        def defense_screenshots(tab,prefix):
+            for width in (390,1440):
+                tab.set_viewport_size({'width':width,'height':844})
+                tab.goto('https://academy.test/#projects/p4')
+                tab.get_by_role('heading',name='P4 · Architecture defense').wait_for()
+                for theme in ('light','dark'):
+                    tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                    if prefix=='after':
+                        tab.locator('#defense-title').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-90)')
+                    else:
+                        tab.locator('#project-evidence-title').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-90)')
+                    tab.screenshot(path=f'browser-evidence/defense-{prefix}-{width}-{theme}.png')
         def review_screenshots(tab,prefix):
             # Synthetic due schedule only; never evidence from a real learner.
             for width in (390,1440):
@@ -246,6 +258,7 @@ try:
             actor_screenshots(before,'before')
             directory_screenshots(before,'before')
             project_screenshots(before,'before')
+            defense_screenshots(before,'before')
             review_screenshots(before,'before')
             http_screenshots(before,'before')
             outbox_screenshots(before,'before')
@@ -1239,6 +1252,36 @@ try:
                 assert 'manual review required' in studio.locator('pre').inner_text()
                 assert studio.get_by_role('heading',name='Build plan').is_visible()
                 assert studio.locator('.project-plan li').count()==7
+                defense=studio.locator('.defense-workspace')
+                studio.get_by_role('button',name='Prepare defense').press('Enter')
+                assert defense.locator('#defense-title').evaluate('e=>e===document.activeElement')
+                assert defense.get_by_role('textbox').count()==5
+                prior=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1'))")
+                for field in defense.get_by_role('textbox').all():field.fill('')
+                correctness=defense.get_by_role('textbox',name='Correctness')
+                correctness.fill(f'ADR reference {width} {theme}')
+                defense.get_by_role('textbox',name='Failure coverage').fill('   ')
+                assert defense.locator('#defense-count').inner_text()=='1 of 5 dimensions drafted (not scored)'
+                assert defense.locator('#defense-save-status').inner_text()=='Unsaved changes.'
+                assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1'))")==prior
+                save_defense=defense.get_by_role('button',name='Save defense draft')
+                correctness.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert correctness.evaluate('e=>e.matches(":focus-visible")')
+                assert save_defense.evaluate("""e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const s=getComputedStyle(e),a=lum(s.color),b=lum(s.backgroundColor);
+                    return e.getBoundingClientRect().height>=44&&(Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                }""")
+                save_defense.press('Enter')
+                assert defense.locator('#defense-save-status').inner_text()=='Defense draft saved on this browser.'
+                stored=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1'))")
+                assert stored.pop('defenseDraft')['correctness']==f'ADR reference {width} {theme}'
+                prior.pop('defenseDraft',None)
+                assert stored==prior
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                page.reload();defense.wait_for()
+                assert correctness.input_value()==f'ADR reference {width} {theme}'
+                assert defense.locator('#defense-count').inner_text()=='1 of 5 dimensions drafted (not scored)'
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                 page.go_back();page.wait_for_url('**/#projects/p3')
                 studio.get_by_role('heading',name='P3 · Native client (Mac extension)').wait_for()
@@ -1252,6 +1295,7 @@ try:
                 page.reload();studio.wait_for();assert note.input_value()==val
                 assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==before_evidence
         print('PASS: project milestones, deep links, legacy route, draft isolation/persistence, keyboard/focus, contrast, no overflow, eight viewport/theme cases')
+        print('PASS: five architecture defense dimensions, manual assessment, unsaved and saved states, evidence isolation, reload, keyboard/focus, contrast and eight viewport/theme cases')
         # Isolate the review learner's test state from the other browser regressions.
         recall=browser.new_page();recall.on('pageerror',lambda e: errors.append(str(e)))
         recall.route('https://academy.test/**',serve)
@@ -1314,6 +1358,7 @@ try:
         outbox_screenshots(page,'after')
         http_screenshots(page,'after')
         project_screenshots(page,'after')
+        defense_screenshots(page,'after')
         directory_screenshots(page,'after')
         actor_screenshots(page,'after')
         identity_screenshots(page,'after')
