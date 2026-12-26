@@ -222,7 +222,7 @@
       "mechanism": "Swift assignments of value types preserve value semantics; standard collections may share storage until mutation (copy-on-write). Int64 arithmetic traps on overflow unless reporting-overflow operations are used. Convert external decimal text with explicit currency scale and rounding policy.",
       "workedExample": "var a = [1250, 500]\nvar b = a\nb.append(250)\n// a.count == 2; b.count == 3\nlet (sum, overflow) = Int64.max.addingReportingOverflow(1)\n// overflow == true; do not use sum",
       "guided": "From swift-labs run swift test --filter testMoney. Open Sources/AcademyCore/AcademyCore.swift. Implement Money.adding; reject mixed currencies and overflow. Initializer inputs are assumed validated.",
-      "independent": "Implement subtraction for a new debit use case; reject currency mismatches, overflow and negative resulting balances when required by the domain.",
+      "independent": "Run swift test --filter CopyOnWriteTests (existing Array behavior), then swift test --filter ReceiptBufferTests in swift-labs. Predict storage sharing and repair the custom ReceiptBuffer uniqueness boundary in Sources/AcademyCore/ReceiptBuffer.swift. Follow docs/COPY_ON_WRITE.md; consult its separate solution only after trying. Independently implement subtraction for a new debit use case; reject currency mismatches, overflow and negative resulting balances when the domain requires.",
       "failure": "A balance displays a rounded value but the API sends a different amount. Reproduce with fractional decimal input; inspect the conversion boundary instead of changing display formatting.",
       "edgeCases": "Zero, Int64.max, invalid currency, negative amount, non-two-decimal currencies, inconsistent server scale.",
       "performance": "An array copy may be cheap until mutation; measure allocations in a Release build rather than assuming structs are free.",
@@ -239,7 +239,7 @@
       "answer": 1,
       "feedback": "Currency is part of the amount type; locale is not an exchange rate.",
       "interview": "Explain value versus reference semantics, COW and why a struct containing a class may still share mutable state.",
-      "challenge": "Pass testMoney and ledger replay/overflow tests; document currency scale and rejection policy. Currency code and scale validation are independent extensions.",
+      "challenge": "Pass testMoney, ledger replay/overflow tests and ReceiptBufferTests. Record before/after outer storage identity for shared and unique mutations, without claiming Array allocation counts. Document currency scale and rejection policy. Currency code and scale validation remain independent extensions.",
       "references": [
         "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/classesandstructures/",
         "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/basicoperators/"

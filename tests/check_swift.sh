@@ -14,4 +14,5 @@ cp "$root/solutions/PersistedOutbox.swift" "$work/Sources/AcademyCore/PersistedO
 cp "$root/solutions/BalanceBoundary.swift" "$work/Sources/AcademyCore/BalanceBoundary.swift"
 cp "$root/solutions/SessionBalanceTransport.swift" "$work/Sources/AcademyCore/SessionBalanceTransport.swift"
 cp "$root/solutions/ApprovalBudget.swift" "$work/Sources/AcademyCore/ApprovalBudget.swift"
+cp "$root/solutions/ReceiptBuffer.swift" "$work/Sources/AcademyCore/ReceiptBuffer.swift"
 (cd "$work" && swift test)
