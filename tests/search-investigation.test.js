@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {searchInvestigation} from '../site/content/search-investigation.js';
+import {searchInvestigation,saveInvestigationReflection} from '../site/content/search-investigation.js';
 test('all twelve scenario, policy and order combinations distinguish query text and identity',()=>{
   for(const scenario of ['different','repeat'])for(const policy of ['unguarded','query','generation'])for(const order of ['forward','reverse']){
     const r=searchInvestigation({scenario,policy,order});
@@ -18,4 +18,20 @@ test('invalid inputs are rejected',()=>{
   assert.throws(()=>searchInvestigation({scenario:'invalid',policy:'query',order:'reverse'}),RangeError);
   assert.throws(()=>searchInvestigation({scenario:'repeat',policy:'invalid',order:'reverse'}),RangeError);
   assert.throws(()=>searchInvestigation({scenario:'repeat',policy:'query',order:'invalid'}),RangeError);
+});
+
+test('reflection persistence rejects failure without replacing the last saved experiment; retry succeeds',()=>{
+  const original={scenario:'different',hypothesis:'isolation',policy:'unguarded',order:'reverse',prediction:'A',ran:true,reflection:'previous',savedReflection:{hypothesis:'isolation',policy:'unguarded',order:'reverse',prediction:'A',reflection:'previous'}};
+  let candidate;
+  assert.equal(saveInvestigationReflection(original,'revised trace',next=>{candidate=next;return false;}),null);
+  assert.equal(original.savedReflection.reflection,'previous');
+  assert.equal(original.reflection,'previous');
+  assert.equal(candidate.savedReflection.reflection,'revised trace');
+  assert.equal(saveInvestigationReflection(original,'revised trace',()=>{throw Error('quota');}),null);
+  const saved=saveInvestigationReflection(original,' revised trace ',()=>true);
+  assert.equal(saved.savedReflection.reflection,'revised trace');
+  assert.equal(saved.savedReflection.order,'reverse');
+  assert.equal(original.savedReflection.reflection,'previous');
+  assert.equal(saveInvestigationReflection(original,'  ',()=>{assert.fail('empty draft must not save');}),null);
+  assert.equal(saveInvestigationReflection({...original,ran:false},'unrun',()=>{assert.fail('no observed run must not save');}),null);
 });
