@@ -1222,7 +1222,8 @@ try:
                 assert stored.pop('interviewResponses')=={'arc':value} and stored==before
                 assert rehearsal.evaluate('document.documentElement.scrollWidth<=innerWidth')
                 studio.get_by_role('link',name='Next question').click();rehearsal.wait_for_url('**/#interview/senior/state')
-                assert studio.locator('.interview-comparison').count()==0
+                studio.get_by_role('heading',name='SwiftUI state, identity and rendering').wait_for()
+                assert studio.locator('.interview-comparison').count()==0 and response.input_value()==''
                 rehearsal.go_back();studio.locator('#interview-compare-title').wait_for();assert response.input_value()==value
                 track.get_by_role('link',name='Systems Architect').press('Enter');rehearsal.wait_for_url('**/#interview/architect')
                 track.locator('a[aria-current=page][href="#interview/architect"]').wait_for()
