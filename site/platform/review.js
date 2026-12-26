@@ -1,7 +1,9 @@
 import {grade,nextReview} from './engine.js';
 import {lessonHref} from './search.js';
 
-const validReview=r=>r&&Number.isFinite(r.due)&&Number.isInteger(r.stage)&&r.stage>=0&&r.stage<=5;
+// Reject corrupt persisted schedules instead of hiding lessons in an impossible future.
+const validReview=r=>r&&Number.isSafeInteger(r.due)&&r.due>=0&&r.due<=8640000000000000&&
+  Number.isInteger(r.stage)&&r.stage>=0&&r.stage<=5&&typeof r.correct==='boolean'&&r.correct===(r.stage>0);
 
 // Practice seeds review, and errors return it to remediation. Repeated correct
 // lesson answers cannot inflate a spaced-review stage before or after its due date.
