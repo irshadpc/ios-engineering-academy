@@ -1435,6 +1435,17 @@ try:
                 recall.evaluate("""t=>{localStorage.setItem('uea-theme',t);localStorage.setItem('uea-ios-v1',JSON.stringify({values:{evidence:'existing test output',review:{stage:1,due:Date.now()-86400000,correct:true}},arc:{review:{stage:0,due:Date.now()-172800000,correct:false}},actors:{review:{stage:2,due:Date.now()+86400000,correct:true}}}))}""",theme)
                 recall.reload();summary=recall.locator('.review-summary');summary.wait_for()
                 recall.emulate_media(reduced_motion='reduce')
+                recall.goto('https://academy.test/#home')
+                next_recall=recall.locator('.home-shortcuts a[href="#review/arc"]')
+                next_recall.wait_for()
+                assert next_recall.inner_text()=='Recall next · 2 due'
+                assert next_recall.get_attribute('aria-label').endswith(', 2 due')
+                assert recall.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                next_recall.focus()
+                next_recall.press('Enter')
+                recall.locator('#recall-form').wait_for()
+                recall.goto('https://academy.test/#review')
+                summary.wait_for()
                 assert summary.locator('strong').all_inner_texts()==['2','1','8']
                 due=recall.locator('.review-due')
                 links=due.get_by_role('link',name='Recall')
