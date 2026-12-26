@@ -1,16 +1,20 @@
 import {lessonHref,validSection,sectionLabel,lessonSections} from './search.js';
 import {copyOnWrite} from './copy-on-write.js';
+import {reviewGroups} from './review.js';
 
 // Evidence is local, learner-recorded, and distinct from authored/planned topics.
-export function homeSummary(data, state, roleId) {
+export function homeSummary(data, state, roleId, now=Date.now()) {
   const role = data.roles.find(r => r.id === roleId) || data.roles[0];
   const path = data.lessons.filter(l => role.focus.includes(l.module));
   const nextRoleLesson = path.find(l => !state[l.id]?.evidence);
   const last = data.lessons.find(l => l.id === state.lastLesson);
   const resume = last || nextRoleLesson || path[0] || data.lessons[0];
   const pathRecorded = path.filter(l => state[l.id]?.evidence).length;
+  // Recall is independent of role focus and recorded lesson evidence.
+  const {due} = reviewGroups(data.lessons,state,now);
   return {
     role, resume, nextRoleLesson, pathTotal:path.length, pathRecorded,
+    dueReviewCount:due.length, nextDueReview:due[0]?.lesson,
     pathComplete:path.length>0 && pathRecorded===path.length,
     outsidePath:!!last&&!role.focus.includes(last.module),
     resumeSection: validSection(last ? state.lastSection : undefined), resumed: !!last,
@@ -47,7 +51,7 @@ function moduleCard(m, state, labs, esc) {
 }
 
 export function renderHome(main, data, state, roleId, esc, labs = []) {
-  const {role, resume, resumeSection, resumed, completed, total, modules, nextRoleLesson, pathTotal, pathRecorded, outsidePath, pathComplete} = homeSummary(data, state, roleId);
+  const {role, resume, resumeSection, resumed, completed, total, modules, nextRoleLesson, pathTotal, pathRecorded, outsidePath, pathComplete, dueReviewCount, nextDueReview} = homeSummary(data, state, roleId);
   main.innerHTML = `
     <div class="academy-home">
       <div class="home-heading"><h1>${esc(data.title)}</h1></div>
@@ -88,7 +92,9 @@ copy.append(250)</code></pre>
             <small>${pathRecorded} of ${pathTotal} lessons in your selected path have recorded evidence. Saved in this browser; not a mastery certification.</small>
           </div>
           <div class="home-shortcuts">
-            <a href="#review">Review</a><a href="#diagnostic">Diagnostic</a><a href="#projects">Projects</a>
+            <a href="#review">Review queue</a>
+            ${nextDueReview ? `<a class="action-secondary" href="#review/${esc(nextDueReview.id)}" aria-label="Recall ${esc(nextDueReview.title)}, ${dueReviewCount} due">Recall next · ${dueReviewCount} due</a>` : ''}
+            <a href="#diagnostic">Diagnostic</a><a href="#projects">Projects</a>
           </div>
         </section>
       </div>

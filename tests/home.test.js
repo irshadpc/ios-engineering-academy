@@ -83,3 +83,25 @@ test('completed role path offers review, not an unrelated lesson or mastery',()=
   assert.equal(s.resume.id,'values');
   assert.equal(s.completed,s.pathTotal);
 });
+
+test('home directs to oldest valid due recall without inventing evidence or limiting to role',()=>{
+  const state={lastLesson:'values',lastSection:'practice',
+    arc:{review:{stage:1,due:100,correct:true}},
+    state:{review:{stage:0,due:50,correct:false}},
+    actors:{review:{stage:1,due:101,correct:true}},
+    http:{review:{stage:1,due:-1,correct:true}},
+    values:{evidence:'existing log'}};
+  const summary=homeSummary(data,state,'architect',100);
+  assert.equal(summary.dueReviewCount,2);
+  assert.equal(summary.nextDueReview.id,'state'); // outside selected role, still due
+  assert.equal(summary.resume.id,'values');
+  assert.equal(summary.resumeSection,'practice');
+  assert.equal(summary.completed,1);
+  assert.equal(state.state.review.due,50);
+});
+
+test('home does not offer a recall when all valid reviews are upcoming or absent',()=>{
+  const summary=homeSummary(data,{arc:{review:{stage:1,due:101,correct:true}},http:{review:{stage:0,due:0,correct:true}}},'senior',100);
+  assert.equal(summary.dueReviewCount,0);
+  assert.equal(summary.nextDueReview,undefined);
+});
