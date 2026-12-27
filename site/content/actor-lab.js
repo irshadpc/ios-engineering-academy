@@ -1,3 +1,4 @@
+import {mountApprovalCancellation} from './approval-cancellation-lab.js';
 // A deterministic conceptual schedule, not the Swift runtime or a real payment system.
 // Both tasks preflight and suspend before either resumes; both authorizations succeed.
 export function actorOutcome(policy,first,scenario) {
@@ -75,7 +76,9 @@ export function mountActor(host){
   const output=host.querySelector('#actor-output'),trace=host.querySelector('#actor-trace');
   const balance=host.querySelector('#actor-balance'),invariant=host.querySelector('#actor-invariant');
   const result=host.querySelector('#actor-result'),requests=host.querySelector('#actor-requests');
-  function clear(){output.hidden=true;trace.replaceChildren();result.textContent='';}
+  const transfer=document.createElement('div');transfer.className='approval-transfer';transfer.hidden=true;host.append(transfer);
+  const resetTransfer=mountApprovalCancellation(transfer);
+  function clear(){output.hidden=true;trace.replaceChildren();result.textContent='';transfer.hidden=true;resetTransfer();}
   function refresh(){
     clear();prediction.value='';
     const amounts=actorOutcome(policy.value,order.value,scenario.value).requests;
@@ -99,7 +102,7 @@ export function mountActor(host){
     }
     balance.textContent=String(model.balance);
     invariant.textContent=model.balance<0?'Invariant broken':'Invariant holds';
-    output.hidden=false;
+    output.hidden=false;transfer.hidden=false;
     const message=model.balance<0?'Both decisions were based on the old balance. Sequential actor turns still overspent.':
       model.commits.length===1?`Task ${model.commits[0]} committed first; the other was refused by the fresh check.`:
       'Both requests fit. This schedule does not overspend; a passing case alone does not establish the invariant.';
