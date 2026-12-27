@@ -20,4 +20,5 @@ cp "$root/solutions/ReceiptDrafts.swift" "$work/Sources/AcademyCore/ReceiptDraft
 cp "$root/solutions/RetryingBalanceTransport.swift" "$work/Sources/AcademyCore/RetryingBalanceTransport.swift"
 cp "$root/solutions/ReceiptSearch.swift" "$work/Sources/AcademyCore/ReceiptSearch.swift"
 cp "$root/solutions/SecureReceiptRefresh.swift" "$work/Sources/AcademyCore/SecureReceiptRefresh.swift"
+cp "$root/solutions/FrameTrace.swift" "$work/Sources/AcademyCore/FrameTrace.swift"
 (cd "$work" && swift test)

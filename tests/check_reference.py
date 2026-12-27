@@ -15,4 +15,5 @@ with tempfile.TemporaryDirectory() as tmp:
     shutil.copy(root/'solutions/RetryingBalanceTransport.swift',target/'Sources/AcademyCore/RetryingBalanceTransport.swift')
     shutil.copy(root/'solutions/ReceiptSearch.swift',target/'Sources/AcademyCore/ReceiptSearch.swift')
     shutil.copy(root/'solutions/SecureReceiptRefresh.swift',target/'Sources/AcademyCore/SecureReceiptRefresh.swift')
+    shutil.copy(root/'solutions/FrameTrace.swift',target/'Sources/AcademyCore/FrameTrace.swift')
     subprocess.run(['swift','test'],cwd=target,check=True)

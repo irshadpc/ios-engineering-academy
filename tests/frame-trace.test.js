@@ -33,6 +33,11 @@ test('nominal threshold is available before prediction and follows rate/reset wi
   mountFrameTrace(host);
   assert.match(host.innerHTML,/aria-describedby="trace-threshold"/);
   assert.match(host.innerHTML,/id="trace-threshold"[^>]*>/);
+  const reveal=host.innerHTML.split('<div id="trace-output" hidden>')[1];
+  for(const path of ['docs/FRAME_TRACE.md','swift-labs/Sources/AcademyCore/FrameTrace.swift','swift-labs/Tests/AcademyCoreTests/FrameTraceTests.swift']){
+    assert(reveal.includes(path));assert(!host.innerHTML.split('<div id="trace-output" hidden>')[0].includes(path));
+  }
+  assert(!host.innerHTML.includes('/solutions/'));
   assert.equal(threshold.textContent,'Compare each sample with 16.67 ms (1000 ÷ 60).');
   hz.value='120';prediction.value='burst';output.hidden=false;
   hz.handlers.change();
