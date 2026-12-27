@@ -389,3 +389,16 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 .frame-trace-card h3{margin:0;font-size:1rem}
 .frame-trace-summary{font-weight:650;overflow-wrap:anywhere}
 .frame-trace-card ol{padding-left:1.4rem;margin:.4rem 0}
+
+/* Matched trace evidence: compact, readable before/after cards with text labels. */
+.performance-evidence{min-width:0}
+.performance-evidence select{min-width:0;min-height:44px}
+.performance-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.65rem;margin:.8rem 0}
+.performance-capture{min-width:0;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:.8rem}
+.performance-capture h3{margin:0;font-size:1rem}
+.performance-capture dl{margin:.5rem 0 0}
+.performance-capture dl div{padding:.35rem 0;border-bottom:1px solid var(--line)}
+.performance-capture dl div:last-child{border:0}
+.performance-capture dt{font-size:.82rem;color:var(--muted)}
+.performance-capture dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.performance-evidence .actions button{flex:1 1 10rem;min-width:0;overflow-wrap:anywhere}

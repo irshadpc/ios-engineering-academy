@@ -1405,6 +1405,45 @@ try:
                 page.locator('#search').press('Enter');lab.wait_for()
                 assert page.locator('.topic-tabs button[aria-pressed=true]').inner_text()=='Practice'
         print('PASS: frame budget seven workloads, invalid inputs, prediction/reset, keyboard, touch/contrast, search/history/evidence, eight viewport/theme cases')
+        # Performance evidence decision is separate from earned/recorded lesson evidence.
+        for width in (320,390,768,1440):
+            for theme in ('light','dark'):
+                page.set_viewport_size({'width':width,'height':844})
+                page.goto('https://academy.test/#performance/demonstrate')
+                panel=page.locator('.performance-evidence');panel.wait_for()
+                page.evaluate("(t)=>{localStorage.setItem('uea-theme',t);document.documentElement.dataset.theme=t}",theme)
+                page.emulate_media(reduced_motion='reduce')
+                previous=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).performance?.evidence??null")
+                pair=panel.locator('#evidence-case');decision=panel.locator('#evidence-prediction')
+                run=panel.get_by_role('button',name='Inspect evidence');reset=panel.get_by_role('button',name='Reset comparison')
+                output=panel.locator('#performance-evidence-output');status=panel.get_by_role('status')
+                run.press('Enter');assert not output.is_visible() and not decision.evaluate('e=>e.validity.valid')
+                decision.select_option('rerun');run.press('Enter');assert status.inner_text().startswith('Reconsider.')
+                decision.select_option('confirm-regression');assert not output.is_visible()
+                run.press('Enter');assert status.inner_text().startswith('Decision matches.')
+                for key,choice,expected in [('duration','rerun','Capture length'),('workload','rerun','Workload'),('improvement','no-trigger','Listed controls match')]:
+                    pair.select_option(key);assert decision.input_value()=='' and not output.is_visible()
+                    decision.select_option(choice);run.press('Enter');assert status.inner_text().startswith('Decision matches.')
+                    assert expected in panel.locator('#performance-evidence-detail').inner_text()
+                assert panel.locator('.performance-capture').count()==2
+                run.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert run.evaluate('e=>e.matches(":focus-visible")')
+                assert panel.locator('select,button').evaluate_all("""els=>els.every(e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const a=lum(getComputedStyle(e).color),b=lum(getComputedStyle(e).backgroundColor);
+                    return e.getBoundingClientRect().height>=44&&(Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                })""")
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                if width in (320,1440):
+                    panel.locator('#performance-pair').scroll_into_view_if_needed()
+                    page.screenshot(path=f'browser-evidence/performance-evidence-{width}-{theme}.png')
+                page.get_by_role('button',name='Practice',exact=True).click()
+                page.go_back();panel.wait_for();assert output.is_visible()
+                assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).performance?.evidence??null")==previous
+                reset.press('Enter');assert not output.is_visible() and pair.input_value()=='regression'
+                page.reload();panel.wait_for();assert not output.is_visible()
+                assert page.locator('#evidence').input_value()==(previous or '')
+        print('PASS: performance trace controls, wrong decision/retry, threshold, history, contrast, no automatic evidence, eight viewport/theme cases')
         for width in (320,390,768,1440):
             for theme in ('light','dark'):
                 page.set_viewport_size({'width':width,'height':844})
