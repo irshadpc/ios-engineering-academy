@@ -1,4 +1,5 @@
 import {frameBudget} from '../platform/engine.js';
+import {mountFrameTrace} from './frame-trace.js';
 
 // Deliberately serial, synthetic workload: no measurement or scheduling claims.
 export function frameOutcome(hz,app,other){
@@ -50,4 +51,5 @@ export function mountFrame(host){
     output.hidden=false;
   });
   change();
+  const transfer=document.createElement('div');host.append(transfer);mountFrameTrace(transfer);
 }

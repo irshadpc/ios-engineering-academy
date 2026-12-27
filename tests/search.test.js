@@ -90,3 +90,7 @@ test('custom receipt buffer is discoverable at existing values practice route',(
   assert.ok(lab);
   assert.equal(labHref(lab),'#values/practice');
 });
+
+test('synthetic frame trace is discoverable by average and tail samples',()=>{
+  assert(searchCurriculum(data,iosLabs,'same mean trace samples').labs.some(l=>l.lesson==='performance'));
+});
