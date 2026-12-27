@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {observationOutcome,observationChallenge} from '../site/content/observation-lab.js';
+import {observationOutcome,observationChallenge,mountObservationTransfer} from '../site/content/observation-lab.js';
 
 test('stopped and restarted live observers distinguish weak, active and identity checks',()=>{
   for(const scenario of ['stop','restart'])for(const policy of ['weak','active','identity']){
@@ -28,4 +28,17 @@ test('invalid controls rejected and native bridge uses existing deterministic te
   assert.match(suite,/func testCapturedDeliveryAfterStopIsIgnoredWhileOwnerStillAlive/);
   assert.match(suite,/func testCapturedDeliveryFromOldSubscriptionIsIgnoredAfterRestart/);
   assert.match(readFileSync(new URL('../'+observationChallenge.starter,import.meta.url),'utf8'),/class ReceiptObserver/);
+});
+
+test('the progressive card keeps the workspace primary lab selector unique',()=>{
+  const control={addEventListener(){}};
+  const form={elements:{scenario:control,policy:control,prediction:control},addEventListener(){},reset(){}};
+  const host={innerHTML:'',querySelector(selector){return selector==='form'?form:{};}};
+  mountObservationTransfer(host);
+  const section=host.innerHTML.match(/<section class="([^"]+)" aria-labelledby="observation-title">/);
+  assert.ok(section,'continuation is a labelled section');
+  const classes=section[1].split(/\s+/);
+  assert.ok(classes.includes('observation-lab'));
+  assert.ok(classes.includes('card'));
+  assert.ok(!classes.includes('lab'),'only the primary experiment is a .lab route target');
 });

@@ -313,6 +313,9 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 
 /* ARC continuation: independent delivery experiment and native handoff. */
 .observation-transfer{min-width:0;margin-top:1rem}
+/* Continuation is a card, not a second primary lab route target. */
+.practice-labs .observation-lab{margin:0;padding:clamp(.85rem,2vw,1.15rem);min-width:0}
+.practice-labs .observation-lab h2{font-size:1.1rem;line-height:1.3}
 .observation-lab select{width:100%;min-width:0;min-height:44px}
 .observation-lab button,.observation-lab a{min-height:44px}
 .observation-lab a{display:inline-block;padding:.6rem 0}

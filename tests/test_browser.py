@@ -407,6 +407,7 @@ try:
             reveal=lab.get_by_role('button',name='Reveal outcome')
             transfer=page.locator('.observation-transfer')
             assert not transfer.is_visible()
+            assert page.locator('#interactive .lab').count()==1
             reveal.focus(); page.keyboard.press('Enter')
             assert result.inner_text()=='' and not lab.locator('select[name=prediction]').evaluate('(el)=>el.validity.valid')
             for dark in (False,True):
@@ -430,6 +431,8 @@ try:
                 reveal.click()
                 assert result.inner_text().startswith('Not quite.')
                 assert transfer.is_visible()
+                assert page.locator('#interactive .lab').count()==1
+                assert transfer.locator('.observation-lab.card').is_visible()
                 delivery=transfer.get_by_role('button',name='Run delivery experiment')
                 delivery.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
                 assert delivery.evaluate('(el)=>el.matches(":focus-visible")')
@@ -467,6 +470,7 @@ try:
                     page.screenshot(path=f"browser-evidence/arc-transfer-{width}-{'dark' if dark else 'light'}.png")
                 lab.get_by_role('button',name='Reset').click()
                 assert not transfer.is_visible()
+                assert page.locator('#interactive .lab').count()==1
                 assert lab.locator('select[name=capture]').input_value()=='strong'
                 assert lab.get_by_role('checkbox').is_checked()
                 assert lab.locator('select[name=prediction]').input_value()==''

@@ -18,7 +18,7 @@ export const observationChallenge=Object.freeze({
 });
 const link=path=>'https://github.com/irshadpc/ios-engineering-academy/blob/main/'+path;
 export function mountObservationTransfer(host){
-  host.innerHTML=`<section class="lab observation-lab" aria-labelledby="observation-title">
+  host.innerHTML=`<section class="card observation-lab" aria-labelledby="observation-title">
     <h2 id="observation-title">A stopped observer receives an old event</h2>
     <p>A receipt screen stays alive but stops observing. The event source captured receipt 1 before stop. Expected: that old callback must not change the screen. Observed: an old receipt sometimes appears. Does a non-owning callback also guarantee freshness?</p>
     <form>
