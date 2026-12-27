@@ -1,3 +1,4 @@
+import {mountDeadline} from './retry-deadline.js';
 // Conceptual read-only retry model. Deterministic fixtures ignore task cancellation.
 export function readRetryOutcome(scenario,policy){
   if(!['success','twice','status','terminal','entry','first','wait','second'].includes(scenario)||!['unchecked','checked'].includes(policy))throw new RangeError('Unknown read retry experiment');
@@ -52,7 +53,9 @@ export function mountReadRetry(host){
   </section>`;
   const form=host.querySelector('form'),{scenario,policy,calls,prediction}=form.elements;
   const output=host.querySelector('#read-retry-output'),trace=host.querySelector('#read-retry-trace'),result=host.querySelector('#read-retry-result');
-  function clear(){output.hidden=true;trace.replaceChildren();result.textContent='';}
+  const transfer=document.createElement('div');transfer.className='deadline-transfer';transfer.hidden=true;host.append(transfer);
+  const resetDeadline=mountDeadline(transfer);
+  function clear(){output.hidden=true;trace.replaceChildren();result.textContent='';transfer.hidden=true;resetDeadline();}
   function change(){calls.value='';prediction.value='';clear();}
   for(const f of [scenario,policy])f.addEventListener('change',change);
   for(const f of [calls,prediction])f.addEventListener('change',clear);
@@ -63,7 +66,7 @@ export function mountReadRetry(host){
     for(const step of m.trace){const li=document.createElement('li');li.textContent=step;trace.append(li);}
     host.querySelector('#read-retry-counts').textContent='GETs: '+m.calls+' · Waits: '+m.waits+' · '+labels[m.outcome];
     result.textContent=(Number(calls.value)===m.calls&&prediction.value===m.outcome?'Prediction matched. ':'Prediction differed. ')+(m.outcome==='taskCancelled'?'The cancellation checkpoint stops work or discards a late result.':scenario.value==='wait'?'Without a fresh check, the completed delay permits a second GET despite cancellation.':m.outcome==='http503'?'A returned HTTP status is not a thrown timeout.':m.outcome==='timeout'?'The second timeout is terminal; the budget is exhausted.':m.outcome==='transportCancelled'?'A transport cancellation error is terminal.':'Inspect the trace for the exact cancellation and response boundary.');
-    output.hidden=false;
+    output.hidden=false;transfer.hidden=false;
   });
   return ()=>{form.reset();clear();};
 }
