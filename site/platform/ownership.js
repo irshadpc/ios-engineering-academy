@@ -1,3 +1,4 @@
+import {mountObservationTransfer} from '../content/observation-lab.js';
 // A one-shot queue owns the callback. The screen never owns that callback.
 export function receiptOutcome(capture, queued) {
   const aliveAfterDismissal = queued && capture === 'strong';
@@ -30,10 +31,12 @@ export function mountOwnership(host) {
     <p role="status" id="arc-result"></p>
     <p><small>Conceptual model, not Swift execution. A queued callback can extend a lifetime without making a retain cycle. This model has no cycle because the screen does not own the callback.</small></p>
   </section>`;
+  const transfer=document.createElement('div'); transfer.className='observation-transfer'; transfer.hidden=true; host.append(transfer);
+  const resetTransfer=mountObservationTransfer(transfer);
   const form = host.querySelector('form');
   const result = host.querySelector('#arc-result');
   const {capture, queued, prediction} = form.elements;
-  const clear = () => { result.textContent = ''; };
+  const clear = () => { result.textContent = ''; transfer.hidden=true; resetTransfer(); };
   for (const field of [capture, queued]) field.addEventListener('change', () => {
     prediction.value = '';
     clear();
@@ -52,5 +55,6 @@ export function mountOwnership(host) {
       skipped: 'The screen deinitializes at dismissal. The callback still runs, but weak self is nil, so it skips the refresh.'
     }[callback];
     result.textContent = (correct ? 'Correct. ' : 'Not quite. ') + detail;
+    transfer.hidden=false;
   });
 }
