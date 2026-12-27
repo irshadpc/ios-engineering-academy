@@ -110,7 +110,7 @@ export function mountSearchInvestigation(host,stored,onSave){
         <p><a href="${nativeLink(nativeSearchChallenge.guide)}">Review the challenge guide after your first attempt</a></p>
         <p>Record the actual Swift version, command, before/after assertions and next risk in your test evidence. The browser trace alone is not a Swift test result.</p>
       </section>
-      <p>The mutation lab checks the final snapshot; use the native forward-completion test to check the intermediate state as well.</p>
+      <p>In the mutation lab, compare the final-only assertion with a trace assertion. Then use the native forward-completion test to check the intermediate state in Swift.</p>
       <p class="investigation-next"><a href="#testing/practice">Continue to assertion and mutation testing</a> · <a href="#testing/demonstrate">Record your own Swift test evidence</a></p>
       <small>Escalation: share the two synthetic request IDs, start/completion order, expected/actual snapshot and a failing test. Do not share customer data. In production, keep a rollback path; cancellation may reduce work but does not prove freshness.</small>
     </div>
