@@ -1349,6 +1349,8 @@ try:
                 trace_reset=trace.get_by_role('button',name='Reset trace')
                 threshold=trace.locator('#trace-threshold')
                 assert not trace_out.is_visible() and trace_status.is_visible()
+                for path in ('docs/FRAME_TRACE.md','swift-labs/Sources/AcademyCore/FrameTrace.swift','swift-labs/Tests/AcademyCoreTests/FrameTraceTests.swift'):
+                    assert not trace.locator(f'a[href$="{path}"]').is_visible()
                 assert threshold.is_visible() and threshold.inner_text()=='Compare each sample with 16.67 ms (1000 ÷ 60).'
                 assert trace_rate.get_attribute('aria-describedby')=='trace-threshold'
                 assert trace_pred.get_attribute('aria-describedby')=='trace-threshold'
@@ -1368,6 +1370,9 @@ try:
                 assert cards.nth(0).locator('.frame-trace-summary').inner_text()=='Mean 12.0 ms · Max 12 ms · 6 of 6 above'
                 assert cards.nth(1).locator('.frame-trace-summary').inner_text()=='Mean 12.0 ms · Max 32 ms · 1 of 6 above'
                 assert trace.locator('a[href="#performance/demonstrate"]').is_visible()
+                for path in ('docs/FRAME_TRACE.md','swift-labs/Sources/AcademyCore/FrameTrace.swift','swift-labs/Tests/AcademyCoreTests/FrameTraceTests.swift'):
+                    assert trace.locator(f'a[href$="{path}"]').is_visible()
+                assert trace.locator('a[href*="/solutions/"]').count()==0
                 trace_run.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
                 assert trace_run.evaluate('e=>e.matches(":focus-visible")')
                 assert trace.locator('select,button').evaluate_all('''els=>els.every(e=>{

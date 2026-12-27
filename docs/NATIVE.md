@@ -6,3 +6,6 @@ Create an iOS App target in Xcode using SwiftUI. Choose deployment target based 
 
 ## Native secure receipt refresh challenge
 [Investigate local credential access versus server authorization](SECURE_RECEIPT.md) using injected Swift ports and deterministic XCTest. No device Keychain or service is accessed by these fixtures.
+
+## Native variable-interval trace challenge
+[Investigate synthetic per-sample work and intervals](FRAME_TRACE.md) using integer microseconds and deterministic XCTest. This is not a device trace or hitch measurement.
