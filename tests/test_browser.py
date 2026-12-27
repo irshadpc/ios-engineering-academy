@@ -173,7 +173,7 @@ try:
                 for theme in ('light','dark'):
                     tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
                     if prefix=='after':
-                        tab.select_option('#testing-oracle','latest')
+                        tab.select_option('#testing-oracle','freshness')
                         tab.select_option('#testing-prediction','fail')
                         host.get_by_role('button',name='Run test suite').click()
                     host.evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
@@ -1051,10 +1051,10 @@ try:
                 }""")
                 for implementation in ('unguarded','generation'):
                     for order in ('forward','reverse','both'):
-                        for assertion in ('nonempty','latest'):
+                        for assertion in ('nonempty','latest','freshness'):
                             policy.select_option(implementation);schedule.select_option(order);oracle.select_option(assertion)
                             assert not output.is_visible() and prediction.input_value()==''
-                            failed=implementation=='unguarded' and order!='forward' and assertion=='latest'
+                            failed=implementation=='unguarded' and (assertion=='freshness' or (order!='forward' and assertion=='latest'))
                             prediction.select_option('fail' if failed else 'pass');run.press('Enter')
                             assert result.inner_text().startswith('Correct.')
                             assert ('Suite fails.' if failed else 'Suite passes.') in result.inner_text()
@@ -1062,15 +1062,26 @@ try:
                             orders=['forward','reverse'] if order=='both' else [order]
                             assert cards.count()==len(orders)
                             for n,case in enumerate(orders):
-                                stale=implementation=='unguarded' and case=='reverse'
+                                stale=implementation=='unguarded'
+                                wrong_final=stale and case=='reverse'
+                                case_fails=stale and (assertion=='freshness' or (wrong_final and assertion=='latest'))
                                 observed=cards.nth(n).locator('.testing-observation').inner_text()
-                                expected=('FAIL' if stale and assertion=='latest' else 'PASS')+' · Expected B · Displayed '+('A' if stale else 'B')+' · Contract '+('violated' if stale else 'met')
+                                expected=('FAIL' if case_fails else 'PASS')+' · Final '+('A (differs)' if wrong_final else 'B (matches)')+' · Stale publication: '+('yes' if stale else 'no')+' · Freshness '+('violated' if stale else 'met')
                                 assert observed==expected
                                 assert cards.nth(n).locator('li').count()==4
                             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                             reset.press('Enter')
                             assert policy.input_value()=='unguarded' and schedule.input_value()=='both' and oracle.input_value()=='nonempty'
                             assert prediction.input_value()=='' and not output.is_visible()
+                schedule.select_option('forward');oracle.select_option('latest')
+                prediction.select_option('fail');run.press('Enter')
+                assert result.inner_text().startswith('Not quite.') and 'final-only assertion misses the broken contract' in result.inner_text()
+                oracle.select_option('freshness')
+                assert not output.is_visible() and prediction.input_value()==''
+                prediction.select_option('fail');run.press('Enter')
+                assert result.inner_text().startswith('Correct.') and 'Suite fails.' in result.inner_text()
+                assert 'even if final B is correct' in result.inner_text()
+                reset.press('Enter')
                 prediction.select_option('fail');run.press('Enter')
                 assert result.inner_text().startswith('Not quite.') and 'misses the broken contract' in result.inner_text()
                 page.get_by_role('button',name='Analyze',exact=True).click()
@@ -1082,7 +1093,7 @@ try:
                 page.locator('#nav .search-group a[href="#testing/practice"]').wait_for()
                 page.locator('#search').press('Enter');lab.wait_for()
                 assert page.locator('.topic-tabs button[aria-pressed=true]').inner_text()=='Practice'
-        print('PASS: deterministic testing, twelve schedule/assertion cases, prediction/reset, keyboard, touch/contrast, search/history/evidence, eight viewport/theme cases')
+        print('PASS: deterministic testing, eighteen schedule/assertion cases, prediction/reset, keyboard, touch/contrast, search/history/evidence, eight viewport/theme cases')
         for width in (320,390,768,1440):
             for theme in ('light','dark'):
                 page.set_viewport_size({'width':width,'height':844})
