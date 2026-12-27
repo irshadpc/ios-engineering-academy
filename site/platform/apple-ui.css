@@ -310,3 +310,11 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 .investigation-native pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .investigation-native a,.investigation-next a{display:inline-block;padding:.6rem 0;min-height:44px}
 @media(max-width:480px){.investigation-context{grid-template-columns:1fr}.investigation-actions button{width:100%}}
+
+/* ARC continuation: independent delivery experiment and native handoff. */
+.observation-transfer{min-width:0;margin-top:1rem}
+.observation-lab select{width:100%;min-width:0;min-height:44px}
+.observation-lab button,.observation-lab a{min-height:44px}
+.observation-lab a{display:inline-block;padding:.6rem 0}
+.observation-lab pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.observation-lab ol{overflow-wrap:anywhere;padding-left:1.5rem}

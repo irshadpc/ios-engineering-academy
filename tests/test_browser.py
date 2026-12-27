@@ -405,6 +405,8 @@ try:
             lab.wait_for()
             result=lab.get_by_role('status')
             reveal=lab.get_by_role('button',name='Reveal outcome')
+            transfer=page.locator('.observation-transfer')
+            assert not transfer.is_visible()
             reveal.focus(); page.keyboard.press('Enter')
             assert result.inner_text()=='' and not lab.locator('select[name=prediction]').evaluate('(el)=>el.validity.valid')
             for dark in (False,True):
@@ -427,7 +429,44 @@ try:
                 lab.locator('select[name=prediction]').select_option('alive')
                 reveal.click()
                 assert result.inner_text().startswith('Not quite.')
+                assert transfer.is_visible()
+                delivery=transfer.get_by_role('button',name='Run delivery experiment')
+                delivery.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert delivery.evaluate('(el)=>el.matches(":focus-visible")')
+                assert delivery.bounding_box()['height']>=44
+                assert delivery.evaluate('''e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const style=getComputedStyle(e),a=lum(style.color),b=lum(style.backgroundColor);
+                    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                }''')
+                transfer.locator('#observation-policy').select_option('active')
+                transfer.locator('#observation-prediction').select_option('ignored')
+                delivery.press('Enter')
+                assert 'Prediction matched' in transfer.locator('#observation-result').inner_text()
+                assert 'Received: []' in transfer.locator('#observation-summary').inner_text()
+                transfer.locator('#observation-scenario').select_option('restart')
+                assert not transfer.locator('#observation-output').is_visible()
+                assert transfer.locator('#observation-prediction').input_value()==''
+                transfer.locator('#observation-prediction').select_option('ignored')
+                delivery.press('Enter')
+                assert 'Prediction differed' in transfer.locator('#observation-result').inner_text()
+                assert 'Received: [2, 1]' in transfer.locator('#observation-summary').inner_text()
+                assert 'freshness violated' in transfer.locator('#observation-summary').inner_text()
+                transfer.locator('#observation-policy').select_option('identity')
+                transfer.locator('#observation-prediction').select_option('ignored')
+                delivery.press('Enter')
+                assert 'Received: [2]' in transfer.locator('#observation-summary').inner_text()
+                assert 'freshness met' in transfer.locator('#observation-summary').inner_text()
+                assert transfer.locator('#observation-trace li').count()==4
+                assert transfer.locator('code').inner_text()=='cd swift-labs && swift test --filter ReceiptObservationTests'
+                assert transfer.get_by_role('link',name='Open the Swift starter').get_attribute('href').endswith('/swift-labs/Sources/AcademyCore/ReceiptObservation.swift')
+                assert transfer.get_by_role('link',name='Inspect the native tests').get_attribute('href').endswith('/swift-labs/Tests/AcademyCoreTests/ReceiptObservationTests.swift')
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                if width in (390,1440):
+                    transfer.locator('#observation-output').scroll_into_view_if_needed()
+                    page.screenshot(path=f"browser-evidence/arc-transfer-{width}-{'dark' if dark else 'light'}.png")
                 lab.get_by_role('button',name='Reset').click()
+                assert not transfer.is_visible()
                 assert lab.locator('select[name=capture]').input_value()=='strong'
                 assert lab.get_by_role('checkbox').is_checked()
                 assert lab.locator('select[name=prediction]').input_value()==''
@@ -435,7 +474,7 @@ try:
             page.reload()
             page.get_by_role('button',name='Practice',exact=True).click()
             assert result.inner_text()==''
-        print('PASS: ARC lesson and Playground, prediction gate, six cases, reset, keyboard, light/dark and four viewport sizes')
+        print('PASS: ARC lesson and Playground, prediction gate, ownership and subscription transfer, native handoff, reset, keyboard, light/dark and four viewport sizes')
         for width in (320,390,768,1440):
             page.set_viewport_size({'width':width,'height':844})
             page.goto('https://academy.test/#playground')
