@@ -20,8 +20,9 @@ export function mountFrameTrace(host){
     <p>A receipt list feels uneven after a change, even though the average work time is unchanged. Does average alone explain the regression? Predict which synthetic trace contains more samples above one nominal interval.</p>
     <dl class="frame-trace-input"><div><dt>Steady · six samples (ms)</dt><dd>${frameTraceProfiles.steady.join(', ')}</dd></div><div><dt>Burst · six samples (ms)</dt><dd>${frameTraceProfiles.burst.join(', ')}</dd></div></dl>
     <form>
-      <label for="trace-hz">Nominal refresh rate</label><select id="trace-hz" name="hz"><option value="60">60 Hz</option><option value="120">120 Hz</option></select>
-      <label for="trace-prediction">Which has more above-interval samples?</label><select id="trace-prediction" name="prediction" required><option value="">Choose prediction</option><option value="steady">Steady</option><option value="burst">Burst</option><option value="same">Same count</option></select>
+      <label for="trace-hz">Nominal refresh rate</label><select id="trace-hz" name="hz" aria-describedby="trace-threshold"><option value="60">60 Hz</option><option value="120">120 Hz</option></select>
+      <p id="trace-threshold"></p>
+      <label for="trace-prediction">Which has more above-interval samples?</label><select id="trace-prediction" name="prediction" aria-describedby="trace-threshold" required><option value="">Choose prediction</option><option value="steady">Steady</option><option value="burst">Burst</option><option value="same">Same count</option></select>
       <div class="http-actions"><button type="submit">Compare trace samples</button><button type="reset">Reset trace</button></div>
     </form>
     <p id="trace-status" role="status" aria-atomic="true">Choose a prediction, then compare.</p>
@@ -37,8 +38,15 @@ export function mountFrameTrace(host){
   const form=host.querySelector('form'),{hz,prediction}=form.elements;
   const output=host.querySelector('#trace-output'),status=host.querySelector('#trace-status'),metrics=host.querySelector('#trace-metrics');
   function clear(){output.hidden=true;metrics.replaceChildren();status.textContent='Choose a prediction, then compare.';}
-  hz.addEventListener('change',()=>{prediction.value='';clear();});
-  prediction.addEventListener('change',clear);form.addEventListener('reset',clear);
+  function updateThreshold(){
+    const rate=Number(hz.value);
+    host.querySelector('#trace-threshold').textContent='Compare each sample with '+(1000/rate).toFixed(2)+' ms (1000 ÷ '+rate+').';
+  }
+  function changeRate(){prediction.value='';updateThreshold();clear();}
+  hz.addEventListener('change',changeRate);
+  prediction.addEventListener('change',clear);
+  form.addEventListener('reset',event=>{event.preventDefault();hz.value='60';changeRate();});
+  updateThreshold();
   form.addEventListener('submit',event=>{
     event.preventDefault();if(!prediction.value)return;
     const {steady,burst,winner}=compareFrameTraces(Number(hz.value));

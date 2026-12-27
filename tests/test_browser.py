@@ -212,7 +212,8 @@ try:
                     if prefix=='after':
                         host.locator('#frame-output').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
                         tab.screenshot(path=f'browser-evidence/frame-result-{width}-{theme}.png')
-                        host.get_by_role('button',name='Reset').click()
+                        host.locator('.frame-lab').get_by_role('button',name='Reset',exact=True).click()
+                        assert host.locator('#frame-output').is_hidden()
         def boundary_screenshots(tab,prefix):
             for width in (390,1440):
                 tab.set_viewport_size({'width':width,'height':844})
@@ -1346,7 +1347,11 @@ try:
                 trace_rate=trace.locator('#trace-hz');trace_pred=trace.locator('#trace-prediction')
                 trace_run=trace.get_by_role('button',name='Compare trace samples')
                 trace_reset=trace.get_by_role('button',name='Reset trace')
+                threshold=trace.locator('#trace-threshold')
                 assert not trace_out.is_visible() and trace_status.is_visible()
+                assert threshold.is_visible() and threshold.inner_text()=='Compare each sample with 16.67 ms (1000 ÷ 60).'
+                assert trace_rate.get_attribute('aria-describedby')=='trace-threshold'
+                assert trace_pred.get_attribute('aria-describedby')=='trace-threshold'
                 trace_run.press('Enter');assert not trace_out.is_visible()
                 trace_pred.select_option('same');trace_run.press('Enter')
                 assert trace_status.inner_text().startswith('Prediction differed.')
@@ -1357,6 +1362,7 @@ try:
                 assert cards.nth(1).locator('li').last.inner_text()=='32 ms · Above interval'
                 trace_run.press('Enter');assert cards.count()==2
                 trace_rate.select_option('120');assert trace_pred.input_value()=='' and not trace_out.is_visible()
+                assert threshold.inner_text()=='Compare each sample with 8.33 ms (1000 ÷ 120).'
                 trace_pred.select_option('steady');trace_run.press('Enter')
                 assert trace_status.inner_text().startswith('Prediction matched.')
                 assert cards.nth(0).locator('.frame-trace-summary').inner_text()=='Mean 12.0 ms · Max 12 ms · 6 of 6 above'
@@ -1375,6 +1381,15 @@ try:
                     page.screenshot(path=f'browser-evidence/frame-trace-{width}-{theme}.png')
                 trace_reset.press('Enter')
                 assert not trace_out.is_visible() and trace_pred.input_value()=='' and trace_rate.input_value()=='60'
+                assert threshold.inner_text()=='Compare each sample with 16.67 ms (1000 ÷ 60).'
+                # Independent forms: resetting either does not clear the other experiment.
+                assert output.is_visible() and result.inner_text().startswith('Not quite.')
+                trace_pred.select_option('burst');trace_run.press('Enter')
+                reset.press('Enter')
+                assert not output.is_visible() and trace_out.is_visible()
+                assert trace_status.inner_text().startswith('Prediction matched.')
+                prediction.select_option('over');run.press('Enter')
+                assert result.inner_text().startswith('Not quite.')
                 page.get_by_role('button',name='Analyze',exact=True).click()
                 page.go_back();lab.wait_for();assert result.inner_text().startswith('Not quite.')
                 assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).performance?.evidence??null")==previous
