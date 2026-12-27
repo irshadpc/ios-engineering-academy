@@ -1579,6 +1579,9 @@ try:
                         assert 'Prediction matched.' in result.inner_text() and 'authorization failed' in result.inner_text()
                         assert lab.locator('#security-counts').inner_text()=='Network requests: 1'
                         assert lab.locator('a[href="#security/demonstrate"]').is_visible()
+                        for native_path in ('docs/SECURE_RECEIPT.md','swift-labs/Sources/AcademyCore/SecureReceiptRefresh.swift','swift-labs/Tests/AcademyCoreTests/SecureReceiptRefreshTests.swift'):
+                            assert lab.locator('a[href="https://github.com/irshadpc/ios-engineering-academy/blob/main/'+native_path+'"]').is_visible()
+                        assert lab.locator('a[href*="/solutions/"]').count()==0
                         assert lab.locator('select,button').evaluate_all('''els=>els.every(e=>{
                             const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
                             const a=lum(getComputedStyle(e).color),b=lum(getComputedStyle(e).backgroundColor);
