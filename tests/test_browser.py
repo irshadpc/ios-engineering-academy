@@ -135,19 +135,33 @@ try:
             for width in (390,1440):
                 tab.set_viewport_size({'width':width,'height':844})
                 tab.goto('https://academy.test/#http/practice')
-                host=tab.locator('#interactive');host.locator('.lab').wait_for()
+                host=tab.locator('#interactive');primary=host.locator('.http-lab');primary.wait_for()
                 for theme in ('light','dark'):
                     tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
                     if prefix=='after':
                         tab.select_option('#http-action','new')
                         tab.select_option('#http-prediction','2')
-                        host.get_by_role('button',name='Run recovery').click()
+                        primary.get_by_role('button',name='Run recovery',exact=True).click()
                     host.evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
                     tab.screenshot(path=f'browser-evidence/http-{prefix}-{width}-{theme}.png')
                     if prefix=='after':
                         host.locator('#http-output').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
                         tab.screenshot(path=f'browser-evidence/http-trace-{width}-{theme}.png')
-                        host.get_by_role('button',name='Reset').click()
+                        # Both reset buttons are visible after the original attempt. Do not select by substring.
+                        transfer=host.locator('.read-retry-lab')
+                        assert primary.get_by_role('button',name='Reset',exact=True).is_visible()
+                        assert transfer.get_by_role('button',name='Reset read retry experiment',exact=True).is_visible()
+                        tab.select_option('#read-retry-policy','checked')
+                        tab.select_option('#read-retry-calls','1')
+                        tab.select_option('#read-retry-prediction','taskCancelled')
+                        transfer.get_by_role('button',name='Run read retry experiment',exact=True).click()
+                        assert transfer.locator('#read-retry-output').is_visible()
+                        transfer.screenshot(path=f'browser-evidence/http-read-retry-{width}-{theme}.png')
+                        transfer.get_by_role('button',name='Reset read retry experiment',exact=True).click()
+                        assert not transfer.locator('#read-retry-output').is_visible()
+                        assert primary.locator('#http-output').is_visible() and transfer.is_visible()
+                        primary.get_by_role('button',name='Reset',exact=True).click()
+                        assert not primary.locator('#http-output').is_visible() and not transfer.is_visible()
         def outbox_screenshots(tab,prefix):
             for width in (390,1440):
                 tab.set_viewport_size({'width':width,'height':844})
@@ -1109,7 +1123,16 @@ try:
                 assert rrun.evaluate('e=>e.getBoundingClientRect().height>=44')
                 rrun.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
                 assert rrun.evaluate('e=>e.matches(":focus-visible")')
-                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                # Retain the document-wide regression gate and report the actual offending boxes.
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), page.evaluate('''() => ({width:innerWidth,scroll:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,12).map(e=>[e.tagName,e.id,e.className,Math.round(e.getBoundingClientRect().right)])})''')
+                assert retry.evaluate('''e=>{const b=e.getBoundingClientRect();return [...e.querySelectorAll('select,button,pre')].every(c=>{const r=c.getBoundingClientRect();return r.left>=b.left-1&&r.right<=b.right+1&&r.width>0;});}''')
+                assert rrun.evaluate('''e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const s=getComputedStyle(e),a=lum(s.color),b=lum(s.backgroundColor);
+                    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                }''')
+                if width in (320,1440):
+                    retry.screenshot(path=f'browser-evidence/read-retry-{width}-{theme}.png')
                 retry.get_by_role('button',name='Reset read retry experiment').press('Enter')
                 assert not rout.is_visible() and rc.input_value()=='' and rr.input_value()==''
                 page.get_by_role('button',name='Analyze',exact=True).click()
