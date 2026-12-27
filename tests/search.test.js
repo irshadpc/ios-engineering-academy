@@ -80,3 +80,9 @@ test('problem-first receipt search investigation is discoverable at its actual U
   assert.equal(labHref(iosLabs.find(l=>l.lesson==='testing'&&!l.section)),'#testing/practice');
   assert.equal(labHref({lesson:'testing',section:'invalid'}),'#testing/practice');
 });
+
+test('custom receipt buffer is discoverable at existing values practice route',()=>{
+  const lab=searchCurriculum(data,iosLabs,'receipt buffer storage identity').labs.find(l=>l.lesson==='values');
+  assert.ok(lab);
+  assert.equal(labHref(lab),'#values/practice');
+});

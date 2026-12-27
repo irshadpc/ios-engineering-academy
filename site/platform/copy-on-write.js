@@ -1,3 +1,4 @@
+import {mountBufferTransfer} from '../content/buffer-lab.js';
 // Two Array values in a conceptual Swift copy-on-write model.
 // Storage labels are illustrative, never addresses, allocation counts, or timing.
 export function copyOnWrite(target) {
@@ -38,10 +39,12 @@ export function mountCopyOnWrite(host) {
     <p id="cow-result" role="status" aria-atomic="true"></p>
     <p><small>This is a JavaScript illustration. Swift guarantees independent Array value behavior here, not exact allocation counts, addresses, or timing.</small></p>
   </section>`;
+  const transfer=document.createElement('div');transfer.className='buffer-transfer';transfer.hidden=true;host.append(transfer);
+  const resetTransfer=mountBufferTransfer(transfer);
   const form = host.querySelector('form');
   const result = host.querySelector('#cow-result');
   const {target, prediction} = form.elements;
-  const clear = () => { result.textContent = ''; };
+  const clear = () => { result.textContent = ''; transfer.hidden=true; resetTransfer(); };
   target.addEventListener('change', () => { prediction.value = ''; clear(); });
   prediction.addEventListener('change', clear);
   form.addEventListener('reset', clear);
@@ -54,5 +57,6 @@ export function mountCopyOnWrite(host) {
       `Original: [${original.join(', ')}]. Copy: [${copy.join(', ')}]. ` +
       (sharedAfter ? 'No mutation: the model still shows shared storage.' :
         'Only the appended-to value changes. The model shows separate storage.');
+    transfer.hidden=false;
   });
 }

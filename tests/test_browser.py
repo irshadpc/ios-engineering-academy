@@ -496,6 +496,8 @@ try:
             prediction=lab.locator('#cow-prediction')
             reveal=lab.get_by_role('button',name='Reveal array values')
             status=lab.get_by_role('status')
+            buffer=page.locator('.buffer-transfer')
+            assert not buffer.is_visible()
             reveal.press('Enter')
             assert not prediction.evaluate('(el)=>el.validity.valid') and not status.inner_text()
             for theme in ('dark','light'):
@@ -511,12 +513,62 @@ try:
                 prediction.select_option('both')
                 reveal.click()
                 assert status.inner_text().startswith('Not quite.')
+                assert buffer.is_visible()
+                assert buffer.locator('.buffer-lab.card').is_visible()
+                assert not buffer.locator('#buffer-output').is_visible()
+                run_buffer=buffer.get_by_role('button',name='Run buffer experiment')
+                run_buffer.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert run_buffer.evaluate('(el)=>el.matches(":focus-visible")')
+                assert run_buffer.bounding_box()['height']>=44
+                buffer.locator('#buffer-prediction').select_option('detached')
+                run_buffer.press('Enter')
+                assert 'Prediction differed' in buffer.locator('#buffer-result').inner_text()
+                assert 'S1 · [1250, 500, 250]' in buffer.locator('#buffer-snapshots').inner_text()
+                assert 'Snapshot independence: violated' in buffer.locator('#buffer-summary').inner_text()
+                buffer.locator('#buffer-policy').select_option('guarded')
+                assert not buffer.locator('#buffer-output').is_visible()
+                assert buffer.locator('#buffer-prediction').input_value()==''
+                buffer.locator('#buffer-prediction').select_option('detached')
+                run_buffer.press('Enter')
+                assert 'S2 · [1250, 500, 250]' in buffer.locator('#buffer-writer').inner_text()
+                assert 'S1 · [1250, 500]' in buffer.locator('#buffer-snapshots').inner_text()
+                assert 'identity policy: met' in buffer.locator('#buffer-summary').inner_text()
+                buffer.locator('#buffer-owners').select_option('unique')
+                buffer.locator('#buffer-prediction').select_option('same')
+                run_buffer.press('Enter')
+                assert 'S1 · [1250, 500, 250]' in buffer.locator('#buffer-writer').inner_text()
+                assert 'No other owners' in buffer.locator('#buffer-snapshots').inner_text()
+                buffer.locator('#buffer-owners').select_option('shared')
+                buffer.locator('#buffer-operation').select_option('invalid')
+                buffer.locator('#buffer-policy').select_option('always')
+                buffer.locator('#buffer-prediction').select_option('detached')
+                run_buffer.press('Enter')
+                assert 'Rejected invalid index' in buffer.locator('#buffer-operation-result').inner_text()
+                assert 'identity policy: violated' in buffer.locator('#buffer-summary').inner_text()
+                buffer.locator('#buffer-policy').select_option('guarded')
+                buffer.locator('#buffer-prediction').select_option('same')
+                run_buffer.press('Enter')
+                assert 'S1 · [1250, 500]' in buffer.locator('#buffer-writer').inner_text()
+                assert 'identity policy: met' in buffer.locator('#buffer-summary').inner_text()
+                assert buffer.locator('code').inner_text()=='cd swift-labs && swift test --filter ReceiptBufferTests'
+                assert buffer.get_by_role('link',name='Open the Swift starter').get_attribute('href').endswith('/swift-labs/Sources/AcademyCore/ReceiptBuffer.swift')
+                assert buffer.get_by_role('link',name='Inspect the native tests').get_attribute('href').endswith('/swift-labs/Tests/AcademyCoreTests/ReceiptBufferTests.swift')
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                assert buffer.locator('.buffer-owners div').first.evaluate('''el=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const style=getComputedStyle(el),a=lum(style.color),b=lum(style.backgroundColor);
+                    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                }''')
+                if width in (390,1440):
+                    buffer.locator('#buffer-output').scroll_into_view_if_needed()
+                    page.screenshot(path=f'browser-evidence/buffer-transfer-{width}-{theme}.png')
                 lab.get_by_role('button',name='Reset').click()
+                assert not buffer.is_visible()
                 assert not status.inner_text() and not prediction.input_value() and target.input_value()=='copy'
             page.reload()
             page.get_by_role('button',name='Practice',exact=True).click()
             assert not status.inner_text()
-        print('PASS: copy-on-write, prediction gate, three outcomes, reset, keyboard, both themes and four widths')
+        print('PASS: copy-on-write, native buffer transfer, prediction gate, identity and snapshot outcomes, reset, keyboard, both themes and four widths')
         # Reconcile PR #5 and extend the journey: search works from any route.
         for width in (320,390,768,1440):
             for theme in ('dark','light'):
