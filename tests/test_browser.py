@@ -135,19 +135,33 @@ try:
             for width in (390,1440):
                 tab.set_viewport_size({'width':width,'height':844})
                 tab.goto('https://academy.test/#http/practice')
-                host=tab.locator('#interactive');host.locator('.lab').wait_for()
+                host=tab.locator('#interactive');primary=host.locator('.http-lab');primary.wait_for()
                 for theme in ('light','dark'):
                     tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
                     if prefix=='after':
                         tab.select_option('#http-action','new')
                         tab.select_option('#http-prediction','2')
-                        host.get_by_role('button',name='Run recovery').click()
+                        primary.get_by_role('button',name='Run recovery',exact=True).click()
                     host.evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
                     tab.screenshot(path=f'browser-evidence/http-{prefix}-{width}-{theme}.png')
                     if prefix=='after':
                         host.locator('#http-output').evaluate('(el)=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-85)')
                         tab.screenshot(path=f'browser-evidence/http-trace-{width}-{theme}.png')
-                        host.get_by_role('button',name='Reset').click()
+                        # Both reset buttons are visible after the original attempt. Do not select by substring.
+                        transfer=host.locator('.read-retry-lab')
+                        assert primary.get_by_role('button',name='Reset',exact=True).is_visible()
+                        assert transfer.get_by_role('button',name='Reset read retry experiment',exact=True).is_visible()
+                        tab.select_option('#read-retry-policy','checked')
+                        tab.select_option('#read-retry-calls','1')
+                        tab.select_option('#read-retry-prediction','taskCancelled')
+                        transfer.get_by_role('button',name='Run read retry experiment',exact=True).click()
+                        assert transfer.locator('#read-retry-output').is_visible()
+                        transfer.screenshot(path=f'browser-evidence/http-read-retry-{width}-{theme}.png')
+                        transfer.get_by_role('button',name='Reset read retry experiment',exact=True).click()
+                        assert not transfer.locator('#read-retry-output').is_visible()
+                        assert primary.locator('#http-output').is_visible() and transfer.is_visible()
+                        primary.get_by_role('button',name='Reset',exact=True).click()
+                        assert not primary.locator('#http-output').is_visible() and not transfer.is_visible()
         def outbox_screenshots(tab,prefix):
             for width in (390,1440):
                 tab.set_viewport_size({'width':width,'height':844})
