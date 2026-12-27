@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {homeSummary} from '../site/platform/home.js';
+import {homeSummary,renderHome} from '../site/platform/home.js';
+import {iosLabs} from '../site/content/ios-labs.js';
 const data = JSON.parse(fs.readFileSync(new URL('../site/content/ios.json', import.meta.url)));
 test('home defaults to first authored lesson without inventing evidence', () => {
   const s = homeSummary(data, {}, 'senior');
@@ -104,4 +105,18 @@ test('home does not offer a recall when all valid reviews are upcoming or absent
   const summary=homeSummary(data,{arc:{review:{stage:1,due:101,correct:true}},http:{review:{stage:0,due:0,correct:true}}},'senior',100);
   assert.equal(summary.dueReviewCount,0);
   assert.equal(summary.nextDueReview,undefined);
+});
+
+test('Security home card links to its actual registered practice and never activates planned topics',()=>{
+  const element={addEventListener(){}};
+  const host={innerHTML:'',querySelector(){return element;}};
+  const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+  renderHome(host,data,{},'lead',escape,iosLabs);
+  const card=host.innerHTML.match(/<article class="card home-module" aria-labelledby="module-07-title">[\s\S]*?<\/article>/)?.[0];
+  assert(card);
+  assert.match(card, /class="module-lab-link" href="#security\/practice">Keychain/);
+  assert.match(card, /0 of 1/);
+  const roadmap=card.match(/<details class="module-roadmap">[\s\S]*?<\/details>/)?.[0];
+  assert(roadmap);
+  assert.doesNotMatch(roadmap, /<a\b/);
 });

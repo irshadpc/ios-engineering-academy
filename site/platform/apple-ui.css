@@ -369,3 +369,10 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 .deadline-lab .read-retry-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
 .deadline-lab .read-retry-actions button{flex:1 1 11rem;min-width:0;max-width:100%;margin:0;white-space:normal;overflow-wrap:anywhere}
 .deadline-lab ol{padding-left:1.5rem;overflow-wrap:anywhere}
+
+/* Explicit track sizing prevents native select labels widening the lesson. */
+.security-lab form{display:grid;grid-template-columns:minmax(0,1fr);gap:.25rem}
+.security-lab select{width:100%;min-width:0;max-width:100%;min-height:44px}
+.security-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
+.security-actions button{flex:1 1 11rem;min-width:0;max-width:100%;margin:0;white-space:normal;overflow-wrap:anywhere}
+.security-lab ol{padding-left:1.5rem;overflow-wrap:anywhere}

@@ -696,12 +696,28 @@ try:
                     return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
                 }''')
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
-                # The new boundary model is discoverable; worksheet-only lessons still promise no model.
+                # Both published experiments expose real Practice links; planned roadmap remains inert.
                 architecture=page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Architecture & systems design'))
                 assert architecture.locator('.module-lab-link').count()==1
                 assert architecture.locator('.module-lab-link').get_attribute('href')=='#boundaries/practice'
                 assert architecture.locator('.module-lab-link').inner_text().startswith('Dependency injection · Offline fixture test')
-                assert page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Security & privacy')).locator('.module-lab-link').count()==0
+                security=page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Security & privacy'))
+                security_link=security.locator('.module-lab-link')
+                assert security_link.count()==1
+                assert security_link.get_attribute('href')=='#security/practice'
+                assert security_link.inner_text().startswith('Keychain · Lock-state and authorization')
+                assert security_link.evaluate('(e)=>e.getBoundingClientRect().height>=44')
+                assert security.locator('.module-roadmap a').count()==0
+                security_link.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert security_link.evaluate('e=>e.matches(":focus-visible")')
+                security_link.press('Enter');page.wait_for_url('**/#security/practice')
+                page.locator('.security-lab').wait_for()
+                assert page.locator('#security-output').is_hidden()
+                assert page.locator('#security-result').is_visible()
+                page.reload();page.locator('.security-lab').wait_for()
+                assert page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Practice').is_visible()
+                page.locator('.primary-nav a[href="#home"]').click()
+                page.locator('.home-modules').wait_for()
                 first.locator('.module-lab-link').press('Enter')
                 page.wait_for_url('**/#values/practice')
                 assert page.get_by_role('button',name='Practice',exact=True).get_attribute('aria-pressed')=='true'
@@ -1499,7 +1515,7 @@ try:
         rehearsal.close()
         print('PASS: role interview tracks and all 11 prompts, first response locked across tracks/reload, comparison withheld, keyboard/focus, evidence isolation, touch/contrast, eight viewport/theme cases')
         # Directory: dedicated mechanisms versus shared replay, one direct path per mounted lesson.
-        expected_links=['#values/practice','#arc/practice','#state/practice','#actors/practice','#http/practice','#outbox/practice','#boundaries/practice','#testing/practice','#performance/practice']
+        expected_links=['#values/practice','#arc/practice','#state/practice','#actors/practice','#http/practice','#outbox/practice','#boundaries/practice','#security/practice','#testing/practice','#performance/practice']
         for width in (320,390,768,1440):
             for theme in ('light','dark'):
                 page.set_viewport_size({'width':width,'height':844})
@@ -1511,7 +1527,7 @@ try:
                 previous=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")
                 assert directory.get_by_role('heading',name='Mechanism experiments').is_visible()
                 assert directory.get_by_role('heading',name='Shared replay practice').count()==0
-                assert directory.locator('section').nth(0).locator('article').count()==9
+                assert directory.locator('section').nth(0).locator('article').count()==10
                 assert directory.locator('section').count()==2
                 assert directory.get_by_role('heading',name='Problem-first investigations').is_visible()
                 assert directory.locator('section').nth(1).locator('article').count()==1
@@ -1538,6 +1554,47 @@ try:
                     page.wait_for_url('**/'+href)
                     page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Practice').wait_for()
                     assert page.locator('#interactive .lab').is_visible()
+                    if href=='#security/practice':
+                        lab=page.locator('.security-lab')
+                        state=lab.locator('#security-device');policy=lab.locator('#security-policy')
+                        session=lab.locator('#security-session');pred=lab.locator('#security-prediction')
+                        out=lab.locator('#security-output');result=lab.get_by_role('status')
+                        run=lab.get_by_role('button',name='Run lock-state experiment',exact=True)
+                        reset=lab.get_by_role('button',name='Reset lock-state experiment',exact=True)
+                        evidence_before=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).security?.evidence??null")
+                        assert not out.is_visible()
+                        assert result.is_visible() and result.get_attribute('aria-atomic')=='true'
+                        assert 'Choose a prediction' in result.inner_text()
+                        run.click();assert not out.is_visible()
+                        assert 'Choose a prediction' in result.inner_text()
+                        pred.select_option('read');run.click()
+                        assert out.is_visible() and 'Prediction differed.' in result.inner_text()
+                        assert lab.locator('#security-counts').inner_text()=='Network requests: 0'
+                        policy.select_option('after-first')
+                        assert pred.input_value()=='' and not out.is_visible()
+                        pred.select_option('read');run.click()
+                        assert 'Prediction matched.' in result.inner_text()
+                        assert lab.locator('#security-counts').inner_text()=='Network requests: 1'
+                        session.select_option('revoked');pred.select_option('denied');run.click()
+                        assert 'Prediction matched.' in result.inner_text() and 'authorization failed' in result.inner_text()
+                        assert lab.locator('#security-counts').inner_text()=='Network requests: 1'
+                        assert lab.locator('a[href="#security/demonstrate"]').is_visible()
+                        assert lab.locator('select,button').evaluate_all('''els=>els.every(e=>{
+                            const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                            const a=lum(getComputedStyle(e).color),b=lum(getComputedStyle(e).backgroundColor);
+                            return e.getBoundingClientRect().height>=44&&(Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                        })''')
+                        run.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                        assert run.evaluate('e=>e.matches(":focus-visible")')
+                        if width in (320,1440):
+                            lab.locator('#security-lab-title').scroll_into_view_if_needed()
+                            page.screenshot(path=f'browser-evidence/security-lock-{width}-{theme}.png')
+                        state.select_option('boot');pred.select_option('deferred');run.click()
+                        assert 'Prediction matched.' in result.inner_text()
+                        assert lab.locator('#security-counts').inner_text()=='Network requests: 0'
+                        reset.click();assert not out.is_visible() and pred.input_value()=='' and state.input_value()=='relocked'
+                        assert 'Choose a prediction' in result.inner_text()
+                        assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).security?.evidence??null")==evidence_before
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                     page.go_back();directory.wait_for()
                 directory.get_by_role('link',name='Open investigation',exact=False).press('Enter')
@@ -1554,7 +1611,7 @@ try:
                 page.wait_for_url('**/#testing')
                 page.locator('.investigation').wait_for(state='visible')
                 assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==previous
-        print('PASS: Playground nine dedicated mechanisms and problem-first investigation, direct practice/Understand links, search, keyboard focus/contrast/touch, responsive card geometry, no overflow, evidence across eight viewport/theme cases')
+        print('PASS: Playground ten dedicated mechanisms and problem-first investigation, direct practice/Understand links, search, keyboard focus/contrast/touch, responsive card geometry, no overflow, evidence across eight viewport/theme cases')
         for width in (320,390,768,1440):
             for theme in ('light','dark'):
                 page.set_viewport_size({'width':width,'height':844})

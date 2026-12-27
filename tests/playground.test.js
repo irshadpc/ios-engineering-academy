@@ -7,9 +7,9 @@ const data=JSON.parse(fs.readFileSync(new URL('../site/content/ios.json',import.
 test('directory has one direct Practice link for every mounted live lesson',()=>{
   const groups=playgroundGroups(data,iosLabs);
   assert.deepEqual(groups.map(g=>g.id),['dedicated','investigation']);
-  assert.deepEqual(groups[0].items.map(i=>i.id),['values','arc','state','actors','http','outbox','boundaries','testing','performance']);
+  assert.deepEqual(groups[0].items.map(i=>i.id),['values','arc','state','actors','http','outbox','boundaries','security','testing','performance']);
   const all=groups.flatMap(g=>g.items);
-  assert.equal(new Set(all.map(i=>i.href)).size,10);
+  assert.equal(new Set(all.map(i=>i.href)).size,11);
   assert(groups[0].items.every(i=>i.href==='#'+i.id+'/practice'));
   assert.deepEqual(groups[1].items.map(i=>i.href),['#testing']);
   assert.equal(all.find(i=>i.id==='values').mechanism,'Copy-on-write and ledger replay');
@@ -31,7 +31,7 @@ test('rendered directory labels shared models honestly and exposes one action pe
   const sharedTarget={};renderPlayground(sharedTarget,data,shared,String);
   assert.match(sharedTarget.innerHTML,/Shared replay practice/);
   assert.match(sharedTarget.innerHTML,/not a dedicated testing simulator/);
-  assert.equal((target.innerHTML.match(/class="action-secondary"/g)||[]).length,10);
+  assert.equal((target.innerHTML.match(/class="action-secondary"/g)||[]).length,11);
   assert.match(target.innerHTML,/href="#testing">Open investigation/);
   assert.match(target.innerHTML,/href="#arc\/practice">Open ARC lab/);
   assert.match(target.innerHTML,/conceptual, not Swift execution/);
