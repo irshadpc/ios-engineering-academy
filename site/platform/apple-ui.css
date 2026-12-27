@@ -376,3 +376,16 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 .security-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
 .security-actions button{flex:1 1 11rem;min-width:0;max-width:100%;margin:0;white-space:normal;overflow-wrap:anywhere}
 .security-lab ol{padding-left:1.5rem;overflow-wrap:anywhere}
+
+/* Synthetic trace comparison: responsive cards, explicit text classifications. */
+.frame-trace-lab{min-width:0}
+.frame-trace-lab form{display:grid;grid-template-columns:minmax(0,1fr);gap:.25rem}
+.frame-trace-lab select{width:100%;min-width:0;max-width:100%;min-height:44px}
+.frame-trace-input{display:grid;gap:.4rem;margin:.75rem 0}
+.frame-trace-input dd{margin:.15rem 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.frame-trace-input dt{font-weight:650}
+.frame-trace-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.65rem}
+.frame-trace-card{min-width:0;border:1px solid var(--line);border-radius:12px;padding:.65rem;background:var(--soft)}
+.frame-trace-card h3{margin:0;font-size:1rem}
+.frame-trace-summary{font-weight:650;overflow-wrap:anywhere}
+.frame-trace-card ol{padding-left:1.4rem;margin:.4rem 0}

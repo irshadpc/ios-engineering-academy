@@ -1341,6 +1341,40 @@ try:
                     assert not output.is_visible() and not app.evaluate('e=>e.validity.valid')
                 reset.press('Enter');prediction.select_option('over');run.press('Enter')
                 assert result.inner_text().startswith('Not quite.')
+                trace=page.locator('.frame-trace-lab')
+                trace_out=trace.locator('#trace-output');trace_status=trace.get_by_role('status')
+                trace_rate=trace.locator('#trace-hz');trace_pred=trace.locator('#trace-prediction')
+                trace_run=trace.get_by_role('button',name='Compare trace samples')
+                trace_reset=trace.get_by_role('button',name='Reset trace')
+                assert not trace_out.is_visible() and trace_status.is_visible()
+                trace_run.press('Enter');assert not trace_out.is_visible()
+                trace_pred.select_option('same');trace_run.press('Enter')
+                assert trace_status.inner_text().startswith('Prediction differed.')
+                cards=trace.locator('.frame-trace-card')
+                assert cards.count()==2
+                assert cards.nth(0).locator('.frame-trace-summary').inner_text()=='Mean 12.0 ms · Max 12 ms · 0 of 6 above'
+                assert cards.nth(1).locator('.frame-trace-summary').inner_text()=='Mean 12.0 ms · Max 32 ms · 1 of 6 above'
+                assert cards.nth(1).locator('li').last.inner_text()=='32 ms · Above interval'
+                trace_run.press('Enter');assert cards.count()==2
+                trace_rate.select_option('120');assert trace_pred.input_value()=='' and not trace_out.is_visible()
+                trace_pred.select_option('steady');trace_run.press('Enter')
+                assert trace_status.inner_text().startswith('Prediction matched.')
+                assert cards.nth(0).locator('.frame-trace-summary').inner_text()=='Mean 12.0 ms · Max 12 ms · 6 of 6 above'
+                assert cards.nth(1).locator('.frame-trace-summary').inner_text()=='Mean 12.0 ms · Max 32 ms · 1 of 6 above'
+                assert trace.locator('a[href="#performance/demonstrate"]').is_visible()
+                trace_run.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert trace_run.evaluate('e=>e.matches(":focus-visible")')
+                assert trace.locator('select,button').evaluate_all('''els=>els.every(e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const a=lum(getComputedStyle(e).color),b=lum(getComputedStyle(e).backgroundColor);
+                    return e.getBoundingClientRect().height>=44&&(Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                })''')
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                if width in (320,1440):
+                    trace.locator('#trace-interval').scroll_into_view_if_needed()
+                    page.screenshot(path=f'browser-evidence/frame-trace-{width}-{theme}.png')
+                trace_reset.press('Enter')
+                assert not trace_out.is_visible() and trace_pred.input_value()=='' and trace_rate.input_value()=='60'
                 page.get_by_role('button',name='Analyze',exact=True).click()
                 page.go_back();lab.wait_for();assert result.inner_text().startswith('Not quite.')
                 assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).performance?.evidence??null")==previous
