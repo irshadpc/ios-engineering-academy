@@ -662,8 +662,37 @@ try:
                 page.wait_for_url('**/#arc')
                 page.get_by_role('heading',name='ARC and closure ownership').wait_for()
                 assert page.get_by_role('button',name='Understand',exact=True).get_attribute('aria-pressed')=='true'
+                # Explicit glossary preview, separate from question and lesson search.
+                page.keyboard.press('Control+k')
+                search.fill('unowned reference')
+                term=page.locator('#nav .search-term').filter(has_text='Unowned reference')
+                assert term.count()==1 and term.get_attribute('href')=='#arc/understand'
+                assert 'non-owning reference' in term.inner_text()
+                assert term.evaluate('''e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const surface=e.closest('dialog')?.open?e.closest('dialog'):e.closest('aside');
+                    const background=getComputedStyle(surface).backgroundColor;
+                    const b=lum(background==='rgba(0, 0, 0, 0)'?getComputedStyle(document.body).backgroundColor:background);
+                    return e.getBoundingClientRect().height>=44&&[e.querySelector('strong'),e.querySelector('span'),e.querySelector('small')].every(n=>{
+                        const a=lum(getComputedStyle(n).color);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                    });
+                }''')
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                term.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert term.evaluate('e=>e.matches(":focus-visible")')
+                if width in (320,1440):
+                    page.screenshot(path=f'browser-evidence/glossary-search-{width}-{theme}.png')
+                term.press('Enter');page.wait_for_url('**/#arc/understand')
+                page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Understand').wait_for()
+                page.keyboard.press('Control+k');search.fill('cow')
+                alias=page.locator('#nav .search-term').filter(has_text='Copy-on-write')
+                assert alias.get_attribute('href')=='#values/practice'
+                alias.press('Enter');page.wait_for_url('**/#values/practice')
+                page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Practice').wait_for()
+                assert page.locator('#cow-target').is_visible()
+                page.reload();page.locator('#cow-target').wait_for()
                 assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==recorded
-        print('PASS: skip preserves review/history, keyboard search/empty state, direct practice link/reload/back, planned results, saved evidence/theme, concept discovery, eight viewport/theme cases')
+        print('PASS: keyboard search/empty state, direct practice/reload/back, planned results, glossary exact/alias/contrast/focus, saved evidence/theme, eight viewport/theme cases')
         # Module cards prioritize actual authored lessons, evidence and a meaningful preview.
         for width in (320,390,768,1440):
             for theme in ('light','dark'):

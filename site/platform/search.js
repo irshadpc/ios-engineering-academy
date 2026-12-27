@@ -59,3 +59,17 @@ export function searchQuestions(data,query){
 export function labHref(entry) {
   return lessonHref(entry.lesson,lessonSections.includes(entry.section)?entry.section:'practice');
 }
+
+// Terms are explicit subject metadata, independent of assessments or private records.
+export function searchTerms(data,terms,query){
+  const words=normalize(query).split(' ').filter(Boolean);
+  if(!words.length)return [];
+  const phrase=words.join(' ');
+  return terms.map((entry,index)=>{
+    const term=normalize(entry.term),aliases=normalize(entry.aliases);
+    const rank=term===phrase?0:words.every(w=>term.includes(w))?1:words.every(w=>(term+' '+aliases).includes(w))?2:null;
+    const lesson=data.lessons.find(l=>l.id===entry.lesson);
+    return {entry,index,rank,lesson};
+  }).filter(x=>x.rank!==null&&x.lesson).sort((a,b)=>a.rank-b.rank||a.index-b.index)
+    .map(({entry,lesson})=>({term:entry.term,definition:entry.definition,lesson:lesson.id,title:lesson.title,section:validSection(entry.section)}));
+}

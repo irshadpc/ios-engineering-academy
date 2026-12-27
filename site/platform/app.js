@@ -11,7 +11,8 @@ import {mountOutbox} from '../content/outbox-lab.js';
 import {mountHTTP} from '../content/http-lab.js';
 import {practiceReview,reviewRoute,renderReview} from './review.js';
 import {reviewItems} from '../content/review-items.js';
-import {searchCurriculum,searchQuestions,lessonRoute,lessonHref,lessonSections,labHref} from './search.js';
+import {searchCurriculum,searchQuestions,searchTerms,sectionLabel,lessonRoute,lessonHref,lessonSections,labHref} from './search.js';
+import {iosTerms} from '../content/ios-terms.js';
 import {iosLabs} from '../content/ios-labs.js';
 import {mountIdentity} from '../content/identity-lab.js';
 import {mountActor} from '../content/actor-lab.js';
@@ -37,10 +38,11 @@ function nav(){
   if(q){
     const results=searchCurriculum(data,iosLabs,q);
     const questions=searchQuestions(data,q);
-    const count=results.labs.length+results.lessons.length+results.planned.length+questions.length;
-    $('search-status').textContent=count?count+' matching item'+(count===1?'':'s'):'No matching lessons, labs or questions. Try another term.';
+    const terms=searchTerms(data,iosTerms,q);
+    const count=results.labs.length+results.lessons.length+results.planned.length+questions.length+terms.length;
+    $('search-status').textContent=count?count+' matching item'+(count===1?'':'s'):'No matching lessons, labs, terms or questions. Try another term.';
     const group=(label,items,render)=>items.length?`<section class="search-group" aria-label="${label}"><h3>${label}</h3>${items.map(render).join('')}</section>`:'';
-    nav.innerHTML=group('Interactive labs',results.labs,l=>`<a href="${esc(labHref(l))}">${esc(l.title)}</a>`)+group('Lessons',results.lessons,l=>`<a href="#${esc(l.id)}">${esc(l.title)}</a>`)+group('Knowledge checks',questions,q=>`<a class="search-question" href="${esc(lessonHref(q.lesson,'analyze'))}"><span>${esc(q.question)}</span><small>${esc(q.title)} · Analyze</small></a>`)+group('Planned topics',results.planned,t=>`<p class="muted"><small>${esc(t.title)} · planned</small></p>`);
+    nav.innerHTML=group('Interactive labs',results.labs,l=>`<a href="${esc(labHref(l))}">${esc(l.title)}</a>`)+group('Lessons',results.lessons,l=>`<a href="#${esc(l.id)}">${esc(l.title)}</a>`)+group('Swift and iOS terms',terms,t=>`<a class="search-term" href="#${esc(t.lesson)}/${esc(t.section)}"><strong>${esc(t.term)}</strong><span>${esc(t.definition)}</span><small>${esc(t.title)} · ${esc(sectionLabel(t.section))}</small></a>`)+group('Knowledge checks',questions,q=>`<a class="search-question" href="${esc(lessonHref(q.lesson,'analyze'))}"><span>${esc(q.question)}</span><small>${esc(q.title)} · Analyze</small></a>`)+group('Planned topics',results.planned,t=>`<p class="muted"><small>${esc(t.title)} · planned</small></p>`);
     return;
   }
   $('search-status').textContent='';
