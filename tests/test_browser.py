@@ -696,12 +696,28 @@ try:
                     return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
                 }''')
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
-                # The new boundary model is discoverable; worksheet-only lessons still promise no model.
+                # Both published experiments expose real Practice links; planned roadmap remains inert.
                 architecture=page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Architecture & systems design'))
                 assert architecture.locator('.module-lab-link').count()==1
                 assert architecture.locator('.module-lab-link').get_attribute('href')=='#boundaries/practice'
                 assert architecture.locator('.module-lab-link').inner_text().startswith('Dependency injection · Offline fixture test')
-                assert page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Security & privacy')).locator('.module-lab-link').count()==0
+                security=page.locator('article.home-module').filter(has=page.get_by_role('heading',name='Security & privacy'))
+                security_link=security.locator('.module-lab-link')
+                assert security_link.count()==1
+                assert security_link.get_attribute('href')=='#security/practice'
+                assert security_link.inner_text().startswith('Keychain · Lock-state and authorization')
+                assert security_link.evaluate('(e)=>e.getBoundingClientRect().height>=44')
+                assert security.locator('.module-roadmap a').count()==0
+                security_link.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert security_link.evaluate('e=>e.matches(":focus-visible")')
+                security_link.press('Enter');page.wait_for_url('**/#security/practice')
+                page.locator('.security-lab').wait_for()
+                assert page.locator('#security-output').is_hidden()
+                assert page.locator('#security-result').is_visible()
+                page.reload();page.locator('.security-lab').wait_for()
+                assert page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Practice').is_visible()
+                page.locator('.primary-nav a[href="#home"]').click()
+                page.locator('.home-modules').wait_for()
                 first.locator('.module-lab-link').press('Enter')
                 page.wait_for_url('**/#values/practice')
                 assert page.get_by_role('button',name='Practice',exact=True).get_attribute('aria-pressed')=='true'
@@ -1547,7 +1563,10 @@ try:
                         reset=lab.get_by_role('button',name='Reset lock-state experiment',exact=True)
                         evidence_before=page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).security?.evidence??null")
                         assert not out.is_visible()
+                        assert result.is_visible() and result.get_attribute('aria-atomic')=='true'
+                        assert 'Choose a prediction' in result.inner_text()
                         run.click();assert not out.is_visible()
+                        assert 'Choose a prediction' in result.inner_text()
                         pred.select_option('read');run.click()
                         assert out.is_visible() and 'Prediction differed.' in result.inner_text()
                         assert lab.locator('#security-counts').inner_text()=='Network requests: 0'
@@ -1574,6 +1593,7 @@ try:
                         assert 'Prediction matched.' in result.inner_text()
                         assert lab.locator('#security-counts').inner_text()=='Network requests: 0'
                         reset.click();assert not out.is_visible() and pred.input_value()=='' and state.input_value()=='relocked'
+                        assert 'Choose a prediction' in result.inner_text()
                         assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).security?.evidence??null")==evidence_before
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                     page.go_back();directory.wait_for()

@@ -24,8 +24,9 @@ export function mountSecurity(host){
       <label for="security-prediction">Predict the visible result</label><select id="security-prediction" name="prediction" required><option value="">Choose result</option><option value="deferred">Defer: no request</option><option value="denied">Server rejects request</option><option value="read">Receipt read succeeds</option></select>
       <div class="security-actions"><button type="submit">Run lock-state experiment</button><button type="reset">Reset lock-state experiment</button></div>
     </form>
+    <p id="security-result" role="status" aria-atomic="true">Choose a prediction, then run the experiment.</p>
     <div id="security-output" hidden>
-      <h3>Boundary trace</h3><ol id="security-trace"></ol><p id="security-counts"></p><p id="security-result" role="status"></p>
+      <h3>Boundary trace</h3><ol id="security-trace"></ol><p id="security-counts"></p>
       <p>Record expected and observed request counts and the first boundary that rejects the read. Keep device state fixed and change only session validity; then test before first unlock. A readable item is not evidence of permission. For a foreground-only secret, prefer the narrower availability that meets the requirements; do not expand access just to make a test pass.</p>
       <h3>Independent device verification</h3>
       <p>Use an isolated test service and dummy item on an authorized passcode-protected test iPhone. Capture only device state, configured accessibility and OSStatus; never log values or production identifiers. Compare after reboot, unlock and relock, then verify revocation with an authorized synthetic backend. Stop and escalate unexplained read access with the minimal reproduction. Record actual observations in <a href="#security/demonstrate">Demonstrate</a>.</p>
@@ -35,7 +36,7 @@ export function mountSecurity(host){
   </section>`;
   const form=host.querySelector('form'),{state,policy,session,prediction}=form.elements;
   const output=host.querySelector('#security-output'),trace=host.querySelector('#security-trace'),result=host.querySelector('#security-result');
-  function clear(){output.hidden=true;trace.replaceChildren();result.textContent='';}
+  function clear(){output.hidden=true;trace.replaceChildren();result.textContent='Choose a prediction, then run the experiment.';}
   function change(){prediction.value='';clear();}
   for(const field of [state,policy,session])field.addEventListener('change',change);
   prediction.addEventListener('change',clear);form.addEventListener('reset',clear);

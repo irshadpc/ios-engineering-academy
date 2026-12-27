@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {securityOutcome} from '../site/content/security-lab.js';
+import {securityOutcome,mountSecurity} from '../site/content/security-lab.js';
 test('keychain accessibility and server authorization are independent boundaries',()=>{
   for(const state of ['boot','unlocked','relocked'])for(const policy of ['unlocked','after-first'])for(const session of ['active','revoked']){
     const m=securityOutcome(state,policy,session);
@@ -15,4 +15,14 @@ test('keychain accessibility and server authorization are independent boundaries
   assert.throws(()=>securityOutcome('other','unlocked','active'),RangeError);
   assert.throws(()=>securityOutcome('boot','other','active'),RangeError);
   assert.throws(()=>securityOutcome('boot','unlocked','other'),RangeError);
+});
+
+test('security feedback is a persistent live region outside the hidden solution trace',()=>{
+  const field={addEventListener(){}};
+  const form={elements:{state:field,policy:field,session:field,prediction:field},addEventListener(){}};
+  const host={innerHTML:'',querySelector(selector){return selector==='form'?form:{}}};
+  mountSecurity(host);
+  const status=host.innerHTML.indexOf('id="security-result" role="status" aria-atomic="true"');
+  const hidden=host.innerHTML.indexOf('id="security-output" hidden');
+  assert(status>=0 && hidden>status,'feedback must exist before the hidden trace, so it can be announced');
 });
