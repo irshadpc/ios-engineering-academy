@@ -402,3 +402,7 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 .performance-capture dt{font-size:.82rem;color:var(--muted)}
 .performance-capture dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .performance-evidence .actions button{flex:1 1 10rem;min-width:0;overflow-wrap:anywhere}
+
+/* Knowledge check search results reveal the prompt and destination, never the answer. */
+.search-group a.search-question{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.2rem;overflow-wrap:anywhere;min-width:0}
+.search-question small{font-size:.78rem;line-height:1.35}

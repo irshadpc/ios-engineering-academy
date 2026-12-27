@@ -1623,9 +1623,9 @@ try:
                 assert directory.locator('section').nth(0).locator('article').count()==10
                 assert directory.locator('section').count()==2
                 assert directory.get_by_role('heading',name='Problem-first investigations').is_visible()
-                assert directory.locator('section').nth(1).locator('article').count()==1
+                assert directory.locator('section').nth(1).locator('article').count()==2
                 links=directory.get_by_role('link')
-                assert links.evaluate_all('(els)=>els.map(e=>e.getAttribute("href"))')==expected_links+['#testing']
+                assert links.evaluate_all('(els)=>els.map(e=>e.getAttribute("href"))')==expected_links+['#testing','#performance/demonstrate']
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                 first=links.first
                 first.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
@@ -1699,6 +1699,38 @@ try:
                 assert page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Understand').is_visible()
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                 page.go_back();directory.wait_for()
+                directory.get_by_role('link',name='Inspect profiling evidence',exact=False).press('Enter')
+                page.wait_for_url('**/#performance/demonstrate')
+                page.locator('.performance-evidence').wait_for(state='visible')
+                assert page.locator('.topic-tabs button[aria-pressed=true]').inner_text()=='Demonstrate'
+                page.go_back();directory.wait_for()
+                page.keyboard.press('Control+k')
+                page.locator('#search').fill('profiling evidence rollback')
+                hit=page.locator('#nav').get_by_role('link',name='Profiling evidence · Trace comparison')
+                assert hit.get_attribute('href')=='#performance/demonstrate'
+                hit.press('Enter');page.locator('.performance-evidence').wait_for()
+                page.keyboard.press('Control+k')
+                page.locator('#search').fill('approximately how long is one frame interval')
+                question=page.locator('#nav .search-question')
+                assert question.count()==1 and question.get_attribute('href')=='#performance/analyze'
+                assert '16.7 ms' not in question.inner_text()
+                assert question.evaluate('e=>e.getBoundingClientRect().height>=44')
+                assert question.evaluate('''e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const surface=e.closest('dialog')?.open?e.closest('dialog'):e.closest('aside');
+                    const background=getComputedStyle(surface).backgroundColor;
+                    const b=lum(background==='rgba(0, 0, 0, 0)'?getComputedStyle(document.body).backgroundColor:background),a=lum(getComputedStyle(e).color);
+                    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                }''')
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                question.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert question.evaluate('e=>e.matches(":focus-visible")')
+                if width in (320,1440):
+                    page.screenshot(path=f'browser-evidence/question-search-{width}-{theme}.png')
+                question.press('Enter')
+                page.wait_for_url('**/#performance/analyze')
+                page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Analyze').wait_for()
+                assert page.locator('#choices').is_visible() and not page.locator('#feedback').is_visible()
                 page.keyboard.press('Control+k')
                 page.locator('#search').fill('stale receipt search')
                 search_hit=page.locator('#nav').get_by_role('link',name='Stale receipt search · Production investigation')
@@ -1707,7 +1739,7 @@ try:
                 page.wait_for_url('**/#testing')
                 page.locator('.investigation').wait_for(state='visible')
                 assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==previous
-        print('PASS: Playground ten dedicated mechanisms and problem-first investigation, direct practice/Understand links, search, keyboard focus/contrast/touch, responsive card geometry, no overflow, evidence across eight viewport/theme cases')
+        print('PASS: Playground ten mechanisms, two investigations, actual Practice/Understand/Demonstrate paths, prompt-only knowledge check search to Analyze, keyboard focus/contrast/touch, responsive geometry, no overflow, evidence across eight viewport/theme cases')
         for width in (320,390,768,1440):
             for theme in ('light','dark'):
                 page.set_viewport_size({'width':width,'height':844})

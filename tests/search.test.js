@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {searchCurriculum,lessonRoute,lessonHref,lessonSections,validSection,labHref} from '../site/platform/search.js';
+import {searchCurriculum,searchQuestions,lessonRoute,lessonHref,lessonSections,validSection,labHref} from '../site/platform/search.js';
 import {iosLabs} from '../site/content/ios-labs.js';
 const data=JSON.parse(fs.readFileSync(new URL('../site/content/ios.json',import.meta.url)));
 test('search separates published copy-on-write lab and planned runtime topic',()=>{
@@ -93,4 +93,18 @@ test('custom receipt buffer is discoverable at existing values practice route',(
 
 test('synthetic frame trace is discoverable by average and tail samples',()=>{
   assert(searchCurriculum(data,iosLabs,'same mean trace samples').labs.some(l=>l.lesson==='performance'));
+});
+
+test('question search indexes prompts only and retains Analyze destination',()=>{
+  const sample={lessons:[{id:'a',title:'Swift',question:'How does receipt identity work?',options:['private-solution'],feedback:'hidden-feedback',answer:0},{id:'b',question:'Other'}]};
+  assert.deepEqual(searchQuestions(sample,'receipt identity'),[{lesson:'a',title:'Swift',question:'How does receipt identity work?'}]);
+  assert.deepEqual(searchQuestions(sample,'private solution'),[]);
+  assert.deepEqual(searchQuestions(sample,'hidden feedback'),[]);
+  assert.deepEqual(searchQuestions(sample,' '),[]);
+  assert.equal(lessonHref(searchQuestions(data,'strong controller closure controller')[0].lesson,'analyze'),'#arc/analyze');
+});
+test('profiling evidence is discoverable at Demonstrate without altering frame practice',()=>{
+  const lab=searchCurriculum(data,iosLabs,'profiling evidence rollback').labs[0];
+  assert.equal(labHref(lab),'#performance/demonstrate');
+  assert.equal(labHref(iosLabs.find(x=>x.lesson==='performance'&&!x.section)),'#performance/practice');
 });

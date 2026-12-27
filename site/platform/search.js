@@ -47,7 +47,15 @@ export function lessonRoute(hash) {
     : {id:value,section:lessonSections[0]};
 }
 
-// Lab registry may explicitly place a problem-first exercise in Understand.
+// Question prompts are public on Analyze; never index choices, answers or feedback.
+export function searchQuestions(data,query){
+  const words=normalize(query).split(' ').filter(Boolean);
+  if(!words.length)return [];
+  return data.lessons.filter(l=>typeof l.question==='string'&&l.question.trim()&&words.every(w=>normalize(l.question).includes(w)))
+    .map(l=>({lesson:l.id,title:l.title,question:l.question}));
+}
+
+// Lab registry may place an actual exercise in any valid lesson section.
 export function labHref(entry) {
-  return lessonHref(entry.lesson,entry.section==='understand'?'understand':'practice');
+  return lessonHref(entry.lesson,lessonSections.includes(entry.section)?entry.section:'practice');
 }

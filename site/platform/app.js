@@ -11,7 +11,7 @@ import {mountOutbox} from '../content/outbox-lab.js';
 import {mountHTTP} from '../content/http-lab.js';
 import {practiceReview,reviewRoute,renderReview} from './review.js';
 import {reviewItems} from '../content/review-items.js';
-import {searchCurriculum,lessonRoute,lessonHref,lessonSections,labHref} from './search.js';
+import {searchCurriculum,searchQuestions,lessonRoute,lessonHref,lessonSections,labHref} from './search.js';
 import {iosLabs} from '../content/ios-labs.js';
 import {mountIdentity} from '../content/identity-lab.js';
 import {mountActor} from '../content/actor-lab.js';
@@ -36,10 +36,11 @@ function nav(){
   const q=$('search').value.trim(), current=lessonRoute(location.hash).id, nav=$('nav');
   if(q){
     const results=searchCurriculum(data,iosLabs,q);
-    const count=results.labs.length+results.lessons.length+results.planned.length;
-    $('search-status').textContent=count?count+' matching item'+(count===1?'':'s'):'No matching lessons or labs. Try another term.';
+    const questions=searchQuestions(data,q);
+    const count=results.labs.length+results.lessons.length+results.planned.length+questions.length;
+    $('search-status').textContent=count?count+' matching item'+(count===1?'':'s'):'No matching lessons, labs or questions. Try another term.';
     const group=(label,items,render)=>items.length?`<section class="search-group" aria-label="${label}"><h3>${label}</h3>${items.map(render).join('')}</section>`:'';
-    nav.innerHTML=group('Interactive labs',results.labs,l=>`<a href="${esc(labHref(l))}">${esc(l.title)}</a>`)+group('Lessons',results.lessons,l=>`<a href="#${esc(l.id)}">${esc(l.title)}</a>`)+group('Planned topics',results.planned,t=>`<p class="muted"><small>${esc(t.title)} · planned</small></p>`);
+    nav.innerHTML=group('Interactive labs',results.labs,l=>`<a href="${esc(labHref(l))}">${esc(l.title)}</a>`)+group('Lessons',results.lessons,l=>`<a href="#${esc(l.id)}">${esc(l.title)}</a>`)+group('Knowledge checks',questions,q=>`<a class="search-question" href="${esc(lessonHref(q.lesson,'analyze'))}"><span>${esc(q.question)}</span><small>${esc(q.title)} · Analyze</small></a>`)+group('Planned topics',results.planned,t=>`<p class="muted"><small>${esc(t.title)} · planned</small></p>`);
     return;
   }
   $('search-status').textContent='';
