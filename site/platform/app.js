@@ -1,3 +1,4 @@
+import {mountPerformanceEvidence} from '../content/performance-evidence.js';
 import {mountSecurity} from '../content/security-lab.js';
 import {mountSearchInvestigation,investigationResume} from '../content/search-investigation.js';
 import {interviewRoute,renderInterview} from './interview.js';
@@ -83,10 +84,12 @@ function lesson(l){
   </section>
   <section class="lesson-section lesson-reading" id="lesson-section-3" hidden>
     ${section('Interview question',l.interview)}${section('Evidence challenge',l.challenge)}
+    ${l.id==='performance'?'<div id="performance-evidence"></div>':''}
     <label for="evidence">Your attempt / evidence (test output or commit link, no sensitive data)</label><textarea id="evidence">${esc(state[l.id]?.evidence||'')}</textarea><button id="record">Record evidence</button><p id="recordStatus" role="status"></p>
     <h2>Primary references</h2>${l.references.map(r=>`<p><a href="${esc(r)}" rel="noopener noreferrer">${esc(r)}</a></p>`).join('')}
   </section>`;
   if(l.id==='testing')mountSearchInvestigation($('search-investigation'),state.searchInvestigation,draft=>{if(!save({...state,searchInvestigation:draft}))return false;state.searchInvestigation=draft;return true;});
+  if(l.id==='performance')mountPerformanceEvidence($('performance-evidence'));
   attachQuiz(l,l.id);
   $('record').onclick=()=>{
     const result=recordLessonEvidence(state,l.id,$('evidence').value,save);
