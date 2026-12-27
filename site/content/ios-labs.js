@@ -1,7 +1,7 @@
 // Search metadata for the conceptual models actually mounted by the iOS subject.
 // Shared replay models are explicitly named as such, not sold as actor/HTTP simulators.
 export const iosLabs = [
-  {lesson:'values', title:'Copy-on-write · Values → Practice', aliases:'copy on write swift array value semantics which swift array changes', directory:{"lab":"money","group":"dedicated","mechanism":"Copy-on-write and ledger replay","description":"Predict which array changes, then compare duplicate transaction inputs.","action":"Open values labs"}},
+  {lesson:'values', title:'Copy-on-write · Values → Practice', aliases:'copy on write swift array value semantics which swift array changes receipt buffer custom storage identity snapshot detach', directory:{"lab":"money","group":"dedicated","mechanism":"Copy-on-write and ledger replay","description":"Predict array changes and custom buffer storage identity; compare duplicate transaction inputs.","action":"Open values labs"}},
   {lesson:'arc', title:'ARC · Ownership model', aliases:'automatic reference counting closure weak strong capture memory', directory:{"lab":"ownership","group":"dedicated","mechanism":"Ownership","description":"Predict what survives when a receipt screen is dismissed.","action":"Open ARC lab"}},
   {lesson:'state', title:'SwiftUI identity · Receipt row state', aliases:'swiftui state identity reorder list row index stable identifier draft insert', directory:{"lab":"identity","group":"dedicated","mechanism":"Row identity","description":"Predict where a draft appears when receipt rows are reordered or inserted.","action":"Open identity lab"}},
   {lesson:'values', title:'Ledger replay and conflict', aliases:'money transaction idempotency safe integer'},
