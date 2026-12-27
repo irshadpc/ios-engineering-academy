@@ -1006,8 +1006,33 @@ try:
                             reset.press('Enter')
                             assert scenario.input_value()=='compete' and policy.input_value()=='stale' and order.input_value()=='B'
                             assert prediction.input_value()=='' and not output.is_visible()
+                transfer=page.locator('.cancellation-lab')
+                assert not transfer.is_visible()
                 prediction.select_option('A');run.press('Enter')
-                assert result.inner_text().startswith('Not quite.')
+                assert result.inner_text().startswith('Not quite.') and transfer.is_visible()
+                cpolicy=transfer.locator('#cancellation-policy');ctiming=transfer.locator('#cancellation-timing')
+                cpred=transfer.locator('#cancellation-prediction');cout=transfer.locator('#cancellation-output')
+                crun=transfer.get_by_role('button',name='Run cancellation experiment')
+                cresult=transfer.get_by_role('status');cbalance=transfer.locator('#cancellation-balance')
+                crun.press('Enter');assert not cout.is_visible()
+                cpred.select_option('cancelled');crun.press('Enter')
+                assert cresult.inner_text().startswith('Prediction differed.') and cbalance.inner_text()=='20'
+                cpolicy.select_option('commit-check')
+                assert not cout.is_visible() and cpred.input_value()==''
+                cpred.select_option('cancelled');crun.press('Enter')
+                assert cresult.inner_text().startswith('Prediction matched.') and cbalance.inner_text()=='100'
+                assert 'Cancellation observed' in transfer.locator('#cancellation-trace').inner_text()
+                ctiming.select_option('after');cpred.select_option('committed');crun.press('Enter')
+                assert cbalance.inner_text()=='20' and 'not rollback' in cresult.inner_text()
+                assert 'Cancellation requested after debit' in transfer.locator('#cancellation-trace').inner_text()
+                assert transfer.get_by_role('link',name='Open the Swift starter').get_attribute('href').endswith('/ApprovalBudget.swift')
+                assert 'swift test --filter ApprovalBudgetTests' in transfer.locator('pre').inner_text()
+                assert crun.evaluate('e=>e.getBoundingClientRect().height>=44')
+                crun.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert crun.evaluate('e=>e.matches(":focus-visible")')
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                transfer.get_by_role('button',name='Reset cancellation experiment').press('Enter')
+                assert not cout.is_visible() and cpred.input_value()==''
                 page.get_by_role('button',name='Analyze',exact=True).click()
                 page.go_back();lab.wait_for();assert result.inner_text().startswith('Not quite.')
                 assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==previous
