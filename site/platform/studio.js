@@ -1,6 +1,16 @@
 import {lessonSections,sectionLabel} from './search.js';
+// Commit unmodified curriculum link activation as a single transition.
+// Modified clicks keep native browser behavior (e.g. open in another tab).
+export function activateCurriculumLink(event,navigate){
+  if(event.defaultPrevented||event.button!==0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return false;
+  const link=event.target.closest('a[href^="#"]');
+  if(!link||!link.hash||link.target&&link.target!=='_self'||link.hasAttribute('download'))return false;
+  event.preventDefault();
+  navigate(link.hash);
+  return true;
+}
 // Subject-independent learning shell. Existing learner records remain in the app.
-export function setupStudio(){
+export function setupStudio(navigate){
   const root=document.documentElement,aside=document.getElementById('curriculum'),toggle=document.getElementById('curriculum-toggle');
   const sheet=document.getElementById('curriculum-sheet'),sheetContent=document.getElementById('curriculum-sheet-content');
   const body=document.getElementById('curriculum-body'),search=document.getElementById('search'),main=document.getElementById('main');
@@ -67,7 +77,12 @@ export function setupStudio(){
     }
   });
   window.addEventListener('hashchange',()=>closeSheet(main,false));
-  body.addEventListener('click',e=>{if(e.target.closest('a[href^="#"]')&&sheet.open)closeSheet(main,false);});
+  // Close and navigate synchronously; a late native hashchange must not close
+  // a newly opened search sheet or replace its focused result.
+  body.addEventListener('click',e=>activateCurriculumLink(e,hash=>{
+    closeSheet(main,false);
+    navigate(hash);
+  }));
   try{const saved=localStorage.getItem('uea-theme');if(saved==='dark'||saved==='light')root.dataset.theme=saved;}catch{}
   const theme=document.getElementById('theme');theme.onclick=()=>{const dark=root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;root.dataset.theme=dark?'light':'dark';try{localStorage.setItem('uea-theme',root.dataset.theme);}catch{}};
 }

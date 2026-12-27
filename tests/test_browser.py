@@ -682,14 +682,26 @@ try:
                 assert term.evaluate('e=>e.matches(":focus-visible")')
                 if width in (320,1440):
                     page.screenshot(path=f'browser-evidence/glossary-search-{width}-{theme}.png')
+                history_before=page.evaluate('history.length')
                 term.press('Enter');page.wait_for_url('**/#arc/understand')
                 page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Understand').wait_for()
+                assert page.evaluate('history.length')==history_before+1
+                assert page.evaluate('document.activeElement.id')=='main'
+                assert not page.locator('#curriculum-sheet').is_visible()
+                # Reopen immediately after a same-lesson alias; no delayed hashchange may dismiss it.
                 page.keyboard.press('Control+k');search.fill('cow')
                 alias=page.locator('#nav .search-term').filter(has_text='Copy-on-write')
-                assert alias.get_attribute('href')=='#values/practice'
+                assert alias.is_visible() and alias.get_attribute('href')=='#values/practice'
+                if width<=390: assert page.locator('#curriculum-sheet').is_visible()
                 alias.press('Enter');page.wait_for_url('**/#values/practice')
+                assert page.evaluate('history.length')==history_before+2
+                assert page.evaluate('document.activeElement.id')=='main'
+                assert not page.locator('#curriculum-sheet').is_visible()
                 page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Practice').wait_for()
                 assert page.locator('#cow-target').is_visible()
+                page.go_back();page.wait_for_url('**/#arc/understand')
+                page.get_by_role('heading',name='ARC and closure ownership').wait_for()
+                page.go_forward();page.locator('#cow-target').wait_for()
                 page.reload();page.locator('#cow-target').wait_for()
                 assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==recorded
         print('PASS: keyboard search/empty state, direct practice/reload/back, planned results, glossary exact/alias/contrast/focus, saved evidence/theme, eight viewport/theme cases')
