@@ -1,3 +1,4 @@
+import {mountReadRetry} from './read-retry-lab.js';
 // Bounded, deterministic model: one original POST and one recovery action.
 // No actual HTTP, payment API, network timing, or URLSession execution.
 export function httpOutcome(window,contract,action){
@@ -51,7 +52,9 @@ export function mountHTTP(host){
   </section>`;
   const form=host.querySelector('form'),{window,contract,action,prediction}=form.elements;
   const output=host.querySelector('#http-output'),trace=host.querySelector('#http-trace'),result=host.querySelector('#http-result');
-  function clear(){output.hidden=true;trace.replaceChildren();result.textContent='';}
+  const transfer=document.createElement('div');transfer.className='read-retry-transfer';transfer.hidden=true;host.append(transfer);
+  const resetTransfer=mountReadRetry(transfer);
+  function clear(){output.hidden=true;trace.replaceChildren();result.textContent='';transfer.hidden=true;resetTransfer();}
   function change(){prediction.value='';clear();}
   for(const field of [window,contract,action])field.addEventListener('change',change);
   prediction.addEventListener('change',clear);
@@ -67,7 +70,7 @@ export function mountHTTP(host){
     host.querySelector('#http-effects').textContent=String(model.effects);
     host.querySelector('#http-client-status').textContent=model.status;
     host.querySelector('#http-invariant').textContent=model.effects>1?'Duplicate effect: invariant broken':'No duplicate effect in this model';
-    output.hidden=false;
+    output.hidden=false;transfer.hidden=false;
     const lesson=model.effects>1?'The second POST creates a duplicate. A key is only effective when the server enforces the contract.':
       action.value==='lookup'?'Status lookup does not create another effect. A missing result still requires an appropriate recovery policy.':
       'This schedule produces one effect. One passing history does not prove that retry is safe under another server contract.';
