@@ -1109,7 +1109,16 @@ try:
                 assert rrun.evaluate('e=>e.getBoundingClientRect().height>=44')
                 rrun.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
                 assert rrun.evaluate('e=>e.matches(":focus-visible")')
-                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                # Retain the document-wide regression gate and report the actual offending boxes.
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), page.evaluate('''() => ({width:innerWidth,scroll:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,12).map(e=>[e.tagName,e.id,e.className,Math.round(e.getBoundingClientRect().right)])})''')
+                assert retry.evaluate('''e=>{const b=e.getBoundingClientRect();return [...e.querySelectorAll('select,button,pre')].every(c=>{const r=c.getBoundingClientRect();return r.left>=b.left-1&&r.right<=b.right+1&&r.width>0;});}''')
+                assert rrun.evaluate('''e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const s=getComputedStyle(e),a=lum(s.color),b=lum(s.backgroundColor);
+                    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                }''')
+                if width in (320,1440):
+                    retry.screenshot(path=f'browser-evidence/read-retry-{width}-{theme}.png')
                 retry.get_by_role('button',name='Reset read retry experiment').press('Enter')
                 assert not rout.is_visible() and rc.input_value()=='' and rr.input_value()==''
                 page.get_by_role('button',name='Analyze',exact=True).click()

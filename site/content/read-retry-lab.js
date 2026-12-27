@@ -31,13 +31,13 @@ const link=path=>'https://github.com/irshadpc/ios-engineering-academy/blob/main/
 export function mountReadRetry(host){
   host.innerHTML=`<section class="card read-retry-lab" aria-labelledby="read-retry-title">
     <h2 id="read-retry-title">A dismissed balance screen issues another GET</h2>
-    <p>A read-only balance fetch times out. The retry delay ignores task cancellation. Expected: once cancellation is observed, no second request or late value. Is an attempt limit enough? Hold the fixture fixed and change only the cancellation checks.</p>
+    <p>A read-only balance fetch times out. The retry delay ignores task cancellation. Expected: once cancellation is observed, no second request or late value. In the first and second GET cancellation fixtures, the transport still returns a late success. Is an attempt limit enough? Hold the fixture fixed and change only the cancellation checks.</p>
     <form>
-      <p><label for="read-retry-scenario">Controlled fixture</label><select id="read-retry-scenario" name="scenario"><option value="wait">Cancel during retry wait</option><option value="success">Timeout then success</option><option value="twice">Two timeouts</option><option value="status">HTTP 503 response</option><option value="terminal">Transport cancellation error</option><option value="entry">Cancelled before entry</option><option value="first">Cancel during first request; late success</option><option value="second">Cancel during retry; late success</option></select></p>
-      <p><label for="read-retry-policy">Timeout-only retry policy</label><select id="read-retry-policy" name="policy"><option value="unchecked">At most two GETs, no task checks</option><option value="checked">At most two GETs, check cancellation at boundaries</option></select></p>
+      <p><label for="read-retry-scenario">Controlled fixture</label><select id="read-retry-scenario" name="scenario"><option value="wait">Cancel during retry wait</option><option value="success">Timeout then success</option><option value="twice">Two timeouts</option><option value="status">HTTP 503 response</option><option value="terminal">Transport cancellation error</option><option value="entry">Cancelled before entry</option><option value="first">Cancel on first GET</option><option value="second">Cancel on second GET</option></select></p>
+      <p><label for="read-retry-policy">Timeout-only retry (max 2 GETs)</label><select id="read-retry-policy" name="policy"><option value="unchecked">No task checks</option><option value="checked">Check cancellation</option></select></p>
       <p><label for="read-retry-calls">Predict GET count</label><select id="read-retry-calls" name="calls" required><option value="">Choose count</option><option>0</option><option>1</option><option>2</option></select></p>
       <p><label for="read-retry-prediction">Predict returned result</label><select id="read-retry-prediction" name="prediction" required><option value="">Choose result</option>${Object.entries(labels).map(([id,label])=>'<option value="'+id+'">'+label+'</option>').join('')}</select></p>
-      <button type="submit">Run read retry experiment</button> <button type="reset">Reset read retry experiment</button>
+      <div class="read-retry-actions"><button type="submit">Run read retry experiment</button><button type="reset">Reset read retry experiment</button></div>
     </form>
     <div id="read-retry-output" hidden>
       <h3>Observed request trace</h3><ol id="read-retry-trace"></ol>
