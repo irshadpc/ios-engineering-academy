@@ -2,15 +2,16 @@
 export function searchInvestigation({scenario,policy,order}){
   if(!['different','repeat'].includes(scenario)||!['unguarded','query','generation'].includes(policy)||!['forward','reverse'].includes(order))throw new RangeError('Invalid investigation');
   const requests={A:{id:1,query:'coffee',payload:'A · older snapshot'},B:{id:2,query:scenario==='repeat'?'coffee':'train',payload:'B · newer snapshot'}};
-  let displayed=null;
+  let displayed=null,stalePublished=false;
   const trace=[`Start A · "${requests.A.query}" · request 1`,`Start B · "${requests.B.query}" · request 2`];
   for(const key of order==='forward'?['A','B']:['B','A']){
     const r=requests[key];
     const accepted=policy==='unguarded'||(policy==='query'?r.query===requests.B.query:r.id===requests.B.id);
-    if(accepted)displayed=key;
+    if(accepted){displayed=key;if(key!=='B')stalePublished=true;}
     trace.push(`Complete ${key} · ${accepted?'display '+r.payload:'ignore stale request'}`);
   }
-  return {displayed,trace,contractMet:displayed==='B'};
+  const finalMatches=displayed==='B';
+  return {displayed,trace,finalMatches,stalePublished,contractMet:finalMatches&&!stalePublished};
 }
 const hypotheses={freshness:'An older response can overwrite the latest result',isolation:'Serial UI updates guarantee the newest result',backend:'The server must have returned the wrong query'};
 const labels={different:'Different queries',repeat:'Same query, two requests'};
@@ -80,7 +81,7 @@ export function mountSearchInvestigation(host,stored,onSave){
     <p class="investigation-kicker">Production investigation · conceptual model</p>
     <h2 id="investigation-title">Why did the search results go backwards?</h2>
     <p>In a receipt search screen, a newer request finishes first. Moments later, the visible results change to an older snapshot. Your job is to isolate the smallest reproducible cause.</p>
-    <div class="investigation-context"><div><strong>Expected</strong><span>Latest started request controls the screen.</span></div><div><strong>Observed</strong><span>Older snapshot appears after a newer one.</span></div></div>
+    <div class="investigation-context"><div><strong>Expected</strong><span>Once B starts, A must never publish; B may publish.</span></div><div><strong>Observed</strong><span>Older snapshot appears after a newer one.</span></div></div>
     <p id="investigation-stage" class="investigation-stage"></p>
     <p id="investigation-prior" class="muted" hidden></p>
     <p id="investigation-saved" class="muted" hidden></p>
@@ -109,6 +110,7 @@ export function mountSearchInvestigation(host,stored,onSave){
         <p><a href="${nativeLink(nativeSearchChallenge.guide)}">Review the challenge guide after your first attempt</a></p>
         <p>Record the actual Swift version, command, before/after assertions and next risk in your test evidence. The browser trace alone is not a Swift test result.</p>
       </section>
+      <p>The mutation lab checks the final snapshot; use the native forward-completion test to check the intermediate state as well.</p>
       <p class="investigation-next"><a href="#testing/practice">Continue to assertion and mutation testing</a> · <a href="#testing/demonstrate">Record your own Swift test evidence</a></p>
       <small>Escalation: share the two synthetic request IDs, start/completion order, expected/actual snapshot and a failing test. Do not share customer data. In production, keep a rollback path; cancellation may reduce work but does not prove freshness.</small>
     </div>
@@ -127,8 +129,8 @@ export function mountSearchInvestigation(host,stored,onSave){
   function reveal(){
     const model=searchInvestigation(state);
     find('trace').replaceChildren(...model.trace.map(t=>{const li=document.createElement('li');li.textContent=t;return li;}));
-    find('observation').textContent=`Expected B · observed ${model.displayed} · contract ${model.contractMet?'met':'violated'}.`;
-    const explanation=state.order==='forward'?'This order does not discriminate between a correct guard and accepting every completion. Reverse the order for a stronger counterexample.':state.policy==='generation'?'The request ID distinguishes starts even when query text repeats. The older completion is ignored.':state.scenario==='repeat'&&state.policy==='query'?'Matching text cannot distinguish two requests for the same query. A stale completion passes that check.':'The delayed A completion overwrites B even though the simulated writes are serial. Isolation and freshness are different contracts.';
+    find('observation').textContent=`Final snapshot: expected B · observed ${model.displayed} · ${model.finalMatches?'matches':'differs'}. Stale publication: ${model.stalePublished?'yes':'no'} · freshness contract ${model.contractMet?'met':'violated'}.`;
+    const explanation=state.order==='forward'?(model.stalePublished?'A briefly publishes while B is pending, then B replaces it. Checking only the final snapshot misses this stale publication; assert the intermediate state too.':'A is ignored while B is pending. The final snapshot alone cannot distinguish this from a stale flash; assert that no A snapshot was published.'):state.policy==='generation'?'The request ID distinguishes starts even when query text repeats. The older completion is ignored.':state.scenario==='repeat'&&state.policy==='query'?'Matching text cannot distinguish two requests for the same query. A stale completion passes that check.':'The delayed A completion overwrites B even though the simulated writes are serial. Isolation and freshness are different contracts.';
     const hypothesis=state.hypothesis==='freshness'?'The trace tests the overwrite hypothesis.':state.hypothesis==='isolation'?'Serial application alone does not establish recency.':'This fixture returns the intended payload for each request; it does not require a server error.';
     find('explanation').textContent=hypothesis+' '+explanation;
     find('status').textContent=(state.prediction===model.displayed?'Prediction matched. ':'Prediction differed. ')+`Final snapshot ${model.displayed}.`;
