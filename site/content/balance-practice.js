@@ -34,7 +34,7 @@ export function mountBalance(host){
       <p>Repeat with a different reply. Record both transitions. Would a single Int? tell you whether the bank is still responding?</p>
       <p>Write a switch over the request state. Inside success, use guard let to unwrap the amount. Check your version against the native examples.</p>
       <code>swift test --package-path swift-labs --filter OptionalBalanceTests</code>
-      <a href="https://github.com/irshadpc/ios-engineering-academy/blob/aa7e217a126ab5b499cf8a52e4e91d6b69c16e79/swift-labs/Tests/AcademyCoreTests/OptionalBalanceTests.swift">Compare the XCTest cases ↗</a>
+      <a href="https://github.com/irshadpc/ios-engineering-academy/blob/7dece3bb01db01889c8223006b251a896c4bbb18/swift-labs/Tests/AcademyCoreTests/OptionalBalanceTests.swift">Compare the XCTest cases ↗</a>
       <section aria-label="Cached balance experiment" class="refresh-case"></section>
     </div>
   </section>`;
