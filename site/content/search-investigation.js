@@ -48,6 +48,17 @@ export function saveInvestigationReflection(state,draft,persist){
     hypothesis:state.hypothesis,policy:state.policy,order:state.order,prediction:state.prediction,reflection}};
   try{return persist(next)===true?next:null;}catch{return null;}
 }
+// Destructive stage changes are transactional: do not discard a trace or
+// reflection until the entire replacement snapshot has been accepted.
+const initialInvestigation=()=>({scenario:'different',hypothesis:'',policy:'unguarded',order:'',prediction:'',ran:false,reflection:'',savedReflection:null,first:null,prior:null});
+export function transitionInvestigation(state,action,persist){
+  let next;
+  if(action==='reset')next=initialInvestigation();
+  else if(action==='transfer'&&investigationResume(state)==='Try repeat query'){
+    next={...initialInvestigation(),scenario:'repeat',policy:'query',prior:{...state.savedReflection}};
+  }else return null;
+  try{return persist(next)===true?next:null;}catch{return null;}
+}
 // The simulation is a rehearsal for the actual Swift package, not native test evidence.
 export const nativeSearchChallenge=Object.freeze({
   command:'cd swift-labs && swift test --filter ReceiptSearchTests',
@@ -57,8 +68,7 @@ export const nativeSearchChallenge=Object.freeze({
 });
 const nativeLink=path=>'https://github.com/irshadpc/ios-engineering-academy/blob/main/'+path;
 export function mountSearchInvestigation(host,stored,onSave){
-  const initial={scenario:'different',hypothesis:'',policy:'unguarded',order:'',prediction:'',ran:false,reflection:'',savedReflection:null,first:null,prior:null};
-  let state={...initial};
+  let state=initialInvestigation();
   if(stored&&typeof stored==='object'){
     const scenario=valid(stored.scenario,labels)?stored.scenario:'different';
     state={scenario,hypothesis:valid(stored.hypothesis,hypotheses)?stored.hypothesis:'',policy:scenario==='repeat'&&valid(stored.policy,policies)?stored.policy:'unguarded',order:valid(stored.order,orders)?stored.order:'',prediction:valid(stored.prediction,predictions)?stored.prediction:'',ran:stored.ran===true,reflection:typeof stored.reflection==='string'?stored.reflection.slice(0,1200):''};
@@ -92,6 +102,7 @@ export function mountSearchInvestigation(host,stored,onSave){
       <label for="investigation-prediction">3. Predict the final visible snapshot</label><select required id="investigation-prediction" name="prediction">${opts(predictions,'Choose a prediction')}</select>
       <div class="investigation-actions"><button type="submit" class="action-primary">Run experiment</button><button type="button" id="investigation-reset">Reset investigation</button></div>
     </form>
+    <p id="investigation-action-status" role="status" aria-atomic="true"></p>
     <div id="investigation-output" hidden>
       <h3>Observed trace</h3><ol id="investigation-trace"></ol>
       <p id="investigation-observation" class="feedback"></p>
@@ -149,13 +160,13 @@ export function mountSearchInvestigation(host,stored,onSave){
     showSaved();
     fields.hypothesis.value=state.hypothesis;fields.policy.value=state.policy;fields.order.value=state.order;fields.prediction.value=state.prediction;
     find('policy-row').hidden=state.scenario!=='repeat';
-    find('output').hidden=true;find('status').textContent='';find('save-status').textContent='';
+    find('output').hidden=true;find('status').textContent='';find('save-status').textContent='';find('action-status').textContent='';
     if(state.ran)reveal();
   }
   for(const name of ['hypothesis','policy','order','prediction'])fields[name].addEventListener('change',()=>{
     state[name]=fields[name].value;state.ran=false;state.reflection='';
     if(name!=='prediction'){state.prediction='';fields.prediction.value='';}
-    find('output').hidden=true;find('status').textContent='';persist();
+    find('output').hidden=true;find('status').textContent='';find('action-status').textContent='';persist();
   });
   form.addEventListener('submit',event=>{
     event.preventDefault();if(!valid(state.hypothesis,hypotheses)||!valid(state.order,orders)||!valid(state.prediction,predictions)||!valid(state.policy,policies))return;
@@ -175,8 +186,14 @@ export function mountSearchInvestigation(host,stored,onSave){
     find('transfer').hidden=state.scenario!=='different'||state.order!=='reverse';
   });
   find('transfer').addEventListener('click',()=>{
-    state={...initial,scenario:'repeat',policy:'query',prior:{hypothesis:state.hypothesis,policy:state.policy,order:state.order,prediction:state.prediction,reflection:state.reflection}};persist();render();fields.hypothesis.focus();
+    const next=transitionInvestigation(state,'transfer',onSave);
+    if(!next){find('save-status').textContent='Could not start the transfer. Your saved reflection and trace are still here. Retry when browser storage is available.';return;}
+    state=next;render();fields.hypothesis.focus();
   });
-  find('reset').addEventListener('click',()=>{state={...initial};persist();render();fields.hypothesis.focus();});
+  find('reset').addEventListener('click',()=>{
+    const next=transitionInvestigation(state,'reset',onSave);
+    if(!next){find('action-status').textContent='Could not reset the investigation. Your current experiment is still here. Retry when browser storage is available.';return;}
+    state=next;render();fields.hypothesis.focus();
+  });
   render();
 }

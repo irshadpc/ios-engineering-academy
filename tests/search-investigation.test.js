@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {searchInvestigation,saveInvestigationReflection,investigationResume,nativeSearchChallenge} from '../site/content/search-investigation.js';
+import {searchInvestigation,saveInvestigationReflection,investigationResume,nativeSearchChallenge,transitionInvestigation} from '../site/content/search-investigation.js';
 test('all twelve scenario, policy and order combinations distinguish query text and identity',()=>{
   for(const scenario of ['different','repeat'])for(const policy of ['unguarded','query','generation'])for(const order of ['forward','reverse']){
     const r=searchInvestigation({scenario,policy,order});
@@ -80,4 +80,40 @@ test('a matching final snapshot does not excuse a stale intermediate publication
   assert.equal(guarded.stalePublished,false);
   assert.equal(guarded.contractMet,true);
   assert.match(guarded.trace[2],/ignore stale/);
+});
+
+
+test('transfer commits the saved reverse trace only after persistence, with retry',()=>{
+  const savedReflection={hypothesis:'freshness',policy:'unguarded',order:'reverse',prediction:'A',reflection:'Observed stale A'};
+  const current={scenario:'different',hypothesis:'freshness',policy:'unguarded',order:'reverse',prediction:'A',ran:true,reflection:'Observed stale A',savedReflection};
+  const snapshot=structuredClone(current);
+  let attempted;
+  assert.equal(transitionInvestigation(current,'transfer',next=>{attempted=next;return false;}),null);
+  assert.deepEqual(current,snapshot);
+  assert.equal(attempted.scenario,'repeat');
+  assert.deepEqual(attempted.prior,savedReflection);
+  assert.equal(transitionInvestigation(current,'transfer',()=>{throw Error('quota');}),null);
+  const next=transitionInvestigation(current,'transfer',()=>true);
+  assert.equal(investigationResume(next),'Choose a hypothesis');
+  assert.deepEqual(next.prior,savedReflection);
+  assert.notEqual(next.prior,savedReflection);
+  assert.equal(next.ran,false);
+  let calls=0;
+  assert.equal(transitionInvestigation({...current,order:'forward'},'transfer',()=>{calls++;return true;}),null);
+  assert.equal(transitionInvestigation({...current,savedReflection:null},'transfer',()=>{calls++;return true;}),null);
+  assert.equal(calls,0);
+});
+test('failed reset keeps the full prior experiment and successful retry clears only the investigation',()=>{
+  const current={scenario:'repeat',ran:true,prior:{reflection:'keep this'},savedReflection:{reflection:'keep this too'}};
+  const snapshot=structuredClone(current);
+  for(const persist of [()=>false,()=>{throw Error('quota');}]){
+    assert.equal(transitionInvestigation(current,'reset',persist),null);
+    assert.deepEqual(current,snapshot);
+  }
+  const next=transitionInvestigation(current,'reset',()=>true);
+  assert.equal(next.scenario,'different');
+  assert.equal(next.prior,null);
+  assert.equal(next.savedReflection,null);
+  assert.equal(investigationResume(next),null);
+  assert.deepEqual(current,snapshot);
 });

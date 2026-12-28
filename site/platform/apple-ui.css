@@ -415,3 +415,4 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 .home-resume .home-path-next{display:flex;flex-direction:column;align-items:flex-start;gap:.15rem;width:100%;margin-top:.6rem;text-align:left;padding:.5rem .7rem;min-height:44px}
 .home-path-next span{font-size:.78rem;font-weight:500;color:var(--muted)}
 .home-path-next strong{font-size:.9rem;line-height:1.35;color:var(--accent)}
+#investigation-action-status:empty{margin:0}
