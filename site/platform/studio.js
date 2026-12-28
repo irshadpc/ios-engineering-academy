@@ -9,6 +9,13 @@ export function activateCurriculumLink(event,navigate){
   navigate(link.hash);
   return true;
 }
+// -1 represents the search field. Keep normal Tab order and do not wrap.
+export function searchFocusIndex(count,current,key){
+  if(count===0)return -1;
+  if(key==='ArrowDown')return Math.min(current+1,count-1);
+  if(key==='ArrowUp')return Math.max(current-1,-1);
+  return current;
+}
 // Subject-independent learning shell. Existing learner records remain in the app.
 export function setupStudio(navigate){
   const root=document.documentElement,aside=document.getElementById('curriculum'),toggle=document.getElementById('curriculum-toggle');
@@ -65,8 +72,13 @@ export function setupStudio(navigate){
       e.preventDefault();if(media.matches)openSheet();else adapt();search.focus({preventScroll:true});search.select();
     }
   });
+  const results=()=>[...body.querySelectorAll('#nav .search-group a')];
+  const plainKey=e=>!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.isComposing&&!e.defaultPrevented;
   search.addEventListener('keydown',e=>{
-    if(e.key==='Enter'&&search.value.trim()){
+    if(plainKey(e)&&e.key==='ArrowDown'&&search.value.trim()){
+      const links=results();
+      if(links.length){e.preventDefault();links[searchFocusIndex(links.length,-1,e.key)].focus();}
+    }else if(e.key==='Enter'&&search.value.trim()){
       const first=document.querySelector('#nav .search-group a');
       if(first){e.preventDefault();first.click();}
     }else if(e.key==='Escape'){
@@ -75,6 +87,14 @@ export function setupStudio(navigate){
       else if(media.matches)closeSheet();
       else main.focus();
     }
+  });
+  body.addEventListener('keydown',e=>{
+    if(!plainKey(e)||!['ArrowDown','ArrowUp'].includes(e.key))return;
+    const links=results(),current=links.indexOf(e.target);
+    if(current<0)return;
+    e.preventDefault();
+    const next=searchFocusIndex(links.length,current,e.key);
+    (next===-1?search:links[next]).focus();
   });
   window.addEventListener('hashchange',()=>closeSheet(main,false));
   // Close and navigate synchronously; a late native hashchange must not close

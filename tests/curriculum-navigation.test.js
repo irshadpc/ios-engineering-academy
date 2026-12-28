@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {activateCurriculumLink} from '../site/platform/studio.js';
+import {activateCurriculumLink,searchFocusIndex} from '../site/platform/studio.js';
 
 function fixture(hash='#values/practice',eventOverrides={},linkOverrides={}){
   const link={hash,target:'',hasAttribute:()=>false,...linkOverrides};
@@ -25,4 +25,20 @@ test('modified, cancelled and non-self link activation remains native',()=>{
     assert.equal(activateCurriculumLink(event,()=>assert.fail('must not navigate')),false);
     assert.equal(event.defaultPrevented,false);
   }
+});
+
+test('arrow traversal starts at search, moves through results and stops at boundaries',()=>{
+  assert.equal(searchFocusIndex(3,-1,'ArrowDown'),0);
+  assert.equal(searchFocusIndex(3,0,'ArrowDown'),1);
+  assert.equal(searchFocusIndex(3,1,'ArrowDown'),2);
+  assert.equal(searchFocusIndex(3,2,'ArrowDown'),2);
+  assert.equal(searchFocusIndex(3,2,'ArrowUp'),1);
+  assert.equal(searchFocusIndex(3,0,'ArrowUp'),-1);
+});
+test('zero and one result remain safe and Tab is not intercepted',()=>{
+  assert.equal(searchFocusIndex(0,-1,'ArrowDown'),-1);
+  assert.equal(searchFocusIndex(1,-1,'ArrowDown'),0);
+  assert.equal(searchFocusIndex(1,0,'ArrowDown'),0);
+  assert.equal(searchFocusIndex(1,0,'ArrowUp'),-1);
+  assert.equal(searchFocusIndex(3,1,'Tab'),1);
 });

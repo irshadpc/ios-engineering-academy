@@ -682,10 +682,20 @@ try:
                 assert term.evaluate('e=>e.matches(":focus-visible")')
                 if width in (320,1440):
                     page.screenshot(path=f'browser-evidence/glossary-search-{width}-{theme}.png')
-                history_before=page.evaluate('history.length')
+                # The browser may cap session history length or truncate a forward branch.
+                # Observe actual pushes and verify the destinations with Back/Forward below.
+                page.evaluate('''() => {
+                    const original=history.pushState;
+                    window.curriculumPushes=[];
+                    history.pushState=function(...args){
+                        const result=original.apply(this,args);
+                        window.curriculumPushes.push(args[2]);
+                        return result;
+                    };
+                }''')
                 term.press('Enter');page.wait_for_url('**/#arc/understand')
                 page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Understand').wait_for()
-                assert page.evaluate('history.length')==history_before+1
+                assert page.evaluate('window.curriculumPushes')==['#arc/understand']
                 assert page.evaluate('document.activeElement.id')=='main'
                 assert not page.locator('#curriculum-sheet').is_visible()
                 # Reopen immediately after a same-lesson alias; no delayed hashchange may dismiss it.
@@ -693,8 +703,21 @@ try:
                 alias=page.locator('#nav .search-term').filter(has_text='Copy-on-write')
                 assert alias.is_visible() and alias.get_attribute('href')=='#values/practice'
                 if width<=390: assert page.locator('#curriculum-sheet').is_visible()
+                first_result=page.locator('#nav .search-group a').first
+                search.press('ArrowDown')
+                assert first_result.evaluate('e=>e===document.activeElement')
+                first_result.press('ArrowUp')
+                assert search.evaluate('e=>e===document.activeElement')
+                search.press('ArrowDown')
+                # Traverse all preceding matches rather than assuming glossary ranking.
+                for result in page.locator('#nav .search-group a').all():
+                    assert result.evaluate('e=>e===document.activeElement')
+                    if result.get_attribute('href')=='#values/practice' and 'search-term' in (result.get_attribute('class') or ''):
+                        break
+                    result.press('ArrowDown')
+                assert alias.evaluate('e=>e===document.activeElement')
                 alias.press('Enter');page.wait_for_url('**/#values/practice')
-                assert page.evaluate('history.length')==history_before+2
+                assert page.evaluate('window.curriculumPushes')==['#arc/understand','#values/practice']
                 assert page.evaluate('document.activeElement.id')=='main'
                 assert not page.locator('#curriculum-sheet').is_visible()
                 page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Practice').wait_for()
