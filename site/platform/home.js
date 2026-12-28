@@ -10,13 +10,18 @@ export function homeSummary(data, state, roleId, now=Date.now()) {
   const last = data.lessons.find(l => l.id === state.lastLesson);
   const resume = last || nextRoleLesson || path[0] || data.lessons[0];
   const pathRecorded = path.filter(l => state[l.id]?.evidence).length;
+  const outsidePath = !!last&&!role.focus.includes(last.module);
+  // Keep exactly the learner's saved position. Offer a separate continuation
+  // only when the current lesson has evidence or is outside the selected path.
+  const pathContinuation = last && nextRoleLesson && nextRoleLesson.id!==last.id &&
+    (outsidePath || !!state[last.id]?.evidence) ? nextRoleLesson : undefined;
   // Recall is independent of role focus and recorded lesson evidence.
   const {due} = reviewGroups(data.lessons,state,now);
   return {
-    role, resume, nextRoleLesson, pathTotal:path.length, pathRecorded,
+    role, resume, nextRoleLesson, pathContinuation, pathTotal:path.length, pathRecorded,
     dueReviewCount:due.length, nextDueReview:due[0]?.lesson,
     pathComplete:path.length>0 && pathRecorded===path.length,
-    outsidePath:!!last&&!role.focus.includes(last.module),
+    outsidePath,
     resumeSection: validSection(last ? state.lastSection : undefined), resumed: !!last,
     completed: data.lessons.filter(l => state[l.id]?.evidence).length,
     total: data.lessons.length,
@@ -51,7 +56,7 @@ function moduleCard(m, state, labs, esc) {
 }
 
 export function renderHome(main, data, state, roleId, esc, labs = [], investigation = null) {
-  const {role, resume, resumeSection, resumed, completed, total, modules, nextRoleLesson, pathTotal, pathRecorded, outsidePath, pathComplete, dueReviewCount, nextDueReview} = homeSummary(data, state, roleId);
+  const {role, resume, resumeSection, resumed, completed, total, modules, pathContinuation, pathTotal, pathRecorded, outsidePath, pathComplete, dueReviewCount, nextDueReview} = homeSummary(data, state, roleId);
   main.innerHTML = `
     <div class="academy-home">
       <div class="home-heading"><h1>${esc(data.title)}</h1></div>
@@ -62,7 +67,7 @@ export function renderHome(main, data, state, roleId, esc, labs = [], investigat
           <p class="home-objective">${resumed ? esc(sectionLabel(resumeSection)) + ' · Section ' + (lessonSections.indexOf(resumeSection)+1) + ' of ' + lessonSections.length : esc(resume.objectives[0])}</p>
           <a class="action-primary" href="${esc(lessonHref(resume.id,resumeSection))}">${resumed ? 'Resume lesson' : pathComplete ? 'Revisit lesson' : 'Start lesson'} →</a>
           ${outsidePath ? '<small>Last visited lesson is outside your selected path.</small>' : ''}
-          ${outsidePath && nextRoleLesson ? `<a href="#${esc(nextRoleLesson.id)}">Continue ${esc(role.title)} path · ${esc(nextRoleLesson.title)}</a>` : ''}
+          ${pathContinuation ? `<a class="action-secondary home-path-next" href="#${esc(pathContinuation.id)}"><span>Next lesson without recorded evidence</span><strong>${esc(pathContinuation.title)} →</strong></a>` : ''}
         </section>
         <section class="home-preview card" aria-labelledby="preview-title">
           <p class="home-kicker">Quick practice · Copy-on-write</p>

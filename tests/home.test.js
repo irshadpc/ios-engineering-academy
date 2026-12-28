@@ -120,3 +120,28 @@ test('Security home card links to its actual registered practice and never activ
   assert(roadmap);
   assert.doesNotMatch(roadmap, /<a\b/);
 });
+
+
+test('saved position stays resumable while recorded evidence unlocks a separate path continuation',()=>{
+  const state={lastLesson:'arc',lastSection:'demonstrate',values:{evidence:'trace'},arc:{evidence:'trace'}};
+  const summary=homeSummary(data,state,'architect');
+  assert.equal(summary.resume.id,'arc');
+  assert.equal(summary.resumeSection,'demonstrate');
+  assert.equal(summary.pathContinuation.id,'actors');
+  assert.equal(summary.pathRecorded,2);
+  const host={innerHTML:'',querySelector(){return {addEventListener(){}};}};
+  renderHome(host,data,state,'architect',String,iosLabs);
+  assert.match(host.innerHTML,/class="action-primary" href="#arc\/demonstrate"/);
+  assert.match(host.innerHTML,/class="action-secondary home-path-next" href="#actors"/);
+  assert.match(host.innerHTML,/Next lesson without recorded evidence/);
+  assert.deepEqual(state,{lastLesson:'arc',lastSection:'demonstrate',values:{evidence:'trace'},arc:{evidence:'trace'}});
+});
+test('continuation is absent for unfinished in-path resume, first visit or fully recorded path',()=>{
+  assert.equal(homeSummary(data,{lastLesson:'arc',arc:{attempts:1}},'architect').pathContinuation,undefined);
+  assert.equal(homeSummary(data,{},'architect').pathContinuation,undefined);
+  const role=data.roles.find(r=>r.id==='architect');
+  const recorded=Object.fromEntries(data.lessons.filter(l=>role.focus.includes(l.module)).map(l=>[l.id,{evidence:'trace'}]));
+  assert.equal(homeSummary(data,{...recorded,lastLesson:'arc'},'architect').pathContinuation,undefined);
+  const outside=homeSummary(data,{lastLesson:'state',values:{evidence:'trace'},arc:{evidence:'trace'}},'architect');
+  assert.equal(outside.pathContinuation.id,'actors');
+});
