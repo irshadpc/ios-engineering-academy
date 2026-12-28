@@ -416,3 +416,23 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 .home-path-next span{font-size:.78rem;font-weight:500;color:var(--muted)}
 .home-path-next strong{font-size:.9rem;line-height:1.35;color:var(--accent)}
 #investigation-action-status:empty{margin:0}
+.revision-layout{display:grid;gap:1rem;align-items:start}
+.revision-layout>.card{margin:0;min-width:0;padding:clamp(1rem,3vw,2rem);overflow-wrap:anywhere}
+.revision-layout>nav{min-width:0}
+.revision h2{margin:.4rem 0 .85rem}
+.revision label{margin:0}
+.revision select{width:100%;min-height:44px}
+.revision-tracks{display:none}
+.revision-options{display:grid;gap:.55rem}
+.revision-options button{text-align:left;white-space:normal;overflow-wrap:anywhere}
+.revision-options [aria-pressed=true],.revision-tracks [aria-current]{background:var(--soft);border-color:var(--accent)}
+.revision [role=status]:not(:empty){padding:1rem;background:var(--soft);border-radius:12px}
+.revision a{display:flex;align-items:center;min-height:44px}
+.revision section nav{display:flex;justify-content:space-between;margin-top:1rem;border-top:1px solid var(--line);flex-wrap:wrap}
+@media(min-width:1100px){
+ .revision-layout{grid-template-columns:minmax(13rem,1fr) minmax(0,2.4fr)}
+ .revision-tracks{display:block;max-height:70vh;overflow:auto;padding:.4rem}
+ .revision-tracks h2{font-size:1rem}
+ .revision-tracks a{padding:.45rem;border-radius:8px;font-size:.9rem}
+ .revision label,.revision select{display:none}
+}

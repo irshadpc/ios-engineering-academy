@@ -97,6 +97,7 @@ copy.append(250)</code></pre>
             <small>${pathRecorded} of ${pathTotal} lessons in your selected path have recorded evidence. Saved in this browser; not a mastery certification.</small>
           </div>
           <div class="home-shortcuts">
+            <a href="#swift" class="action-secondary">Swift revision</a>
             <a href="#review">Review queue</a>
             ${nextDueReview ? `<a class="action-secondary" href="#review/${esc(nextDueReview.id)}" aria-label="Recall ${esc(nextDueReview.title)}, ${dueReviewCount} due">Recall next · ${dueReviewCount} due</a>` : ''}
             <a href="#diagnostic">Diagnostic</a><a href="#projects">Projects</a>
