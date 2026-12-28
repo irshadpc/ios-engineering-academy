@@ -18,6 +18,7 @@ import {iosTerms} from '../content/ios-terms.js';
 import {iosLabs} from '../content/ios-labs.js';
 import {mountIdentity} from '../content/identity-lab.js';
 import {mountActor} from '../content/actor-lab.js';
+import {mountInterop} from '../content/interop-practice.js';
 import {renderHome} from './home.js';
 import {selectedProject,renderProjects} from './projects.js';
 import {renderPlayground} from './playground.js';
@@ -30,6 +31,7 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let data,state={};try{state=JSON.parse(localStorage.getItem('uea-ios-v1')||'{}');if(!state||Array.isArray(state)||typeof state!=='object')state={};}catch{};
 function save(snapshot=state){try{localStorage.setItem('uea-ios-v1',JSON.stringify(snapshot));return true;}catch{return false;}}
 function set(id,patch){state[id]={...state[id],...patch};save();}
+topics.find(topic=>topic.id==='objc').mountPractice=mountInterop;
 const section=(title,body)=>`<h2>${esc(title)}</h2><p>${esc(body)}</p>`;
 const link=l=>`<a href="#${esc(l.id)}">${esc(l.title)}</a>`;
 const list=items=>`<ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;

@@ -334,6 +334,34 @@ with sync_playwright() as p:
             detail.get_by_role('button',name='Try again').press('Enter')
             assert experiment.is_hidden() and answer.input_value()=='' and outcome.input_value()=='success'
             assert page.evaluate("localStorage.getItem('uea-ios-v1')")==saved
+            page.goto('https://academy.test/#swift/objc')
+            page.get_by_role('heading',name='Objective-C interoperability',exact=True).wait_for()
+            bridge=page.locator('[aria-label="Receipt bridge"]')
+            assert bridge.is_hidden()
+            page.locator('.revision-options button').first.press('Enter')
+            build=bridge.get_by_role('button',name='Trace build')
+            variant=bridge.locator('#bridge-case')
+            guess=bridge.locator('#bridge-guess')
+            assert build.is_disabled() and build.bounding_box()['height']>=44
+            guess.select_option(label='Shows 50%')
+            build.press('Enter')
+            assert 'Reconsider. Client compile fails' in bridge.inner_text()
+            for mode,expected in [('valid','Shows 50%'),('struct','Swift export fails'),('range','Shows Invalid')]:
+                variant.select_option(mode)
+                assert build.is_disabled() and bridge.locator('.bridge-review').is_hidden()
+                guess.select_option(label=expected)
+                build.press('Enter')
+                assert 'Correct. '+expected in bridge.inner_text()
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            assert 'labelForPercent:101' in bridge.inner_text()
+            bridge.locator('[aria-live]').scroll_into_view_if_needed()
+            page.screenshot(path=str(evidence/f'bridge-{width}-{theme}.png'))
+            detail.get_by_role('button',name='Try again').press('Enter')
+            assert bridge.is_hidden() and variant.input_value()=='stale' and guess.input_value()==''
+            page.goto('https://academy.test/#swift')
+            page.reload()
+            page.get_by_role('heading',name='Objective-C interoperability',exact=True).wait_for()
+            assert bridge.is_hidden() and page.evaluate("localStorage.getItem('uea-ios-v1')")==saved
             page.goto('https://academy.test/#swift/value')
             practice=page.locator('.revision-practice')
             page.get_by_role('heading',name='Value vs reference types',exact=True).wait_for()
