@@ -71,3 +71,18 @@ test('nested payment identity after append, with both predictions and fresh fixt
   assert.throws(()=>receiptTrace('append',1250),RangeError);
   assert.throws(()=>receiptTrace('edit',undefined),RangeError);
 });
+
+import {refundTrace} from '../site/content/snapshot-practice.js';
+
+test('replacing a payment isolates its amount but a reused payee can still change',()=>{
+  for(const prediction of ['Mira','Noor']){
+    for(const separate of [true,false]){
+      const expected=separate?'Mira':'Noor';
+      assert.deepEqual(refundTrace(separate,prediction),{
+        signed:[1250,expected],draft:[1300,'Noor'],shared:!separate,matched:prediction===expected
+      });
+    }
+  }
+  assert.throws(()=>refundTrace(false,''),RangeError);
+  assert.throws(()=>refundTrace('false','Mira'),RangeError);
+});

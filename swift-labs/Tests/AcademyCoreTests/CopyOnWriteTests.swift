@@ -69,4 +69,35 @@ final class CopyOnWriteTests: XCTestCase {
             XCTAssertEqual(draft.map { $0.payment.cents }, [1300, 500])
         }
     }
+
+    private final class Payee {
+        var name: String
+        init(_ name: String) { self.name = name }
+    }
+
+    private final class RefundPayment {
+        let cents: Int
+        let payee: Payee
+        init(_ cents: Int, _ payee: Payee) {
+            self.cents = cents
+            self.payee = payee
+        }
+    }
+
+    func testRefundPaymentReplacementCanStillSharePayee() {
+        for separate in [false, true] {
+            let signed = RefundPayment(1250, Payee("Mira"))
+            let recipient = separate ? Payee(signed.payee.name) : signed.payee
+            let draft = RefundPayment(1300, recipient)
+            XCTAssertFalse(signed === draft)
+            XCTAssertEqual(signed.payee.name, draft.payee.name)
+            XCTAssertEqual(signed.payee === draft.payee, !separate)
+
+            draft.payee.name = "Noor"
+            XCTAssertEqual(signed.cents, 1250)
+            XCTAssertEqual(draft.cents, 1300)
+            XCTAssertEqual(signed.payee.name, separate ? "Mira" : "Noor")
+            XCTAssertEqual(draft.payee.name, "Noor")
+        }
+    }
 }

@@ -455,3 +455,11 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 .snapshot-actions button{min-height:44px;flex:1 1 9rem}
 .revision-practice [aria-live]:not(:empty){padding:.85rem;background:var(--soft);border-radius:12px}
 .snapshot-native code{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.refund-case{border-block:1px solid var(--line);padding-block:.8rem;min-width:0}
+.refund-case label{display:flex;gap:.6rem;align-items:center;min-height:44px;cursor:pointer}
+.refund-case input[type=checkbox]{width:20px;height:20px;flex:none}
+.refund-case table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.refund-case caption{text-align:start;padding-block:.5rem}
+.refund-case th,.refund-case td{text-align:start;padding:.4rem .18rem;white-space:normal;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}
+.refund-case [hidden]{display:none}
