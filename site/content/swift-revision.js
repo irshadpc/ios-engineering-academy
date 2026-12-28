@@ -1,3 +1,4 @@
+import {mountAccount} from './account-switch.js';
 import {mountBalance} from './balance-practice.js';
 import {mountSnapshot} from './snapshot-practice.js';
 import {systemCases} from './swift-system-cases.js';
@@ -33,5 +34,5 @@ const rows=[
 [1,'swift6','Swift 6 strict concurrency','A target builds with a Swift 6 compiler. Does that alone prove Swift 6 language mode is enabled?','Yes','No, check the target language mode','Compiler version and language mode can differ. Swift 6 mode enforces strict concurrency checking. Data-race checks cannot guarantee that a late response is still relevant.','Enable complete checking in a migration branch. Fix a shared-state diagnostic, then run a reversed-response freshness test.','migration']
 ];
 export const topics=rows.map(([correct,id,title,question,a,b,why,exercise,chapter='concurrency'],i)=>({
-  id,title,question,mountPractice:id==='optional'?mountBalance:['value','cow'].includes(id)?mountSnapshot:null,system:systemCases[id],choices:i%3===1?[b,a]:[a,b],answer:i%3===1?1-correct:correct,why,exercise,source:sources[chapter]||book+chapter+'/',track:i<16?'Swift fundamentals':'Modern concurrency'
+  id,title,question,mountPractice:id==='await'?mountAccount:id==='optional'?mountBalance:['value','cow'].includes(id)?mountSnapshot:null,system:systemCases[id],choices:i%3===1?[b,a]:[a,b],answer:i%3===1?1-correct:correct,why,exercise,source:sources[chapter]||book+chapter+'/',track:i<16?'Swift fundamentals':'Modern concurrency'
 }));
