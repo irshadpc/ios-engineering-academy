@@ -1,5 +1,5 @@
 import {topics} from '../content/swift-revision.js';
-import {renderRevision} from './revision.js';
+import {renderRevision,savedRevision} from './revision.js';
 import {mountPerformanceEvidence} from '../content/performance-evidence.js';
 import {mountSecurity} from '../content/security-lab.js';
 import {mountSearchInvestigation,investigationResume} from '../content/search-investigation.js';
@@ -59,7 +59,7 @@ function nav(){
 function home(){
   const next=investigationResume(state.searchInvestigation);
   const investigation=iosLabs.find(l=>l.directory?.group==='investigation'&&data.lessons.some(lesson=>lesson.id===l.lesson));
-  renderHome(main,data,state,$('role').value,esc,iosLabs,next&&investigation?{href:labHref(investigation),label:'Resume investigation',detail:next}:null);
+  renderHome(main,data,state,$('role').value,esc,iosLabs,next&&investigation?{href:labHref(investigation),label:'Resume investigation',detail:next}:null,savedRevision(topics));
 }
 function lesson(l){
   const missing=prerequisites(l,state);

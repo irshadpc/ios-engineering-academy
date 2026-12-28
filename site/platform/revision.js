@@ -1,12 +1,17 @@
 const key='uea-ios-swift-revision-v1';
+export function revisionPosition(topics,id){
+  const i=topics.findIndex(topic=>topic.id===id);
+  return i<0?null:{current:topics[i],next:topics[i+1],number:i+1,total:topics.length};
+}
+export function savedRevision(topics){
+  try{return revisionPosition(topics,localStorage.getItem(key));}catch{return null;}
+}
 export function checkChoice(topic,index){
   if(!Number.isInteger(index)||index<0||index>=topic.choices.length)throw new RangeError('Invalid option');
   return {matched:topic.answer===index,explanation:topic.why};
 }
 export function renderRevision(main,topics,id,esc){
-  let last;
-  try{last=localStorage.getItem(key);}catch{}
-  const topic=topics.find(t=>t.id===id)||topics.find(t=>t.id===last)||topics[0];
+  const topic=revisionPosition(topics,id)?.current||savedRevision(topics)?.current||topics[0];
   const index=topics.indexOf(topic);
   const [symptom,design,impact,check]=topic.system;
   const link=(t,label)=>t?'<a href="#swift/'+esc(t.id)+'">'+esc(label)+'</a>':'';
