@@ -22,3 +22,13 @@ cp "$root/solutions/ReceiptSearch.swift" "$work/Sources/AcademyCore/ReceiptSearc
 cp "$root/solutions/SecureReceiptRefresh.swift" "$work/Sources/AcademyCore/SecureReceiptRefresh.swift"
 cp "$root/solutions/FrameTrace.swift" "$work/Sources/AcademyCore/FrameTrace.swift"
 (cd "$work" && swift test)
+
+# Check the same fixture with and without its deliberately invalid pairing.
+fixture="$work/Tests/AcademyCoreTests/RecordImportTests.swift"
+swiftc -typecheck "$fixture"
+if swiftc -typecheck -D MISMATCH "$fixture" >"$work/mismatch.log" 2>&1; then
+    echo "Unexpected: refund writer accepted receipts"
+    exit 1
+fi
+cat "$work/mismatch.log"
+grep -E 'error:.*(Receipt.*Refund|Refund.*Receipt)' "$work/mismatch.log"

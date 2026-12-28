@@ -2,6 +2,7 @@ import {mountAccount} from './account-switch.js';
 import {mountBalance} from './balance-practice.js';
 import {mountSnapshot} from './snapshot-practice.js';
 import {systemCases} from './swift-system-cases.js';
+import {mountImport} from './import-practice.js';
 // Each case pairs a concrete decision with a counterexample to try independently.
 const book='https://docs.swift.org/swift-book/documentation/the-swift-programming-language/';
 const sources={objc:'https://developer.apple.com/documentation/swift/importing-swift-into-objective-c',migration:'https://www.swift.org/migration/',continuation:'https://developer.apple.com/documentation/swift/checkedcontinuation'};
@@ -36,3 +37,8 @@ const rows=[
 export const topics=rows.map(([correct,id,title,question,a,b,why,exercise,chapter='concurrency'],i)=>({
   id,title,question,mountPractice:id==='await'?mountAccount:id==='optional'?mountBalance:['value','cow'].includes(id)?mountSnapshot:null,system:systemCases[id],choices:i%3===1?[b,a]:[a,b],answer:i%3===1?1-correct:correct,why,exercise,source:sources[chapter]||book+chapter+'/',track:i<16?'Swift fundamentals':'Modern concurrency'
 }));
+
+// The same experiment connects both revision routes.
+for(const topic of topics){
+  if(topic.id==='generic'||topic.id==='associated')topic.mountPractice=mountImport;
+}
