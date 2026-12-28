@@ -46,4 +46,27 @@ final class CopyOnWriteTests: XCTestCase {
         XCTAssertEqual(original.map(\.cents), [1250])
         XCTAssertEqual(snapshot.map(\.cents), [1250, 500])
     }
+    private struct Row {
+        var payment: Payment
+    }
+
+    func testAppendThenEditOrReplaceNestedPayment() {
+        for replace in [false, true] {
+            let signed = [Row(payment: Payment(cents: 1250))]
+            var draft = signed
+            draft.append(Row(payment: Payment(cents: 500)))
+            XCTAssertEqual(signed.count, 1)
+            XCTAssertTrue(signed[0].payment === draft[0].payment)
+
+            if replace {
+                draft[0].payment = Payment(cents: 1300)
+            } else {
+                draft[0].payment.cents = 1300
+            }
+
+            XCTAssertEqual(signed[0].payment === draft[0].payment, !replace)
+            XCTAssertEqual(signed.map { $0.payment.cents }, [replace ? 1250 : 1300])
+            XCTAssertEqual(draft.map { $0.payment.cents }, [1300, 500])
+        }
+    }
 }

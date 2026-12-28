@@ -39,6 +39,7 @@ export function renderRevision(main,topics,id,esc){
               <p>Record the event order and expected versus actual outcome. What would change your explanation? If stuck, share a minimal fake and a redacted trace with the component owner.</p>
             </details>
           </section>
+          <div class="revision-practice"></div>
           <h3>Try it in Swift</h3><p>${esc(topic.exercise)}</p>
           <p>Record your prediction, the actual output or diagnostic, and what you would change next.</p>
           <a href="${esc(topic.source)}">Read the source ↗</a>
@@ -51,6 +52,7 @@ export function renderRevision(main,topics,id,esc){
   find('#revision-topic').onchange=e=>{location.hash='swift/'+e.target.value;};
   find('.revision-tracks a[href="#swift/'+topic.id+'"]').setAttribute('aria-current','page');
   const detail=find('.revision-detail'),status=find('.revision [role=status]');
+  const resetPractice=topic.mountPractice?.(find('.revision-practice'));
   const buttons=[...main.querySelectorAll('.revision-options button')];
   buttons.forEach((button,i)=>button.onclick=()=>{
     const result=checkChoice(topic,i);
@@ -58,7 +60,8 @@ export function renderRevision(main,topics,id,esc){
     status.textContent=(result.matched?'Correct. ':'Reconsider. ')+result.explanation;
     detail.hidden=false;
   });
-  find('.revision-detail button').onclick=()=>{
+  find('.revision-detail > button').onclick=()=>{
+    resetPractice?.();
     detail.hidden=true;status.textContent='';
     find('.system-example details').open=false;
     buttons.forEach(b=>b.removeAttribute('aria-pressed'));buttons[0].focus();

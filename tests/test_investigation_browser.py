@@ -286,6 +286,29 @@ with sync_playwright() as p:
             page.get_by_role('heading',name='Protocol dispatch',exact=True).wait_for()
             assert detail.is_hidden()
             assert page.evaluate("localStorage.getItem('uea-ios-v1')")==saved
+            page.goto('https://academy.test/#swift/value')
+            practice=page.locator('.revision-practice')
+            page.get_by_role('heading',name='Value vs reference types',exact=True).wait_for()
+            assert practice.is_hidden()
+            page.locator('.revision-options button').first.press('Enter')
+            prediction=practice.get_by_role('button',name='Predict 1250')
+            assert prediction.bounding_box()['height']>=44
+            prediction.press('Enter')
+            trace=practice.locator('[aria-live]')
+            assert 'Reconsider. Signed [1300]' in trace.inner_text()
+            practice.locator('select').select_option('replace')
+            assert not trace.inner_text() and practice.locator('.snapshot-native').is_hidden()
+            prediction.press('Enter')
+            assert 'Correct. Signed [1250]' in trace.inner_text()
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.screenshot(path=str(evidence/f'snapshot-{width}-{theme}.png'))
+            detail.get_by_role('button',name='Try again').press('Enter')
+            assert practice.is_hidden()
+            page.locator('.revision-options button').first.press('Enter')
+            assert not trace.inner_text() and practice.locator('select').input_value()=='edit'
+            page.goto('https://academy.test/#swift')
+            page.get_by_role('heading',name='Value vs reference types',exact=True).wait_for()
+            assert page.evaluate("localStorage.getItem('uea-ios-v1')")==saved
             page.close()
     if baseline.is_dir():
         for width in (390,1440):

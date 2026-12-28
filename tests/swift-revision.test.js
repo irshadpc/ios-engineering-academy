@@ -59,3 +59,15 @@ test('each revision route has a distinct symptom, design, in-flight example and 
   }
   assert.deepEqual(searchRevisionTopics(topics,'obsolete check'),[]);
 });
+
+import {receiptTrace,mountSnapshot} from '../site/content/snapshot-practice.js';
+
+test('nested payment identity after append, with both predictions and fresh fixtures on retry',()=>{
+  assert.deepEqual(topics.filter(t=>t.mountPractice===mountSnapshot).map(t=>t.id),['value','cow']);
+  for(const amount of [1250,1300]){
+    assert.deepEqual(receiptTrace('edit',amount),{signed:[1300],draft:[1300,500],shared:true,matched:amount===1300});
+    assert.deepEqual(receiptTrace('replace',amount),{signed:[1250],draft:[1300,500],shared:false,matched:amount===1250});
+  }
+  assert.throws(()=>receiptTrace('append',1250),RangeError);
+  assert.throws(()=>receiptTrace('edit',undefined),RangeError);
+});

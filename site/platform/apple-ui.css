@@ -448,3 +448,10 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 .system-example details{margin-top:1rem;padding:.25rem .85rem;background:var(--soft);border-radius:12px}
 .system-example summary{cursor:pointer;min-height:44px;padding-block:.65rem;font-weight:600}
 .system-example summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+.revision-practice:not(:empty){border-block:1px solid var(--line);padding-block:1rem;margin-block:1rem;line-height:1.5}
+.revision-practice select{margin-top:.45rem;max-width:100%;text-overflow:ellipsis}
+.snapshot-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.snapshot-actions button{min-height:44px;flex:1 1 9rem}
+.revision-practice [aria-live]:not(:empty){padding:.85rem;background:var(--soft);border-radius:12px}
+.snapshot-native code{white-space:pre-wrap;overflow-wrap:anywhere}
