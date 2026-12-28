@@ -21,3 +21,21 @@ test('checking only the account misses a return visit and final-only assertions 
   assert.deepEqual(accountTrace('A','old','account').map(s=>s.amount),[null,80,25]);
   assert.throws(()=>accountTrace('A','old','unknown'),RangeError);
 });
+
+test('a success-only guard leaks stale failures and cancellation cleanup',()=>{
+  for(const route of ['A','B']){
+    for(const order of ['old','new']){
+      const index=order==='old'?1:2;
+      for(const outcome of ['success','timeout','cancel']){
+        const guarded=accountTrace(route,order,'request',outcome);
+        const partial=accountTrace(route,order,'successOnly',outcome);
+        assert.equal(guarded[index].applied,false);
+        assert.equal(guarded[index].tile,order==='old'?'Loading':route==='A'?'₹25':'₹0');
+        assert.equal(partial[index].applied,outcome!=='success');
+        if(outcome!=='success')assert.equal(partial[index].tile,outcome==='timeout'?'Retry':'Idle');
+        assert.equal(accountTrace(route,order,'account',outcome)[index].applied,route==='A');
+      }
+    }
+  }
+  assert.throws(()=>accountTrace('B','new','request','unknown'),RangeError);
+});

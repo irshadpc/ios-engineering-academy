@@ -314,8 +314,25 @@ with sync_playwright() as p:
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             experiment.locator('ol').scroll_into_view_if_needed()
             page.screenshot(path=str(evidence/f'account-switch-{width}-{theme}.png'))
+            outcome=experiment.locator('#switch-outcome')
+            experiment.locator('#switch-policy').select_option('successOnly')
+            for finish,tile in [('timeout','Retry'),('cancel','Idle')]:
+                outcome.select_option(finish)
+                assert replay.is_disabled() and experiment.locator('li').count()==0
+                answer.select_option('no')
+                replay.press('Enter')
+                assert 'Reconsider' in experiment.inner_text()
+                assert tile in experiment.locator('li').nth(1).inner_text()
+            experiment.locator('#switch-order').select_option('new')
+            experiment.locator('#switch-policy').select_option('request')
+            answer.select_option('no')
+            replay.press('Enter')
+            assert 'Correct' in experiment.inner_text()
+            assert 'ignored → A shows ₹25' in experiment.locator('li').last.inner_text()
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.screenshot(path=str(evidence/f'cancel-switch-{width}-{theme}.png'))
             detail.get_by_role('button',name='Try again').press('Enter')
-            assert experiment.is_hidden() and answer.input_value()==''
+            assert experiment.is_hidden() and answer.input_value()=='' and outcome.input_value()=='success'
             assert page.evaluate("localStorage.getItem('uea-ios-v1')")==saved
             page.goto('https://academy.test/#swift/value')
             practice=page.locator('.revision-practice')
