@@ -25,7 +25,7 @@ export function mountBalance(host){
     <label for="balance-guess">Predict the final tile</label>
     <select id="balance-guess"><option value="">Choose a prediction</option>${predictions.map(value=>`<option>${value}</option>`).join('')}</select>
     <button type="button" disabled>Release reply</button>
-    <div class="balance-trace" aria-live="polite" aria-atomic="true">
+    <div class="balance-trace first-load-trace" aria-live="polite" aria-atomic="true">
       <div><small>Before reply</small><strong>Loading</strong></div>
       <div><small>After reply</small><strong id="balance-result">Waiting</strong></div>
       <p></p>
@@ -34,14 +34,16 @@ export function mountBalance(host){
       <p>Repeat with a different reply. Record both transitions. Would a single Int? tell you whether the bank is still responding?</p>
       <p>Write a switch over the request state. Inside success, use guard let to unwrap the amount. Check your version against the native examples.</p>
       <code>swift test --package-path swift-labs --filter OptionalBalanceTests</code>
-      <a href="https://github.com/irshadpc/ios-engineering-academy/blob/aa7e217a126ab5b499cf8a52e4e91d6b69c16e79/swift-labs/Tests/AcademyCoreTests/OptionalBalanceTests.swift">Compare the XCTest cases ↗</a>
-      <p>Transfer to a refresh with ₹80 cached. Decide when to show a timestamp or hide a stale figure. Test a timeout and explain why a cached amount cannot authorize a payment.</p>
+      <a href="https://github.com/irshadpc/ios-engineering-academy/blob/7dece3bb01db01889c8223006b251a896c4bbb18/swift-labs/Tests/AcademyCoreTests/OptionalBalanceTests.swift">Compare the XCTest cases ↗</a>
+      <section aria-label="Cached balance experiment" class="refresh-case"></section>
     </div>
   </section>`;
   const [event,guess]=host.querySelectorAll('select');
   const run=host.querySelector('button'),result=host.querySelector('#balance-result');
   const feedback=host.querySelector('.balance-trace p'),review=host.querySelector('.balance-review');
+  const resetRefresh=mountRefresh(host.querySelector(".refresh-case"));
   function clear(){
+    resetRefresh();
     result.textContent='Waiting';
     feedback.textContent='';
     review.hidden=true;
@@ -56,4 +58,66 @@ export function mountBalance(host){
     review.hidden=false;
   };
   return ()=>{event.selectedIndex=0;guess.value='';clear();};
+}
+
+const tiles=new Map([
+  ['cached','₹80 · 09:00 · Retry'],
+  ['retry','Retry only'],
+  ['zero','₹0 · confirmed'],
+  ['unavailable','Unavailable']
+]);
+
+export function refreshTrace(age,event,guess){
+  if(![3,4].includes(age)||!['timeout','zero','nil'].includes(event)||!tiles.has(guess))
+    throw new RangeError('Choose a start time, reply and prediction');
+  const minutes=age+1;
+  const result=event==='zero'?'zero':event==='nil'?'unavailable':minutes<5?'cached':'retry';
+  return {minutes,result,matched:guess===result};
+}
+
+function mountRefresh(panel){
+  panel.innerHTML=`<h4>Can ₹80 expire during a refresh?</h4>
+    <p>This simulated account last confirmed ₹80 at 09:00. Its display policy allows a timestamped fallback for less than five minutes after confirmation. A successful reply replaces the old figure, even if it contains nil.</p>
+    <p>Each refresh takes one minute. Predict the tile at completion. Which two runs would expose a check made too early?</p>
+    <label for="refresh-start">Refresh starts</label>
+    <select id="refresh-start"><option value="4">09:04</option><option value="3">09:03</option></select>
+    <label for="refresh-event">Refresh outcome</label>
+    <select id="refresh-event"><option value="timeout">Timeout</option><option value="zero">Success · 0</option><option value="nil">Success · nil</option></select>
+    <label for="refresh-guess">Tile after one minute</label>
+    <select id="refresh-guess"><option value="">Predict the result</option>${[...tiles].map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select>
+    <button type="button" disabled>Advance one minute</button>
+    <div class="balance-trace" aria-live="polite" aria-atomic="true">
+      <div><small></small><strong>₹80 · as of 09:00</strong></div>
+      <div><small>After refresh</small><strong>Waiting</strong></div>
+      <p></p>
+    </div>
+    <p hidden>Change only the start time and compare timeout traces. Record the last confirmation time, age and visible amount. Explain why retrying must not reset the timestamp. If the user changes accounts, what must be cleared even before expiry? A displayed amount never authorizes a payment.</p>`;
+  const [start,event,guess]=panel.querySelectorAll('select');
+  const run=panel.querySelector('button'),[before,after]=panel.querySelectorAll('small');
+  const result=panel.querySelectorAll('strong')[1],feedback=panel.querySelector('.balance-trace p');
+  function clear(){
+    before.textContent='09:0'+start.value+' · Refreshing';
+    after.textContent='After refresh';
+    result.textContent='Waiting';
+    feedback.textContent='';
+    panel.lastElementChild.hidden=true;
+    run.disabled=!guess.value;
+  }
+  start.onchange=event.onchange=()=>{guess.value='';clear();};
+  guess.onchange=clear;
+  run.onclick=()=>{
+    const trace=refreshTrace(Number(start.value),event.value,guess.value);
+    after.textContent='09:0'+trace.minutes+' · '+event.selectedOptions[0].textContent;
+    result.textContent=tiles.get(trace.result);
+    feedback.textContent=(trace.matched?'Correct. ':'Reconsider. ')+({
+      cached:'At four minutes the old amount is still eligible. The timeout did not confirm it again.',
+      retry:'At five minutes the fallback expires. Checking only at the start would leave ₹80 visible too long.',
+      zero:'Zero is a new confirmed amount. It replaces the old ₹80.',
+      unavailable:'The server explicitly returned no figure. This policy clears the old amount on success.'
+    })[trace.result];
+    panel.lastElementChild.hidden=false;
+  };
+  function reset(){start.selectedIndex=event.selectedIndex=guess.selectedIndex=0;clear();}
+  reset();
+  return reset;
 }
