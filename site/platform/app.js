@@ -10,6 +10,7 @@ import {mountBoundary} from '../content/boundary-lab.js';
 import {mountFrame} from '../content/frame-lab.js';
 import {mountTesting} from '../content/testing-lab.js';
 import {mountOutbox} from '../content/outbox-lab.js';
+import {mountGroupRace} from '../content/group-practice.js';
 import {mountHTTP} from '../content/http-lab.js';
 import {practiceReview,reviewRoute,renderReview} from './review.js';
 import {reviewItems} from '../content/review-items.js';
@@ -33,6 +34,7 @@ function set(id,patch){state[id]={...state[id],...patch};save();}
 const section=(title,body)=>`<h2>${esc(title)}</h2><p>${esc(body)}</p>`;
 const link=l=>`<a href="#${esc(l.id)}">${esc(l.title)}</a>`;
 const list=items=>`<ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+for(const topic of topics)if(['group','cancel'].includes(topic.id))topic.mountPractice=mountGroupRace;
 function quiz(q,key){return `<section class="lab"><h2>${esc(q.question)}</h2><div id="choices">${q.options.map((x,i)=>`<button class="choice" data-choice="${i}">${esc(x)}</button>`).join('')}</div><p id="feedback" role="status" class="feedback" hidden></p></section>`;}
 function attachQuiz(q,key){main.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{const correct=grade(q,Number(b.dataset.choice));const f=$('feedback');f.hidden=false;f.textContent=(correct?'Correct. ':'Not yet. ')+q.feedback;const old=state[key]||{};set(key,{attempts:(old.attempts||0)+1,review:key.startsWith("diagnostic:")?nextReview(old.review,correct):practiceReview(old.review,correct)});});}
 function nav(){

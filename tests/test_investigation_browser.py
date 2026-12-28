@@ -263,6 +263,39 @@ with sync_playwright() as p:
                 assert button.bounding_box()['height']>=44
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             page.screenshot(path=str(evidence/f'swift-revision-{width}-{theme}.png'))
+            for topic in ('group','cancel'):
+                page.goto('https://academy.test/#swift/'+topic)
+                page.wait_for_function("id=>document.querySelector('#revision-topic')?.value===id",arg=topic)
+                race=page.locator('[aria-label="Receipt race"]')
+                assert race.is_hidden()
+                page.locator('.revision-options button').first.press('Enter')
+                advance=race.locator('button')
+                guess=race.locator('#race-guess')
+                assert advance.is_disabled() and advance.bounding_box()['height']>=44
+                guess.select_option('cancel')
+                advance.press('Enter')
+                assert 'Reconsider' in race.inner_text() and 'Loading' in race.inner_text()
+                assert race.locator('.race-review').is_hidden()
+                for _ in range(3):
+                    advance.press('Enter')
+                assert 'A finishes decoding' in race.inner_text() and 'screen now shows B' in race.inner_text()
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                race.locator('ol').scroll_into_view_if_needed()
+                page.screenshot(path=str(evidence/f'race-{topic}-{width}-{theme}.png'))
+                advance.press('Enter')
+                assert guess.evaluate('e=>e===document.activeElement') and race.locator('ol').count()==0
+                race.locator('#race-policy').select_option('check')
+                assert advance.is_disabled() and race.locator('.race-review').is_hidden()
+                guess.select_option('exit')
+                for _ in range(3):
+                    advance.press('Enter')
+                assert 'Correct.' in race.inner_text() and 'skips decoding' in race.inner_text()
+                assert 'screen now shows B' in race.inner_text()
+                detail.get_by_role('button',name='Try again').press('Enter')
+                assert race.is_hidden() and guess.input_value()==''
+                assert page.evaluate("localStorage.getItem('uea-ios-v1')")==saved
+            page.goto('https://academy.test/#swift/group')
+            page.get_by_role('heading',name='TaskGroup',exact=True).wait_for()
             page.keyboard.press('Control+k')
             search=page.locator('#search')
             search.fill('protocol disp')
