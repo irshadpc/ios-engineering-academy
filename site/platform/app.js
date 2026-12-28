@@ -6,6 +6,7 @@ import {mountSearchInvestigation,investigationResume} from '../content/search-in
 import {interviewRoute,renderInterview} from './interview.js';
 import {interviewLenses,interviewGuides} from '../content/interview-guides.js';
 import {selectedIncident,renderIncidents} from './incident-studio.js';
+import {withHistoryPractice} from '../content/history-practice.js';
 import {mountBoundary} from '../content/boundary-lab.js';
 import {mountFrame} from '../content/frame-lab.js';
 import {mountTesting} from '../content/testing-lab.js';
@@ -126,7 +127,7 @@ function render(){nav();const {id,section:currentSection}=lessonRoute(location.h
   return;
 }activeLesson=null;sectionController=null;if(id==='swift'||id.startsWith('swift/')){
   markRoute('home',true);
-  renderRevision(main,topics,id.slice(6),esc);
+  renderRevision(main,withHistoryPractice(topics),id.slice(6),esc);
   return;
 }if(id==='playground'){playground();return;}if(interview){renderInterview(main,data,state,interview,interviewLenses,interviewGuides,esc,save,href=>location.hash=href);return;}if(review){renderReview(main,data,state,review.selected,reviewItems,esc,save);}else if(id==='diagnostic'){const candidate=data.lessons.find(l=>!state['diagnostic:'+l.id]?.attempts);main.innerHTML='<h1>Diagnostic</h1><p>One item per pilot lesson. These checks identify starting points, not professional competence.</p>'+ (candidate?quiz(candidate,'diagnostic:'+candidate.id)+'<button id="next">Next question</button>':data.lessons.map(l=>`<p>${link(l)} — ${state['diagnostic:'+l.id]?.review?.correct?'revisit through coding evidence':'priority remediation'}</p>`).join(''));if(candidate){attachQuiz(candidate,'diagnostic:'+candidate.id);$('next').onclick=()=>{if(state['diagnostic:'+candidate.id]?.attempts)render();else $('next').textContent='Answer first';};}}else if(project){renderProjects(main,data,state,project,esc,save);}else if(incident){renderIncidents(main,data,incident,incidentAttempts,esc);}else home();}
 try{const r=await fetch('./content/ios.json');if(!r.ok)throw Error(r.status);data=await r.json();$('role').innerHTML=data.roles.map(r=>`<option value="${esc(r.id)}">${esc(r.title)}</option>`).join('');$('role').value=state.role||data.roles[0].id;$('role').onchange=()=>{state.role=$('role').value;save();render();};$('search').oninput=nav;setupStudio(hash=>{if(location.hash!==hash)history.pushState(null,'',hash);render();main.focus({preventScroll:true});window.scrollTo(0,0);});document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();main.focus();});addEventListener('hashchange',()=>{render();main.focus({preventScroll:true});window.scrollTo(0,0);});render();}catch(e){main.textContent='Curriculum could not load. Serve the site over HTTP and reload.';}
