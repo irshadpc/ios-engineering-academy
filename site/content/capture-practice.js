@@ -35,7 +35,7 @@ function mountCapture(host){
     <select id="cap-guess"><option value="">Choose one</option><option>₹100</option><option>₹150</option><option>None</option><option>Two receipts</option></select>
     <button type="button" disabled>Replay export</button>
     <div aria-live="polite" aria-atomic="true"></div>
-    <section hidden>
+    <section class="capture-review" hidden>
       <h4>Reproduce it in Swift</h4>
       <p>Write a preview function that calls its parameter immediately. Then build a one-shot exporter with a stored @escaping callback. Try removing @escaping. Which assignment does the compiler reject?</p>
       <p>Compare your trace with <code>ExportCallbackTests</code> using <code>swift test --filter ExportCallbackTests</code> in swift-labs. Record the actual amount and call count. Revise your explanation and choose the next test.</p>
@@ -43,7 +43,7 @@ function mountCapture(host){
     </section>
   </section>`;
   const [mode,end,guess]=host.querySelectorAll('select');
-  const button=host.querySelector('button'),result=host.querySelector('[aria-live]'),review=host.querySelector('section section');
+  const button=host.querySelector('button'),result=host.querySelector('[aria-live]'),review=host.querySelector('.capture-review');
   function clear(){
     result.replaceChildren();
     review.hidden=true;

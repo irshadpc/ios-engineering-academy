@@ -296,11 +296,13 @@ with sync_playwright() as p:
                 guess=case.locator('#cap-guess')
                 assert run.is_disabled() and run.bounding_box()['height']>=44
                 guess.select_option(label='₹100')
+                assert run.is_visible() and run.is_enabled()
                 run.press('Enter')
                 assert 'Reconsider' in case.inner_text() and 'Receipts sent · ₹150' in case.inner_text()
                 case.locator('#cap-mode').select_option('snapshot')
                 assert run.is_disabled() and case.locator('ol').count()==0
                 guess.select_option(label='₹100')
+                assert run.is_visible() and run.is_enabled()
                 run.press('Enter')
                 assert 'Correct' in case.inner_text() and 'Receipts sent · ₹100' in case.inner_text()
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
