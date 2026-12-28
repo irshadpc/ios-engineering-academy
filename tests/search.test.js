@@ -135,3 +135,30 @@ test('glossary excludes quiz, feedback, private fields and unindexed definition 
   assert.deepEqual(searchTerms(sample,terms,'unindexed definition'),[]);
   assert.deepEqual(Object.keys(searchTerms(sample,terms,'alias')[0]),['term','definition','lesson','title','section']);
 });
+
+
+test('acronym searches do not match interior fragments in unrelated words',()=>{
+  const sample={lessons:[
+    {id:'search',title:'Search response',question:'When does search run?',definition:'Condition'},
+    {id:'arc',title:'ARC ownership',question:'What does ARC retain?'}
+  ],modules:[{title:'Plan',topics:[{title:'Search suggestions'},{title:'ARC lifetimes'}]}]};
+  const labs=[{lesson:'search',title:'Search investigation'},{lesson:'arc',title:'ARC ownership model'}];
+  const terms=[{lesson:'search',term:'Search',definition:'Search'},{lesson:'arc',term:'Automatic reference counting',aliases:'ARC',definition:'Lifetime'}];
+  const found=searchCurriculum(sample,labs,'arc');
+  assert.deepEqual(found.lessons.map(l=>l.id),['arc']);
+  assert.deepEqual(found.labs.map(l=>l.lesson),['arc']);
+  assert.deepEqual(found.planned.map(t=>t.title),['ARC lifetimes']);
+  assert.deepEqual(searchQuestions(sample,'arc').map(x=>x.lesson),['arc']);
+  assert.deepEqual(searchTerms(sample,terms,'arc').map(x=>x.lesson),['arc']);
+  assert.deepEqual(searchCurriculum(sample,labs,'dit').lessons,[]);
+});
+test('identifier and word-prefix queries preserve real Swift discovery',()=>{
+  for(const q of ['URLSession','url session','url sess']){
+    const result=searchCurriculum(data,iosLabs,q);
+    assert(result.lessons.some(l=>l.id==='http'),q);
+    assert(result.labs.some(l=>l.lesson==='http'),q);
+  }
+  assert(searchCurriculum(data,iosLabs,'reentr').lessons.some(l=>l.id==='actors'));
+  assert(!searchCurriculum(data,iosLabs,'arc').labs.some(l=>l.title.startsWith('Stale receipt search')));
+  assert.equal(searchTerms(data,iosTerms,'cow')[0].lesson,'values');
+});

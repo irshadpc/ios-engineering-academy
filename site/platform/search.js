@@ -1,11 +1,24 @@
 // Subject-independent discovery for authored material, real labs, and planned topics.
 const normalize = value => String(value ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+// Keep the original token (URLSession) and expose identifier components
+// (URL, Session). Prefix matching supports typing without accidental inner
+// matches such as ARC in search or DI in conditions.
+const tokens = value => {
+  const raw = String(value ?? '');
+  const split = raw.replace(/([\p{Ll}\p{N}])([\p{Lu}])/gu,'$1 $2')
+    .replace(/([\p{Lu}])([\p{Lu}][\p{Ll}])/gu,'$1 $2');
+  return [...new Set([...normalize(raw).split(' '),...normalize(split).split(' ')].filter(Boolean))];
+};
+const matchesWords = (value,words) => {
+  const haystack = tokens(value);
+  return words.every(word => haystack.some(token=>token.startsWith(word)));
+};
+
 export function searchCurriculum(data, labs, query) {
   const words = normalize(query).split(' ').filter(Boolean);
   if (!words.length) return {lessons:[], labs:[], planned:[]};
   const matches = (...fields) => {
-    const haystack = normalize(fields.join(' '));
-    return words.every(word => haystack.includes(word));
+    return matchesWords(fields.join(' '),words);
   };
   // Search authored explanatory text, but never quiz answers, feedback,
   // private evidence or separate solutions. Keep exact and title hits above body hits.
@@ -51,7 +64,7 @@ export function lessonRoute(hash) {
 export function searchQuestions(data,query){
   const words=normalize(query).split(' ').filter(Boolean);
   if(!words.length)return [];
-  return data.lessons.filter(l=>typeof l.question==='string'&&l.question.trim()&&words.every(w=>normalize(l.question).includes(w)))
+  return data.lessons.filter(l=>typeof l.question==='string'&&l.question.trim()&&matchesWords(l.question,words))
     .map(l=>({lesson:l.id,title:l.title,question:l.question}));
 }
 
@@ -66,8 +79,8 @@ export function searchTerms(data,terms,query){
   if(!words.length)return [];
   const phrase=words.join(' ');
   return terms.map((entry,index)=>{
-    const term=normalize(entry.term),aliases=normalize(entry.aliases);
-    const rank=term===phrase?0:words.every(w=>term.includes(w))?1:words.every(w=>(term+' '+aliases).includes(w))?2:null;
+    const term=normalize(entry.term);
+    const rank=term===phrase?0:matchesWords(entry.term,words)?1:matchesWords(entry.term+' '+entry.aliases,words)?2:null;
     const lesson=data.lessons.find(l=>l.id===entry.lesson);
     return {entry,index,rank,lesson};
   }).filter(x=>x.rank!==null&&x.lesson).sort((a,b)=>a.rank-b.rank||a.index-b.index)
