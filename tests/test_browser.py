@@ -649,6 +649,14 @@ try:
                 assert 'Resume lesson' in resume.inner_text() and resume.get_attribute('href')=='#values/practice'
                 page.goto('https://academy.test/#values')
                 assert page.get_by_role('button',name='Understand',exact=True).get_attribute('aria-pressed')=='true'
+                # Acronyms match token starts, not interior fragments of unrelated labs.
+                page.keyboard.press('Control+k')
+                search.fill('arc')
+                assert page.locator('#nav .search-group a').filter(has_text='ARC · Ownership model').is_visible()
+                assert page.locator('#nav .search-group a').filter(has_text='Stale receipt search').count()==0
+                search.fill('url sess')
+                assert page.locator('#nav .search-group a').filter(has_text='HTTP recovery · Ambiguous timeout').is_visible()
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                 # A term present only in explanatory text must find the authored lesson.
                 page.keyboard.press('Control+k')
                 search.fill('unowned reference')
