@@ -86,3 +86,17 @@ export function searchTerms(data,terms,query){
   }).filter(x=>x.rank!==null&&x.lesson).sort((a,b)=>a.rank-b.rank||a.index-b.index)
     .map(({entry,lesson})=>({term:entry.term,definition:entry.definition,lesson:lesson.id,title:lesson.title,section:validSection(entry.section)}));
 }
+
+// Project public navigation fields before matching. Support both hyphenated
+// and joined spellings, and rank the exact title above longer prefix hits.
+export function searchRevisionTopics(topics,query){
+  const phrase=normalize(query);
+  if(!phrase)return [];
+  const words=phrase.split(' ');
+  const exact=[],partial=[];
+  for(const {id,title,track} of topics){
+    if(normalize(title)===phrase)exact.push({id,title,track});
+    else if(matchesWords(title+' '+title.replaceAll('-',''),words))partial.push({id,title,track});
+  }
+  return exact.concat(partial);
+}

@@ -217,6 +217,75 @@ with sync_playwright() as p:
             }""")
             assert ratio>=4.5,ratio
             assert page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")
+            page.goto('https://academy.test/#home')
+            page.locator('a[href="#swift"]').press('Enter')
+            page.locator('#revision-title').wait_for()
+            saved=page.evaluate("localStorage.getItem('uea-ios-v1')")
+            assert page.locator('#revision-topic option').count()==26
+            if width<1100:
+                page.select_option('#revision-topic','dispatch')
+            else:
+                page.locator('.revision-tracks a[href="#swift/dispatch"]').press('Enter')
+            page.wait_for_url('**/#swift/dispatch')
+            page.get_by_role('heading',name='Protocol dispatch',exact=True).wait_for()
+            detail=page.locator('.revision-detail')
+            assert detail.is_hidden()
+            case=page.locator('.system-example')
+            assert case.is_hidden()
+            wrong=page.get_by_role('button',name='S',exact=True)
+            wrong.press('Enter')
+            assert 'Reconsider' in page.locator('.revision [role=status]').inner_text()
+            assert detail.is_visible()
+            assert case.is_visible() and 'Standard' in case.inner_text()
+            check=case.locator('summary')
+            assert check.bounding_box()['height']>=44
+            check.press('Enter')
+            assert case.locator('details p').first.is_visible()
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            case.scroll_into_view_if_needed()
+            page.screenshot(path=str(evidence/f'system-example-{width}-{theme}.png'))
+            detail.get_by_role('button',name='Try again').press('Enter')
+            assert case.is_hidden()
+            assert detail.is_hidden() and wrong.evaluate('e=>e===document.activeElement')
+            page.get_by_role('button',name='P',exact=True).press('Enter')
+            assert 'Correct' in page.locator('.revision [role=status]').inner_text()
+            assert case.is_visible() and not case.locator('details').evaluate('el=>el.open')
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.goto('https://academy.test/#swift/group')
+            page.get_by_role('heading',name='TaskGroup',exact=True).wait_for()
+            page.reload()
+            page.get_by_role('heading',name='TaskGroup',exact=True).wait_for()
+            assert detail.is_hidden()
+            page.goto('https://academy.test/#swift')
+            page.get_by_role('heading',name='TaskGroup',exact=True).wait_for()
+            assert page.evaluate("localStorage.getItem('uea-ios-v1')")==saved
+            for button in page.locator('.revision-options button').all():
+                assert button.bounding_box()['height']>=44
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.screenshot(path=str(evidence/f'swift-revision-{width}-{theme}.png'))
+            page.keyboard.press('Control+k')
+            search=page.locator('#search')
+            search.fill('protocol disp')
+            target=page.locator('#nav .search-revision[href="#swift/dispatch"]')
+            target.wait_for()
+            assert target.locator('strong').inner_text()=='Protocol dispatch'
+            assert target.bounding_box()['height']>=44
+            links=page.locator('#nav .search-group a')
+            for _ in range(links.count()):
+                page.keyboard.press('ArrowDown')
+                if target.evaluate('e=>e===document.activeElement'):
+                    break
+            assert target.evaluate('e=>e===document.activeElement')
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.screenshot(path=str(evidence/f'revision-search-{width}-{theme}.png'))
+            page.keyboard.press('Enter')
+            page.wait_for_url('**/#swift/dispatch')
+            page.get_by_role('heading',name='Protocol dispatch',exact=True).wait_for()
+            assert detail.is_hidden()
+            page.reload()
+            page.get_by_role('heading',name='Protocol dispatch',exact=True).wait_for()
+            assert detail.is_hidden()
+            assert page.evaluate("localStorage.getItem('uea-ios-v1')")==saved
             page.close()
     if baseline.is_dir():
         for width in (390,1440):

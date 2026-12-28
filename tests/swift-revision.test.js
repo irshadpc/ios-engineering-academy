@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {topics} from '../site/content/swift-revision.js';
+import {checkChoice} from '../site/platform/revision.js';
+test('revision paths contain distinct, stable topics',()=>{
+  assert.equal(new Set(topics.map(t=>t.id)).size,26);
+  assert.equal(topics.filter(t=>t.track==='Swift fundamentals').length,16);
+  assert.equal(topics.filter(t=>t.track==='Modern concurrency').length,10);
+  for(const t of topics){
+    assert.match(t.id,/^[a-z0-9]+$/);
+    assert.match(t.source,/^https:\/\/(docs.swift.org|developer.apple.com|www.swift.org)\//);
+    assert.equal(new Set(t.choices).size,2);
+    assert.ok(t.exercise&&t.question&&t.why);
+  }
+});
+test('every decision supports retry and rejects absent answers',()=>{
+  for(const t of topics){
+    assert.throws(()=>checkChoice(t,-1),RangeError);
+    assert.throws(()=>checkChoice(t,undefined),RangeError);
+    assert.equal(checkChoice(t,1-t.answer).matched,false);
+    assert.equal(checkChoice(t,t.answer).matched,true);
+  }
+});
+test('dispatch, suspension, ordering and continuation keys',()=>{
+  for(const [id,expected] of Object.entries({dispatch:'P',await:'It may suspend',group:'Completion order',continuation:'Exactly once on every path'})){
+    const t=topics.find(t=>t.id===id);
+    assert.equal(checkChoice(t,t.choices.indexOf(expected)).matched,true);
+  }
+});
+
+import {searchRevisionTopics} from '../site/platform/search.js';
+
+test('all revision titles lead with their own route and expose only navigation fields',()=>{
+  for(const {id,title,track} of topics){
+    assert.deepEqual(searchRevisionTopics(topics,title)[0],{id,title,track});
+  }
+  for(const q of ['protocol disp','task group','@main actor','nonescaping','objectivec','copy on write']){
+    assert.equal(searchRevisionTopics(topics,q).length,1,q);
+  }
+});
+
+test('revision discovery ignores punctuation, track labels, assessment and draft text',()=>{
+  const sample={id:'private',title:'Counters',track:'fundamentals',question:'secret',choices:['secret'],answer:'secret',why:'secret',exercise:'secret',draft:'secret'};
+  for(const q of ['','?!','private','fundamentals','secret','counter secret']){
+    assert.deepEqual(searchRevisionTopics([sample],q),[]);
+  }
+});
+
+import {systemCases} from '../site/content/swift-system-cases.js';
+
+test('each revision route has a distinct symptom, design, in-flight example and reproducible check',()=>{
+  assert.deepEqual(Object.keys(systemCases).sort(),topics.map(t=>t.id).sort());
+  for(const topic of topics){
+    assert.equal(topic.system.length,4);
+    assert.ok(topic.system.every(text=>typeof text==='string'&&text.trim()));
+  }
+  for(let field=0;field<4;field++){
+    assert.equal(new Set(topics.map(t=>t.system[field])).size,topics.length);
+  }
+  assert.deepEqual(searchRevisionTopics(topics,'obsolete check'),[]);
+});
