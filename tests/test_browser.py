@@ -662,8 +662,72 @@ try:
                 page.wait_for_url('**/#arc')
                 page.get_by_role('heading',name='ARC and closure ownership').wait_for()
                 assert page.get_by_role('button',name='Understand',exact=True).get_attribute('aria-pressed')=='true'
+                # Explicit glossary preview, separate from question and lesson search.
+                page.keyboard.press('Control+k')
+                search.fill('unowned reference')
+                term=page.locator('#nav .search-term').filter(has_text='Unowned reference')
+                assert term.count()==1 and term.get_attribute('href')=='#arc/understand'
+                assert 'non-owning reference' in term.inner_text()
+                assert term.evaluate('''e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const surface=e.closest('dialog')?.open?e.closest('dialog'):e.closest('aside');
+                    const background=getComputedStyle(surface).backgroundColor;
+                    const b=lum(background==='rgba(0, 0, 0, 0)'?getComputedStyle(document.body).backgroundColor:background);
+                    return e.getBoundingClientRect().height>=44&&[e.querySelector('strong'),e.querySelector('span'),e.querySelector('small')].every(n=>{
+                        const a=lum(getComputedStyle(n).color);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
+                    });
+                }''')
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                term.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+                assert term.evaluate('e=>e.matches(":focus-visible")')
+                if width in (320,1440):
+                    page.screenshot(path=f'browser-evidence/glossary-search-{width}-{theme}.png')
+                # The browser may cap session history length or truncate a forward branch.
+                # Observe actual pushes and verify the destinations with Back/Forward below.
+                page.evaluate('''() => {
+                    const original=history.pushState;
+                    window.curriculumPushes=[];
+                    history.pushState=function(...args){
+                        const result=original.apply(this,args);
+                        window.curriculumPushes.push(args[2]);
+                        return result;
+                    };
+                }''')
+                term.press('Enter');page.wait_for_url('**/#arc/understand')
+                page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Understand').wait_for()
+                assert page.evaluate('window.curriculumPushes')==['#arc/understand']
+                assert page.evaluate('document.activeElement.id')=='main'
+                assert not page.locator('#curriculum-sheet').is_visible()
+                # Reopen immediately after a same-lesson alias; no delayed hashchange may dismiss it.
+                page.keyboard.press('Control+k');search.fill('cow')
+                alias=page.locator('#nav .search-term').filter(has_text='Copy-on-write')
+                assert alias.is_visible() and alias.get_attribute('href')=='#values/practice'
+                if width<=390: assert page.locator('#curriculum-sheet').is_visible()
+                first_result=page.locator('#nav .search-group a').first
+                search.press('ArrowDown')
+                assert first_result.evaluate('e=>e===document.activeElement')
+                first_result.press('ArrowUp')
+                assert search.evaluate('e=>e===document.activeElement')
+                search.press('ArrowDown')
+                # Traverse all preceding matches rather than assuming glossary ranking.
+                for result in page.locator('#nav .search-group a').all():
+                    assert result.evaluate('e=>e===document.activeElement')
+                    if result.get_attribute('href')=='#values/practice' and 'search-term' in (result.get_attribute('class') or ''):
+                        break
+                    result.press('ArrowDown')
+                assert alias.evaluate('e=>e===document.activeElement')
+                alias.press('Enter');page.wait_for_url('**/#values/practice')
+                assert page.evaluate('window.curriculumPushes')==['#arc/understand','#values/practice']
+                assert page.evaluate('document.activeElement.id')=='main'
+                assert not page.locator('#curriculum-sheet').is_visible()
+                page.locator('.topic-tabs button[aria-pressed=true]').filter(has_text='Practice').wait_for()
+                assert page.locator('#cow-target').is_visible()
+                page.go_back();page.wait_for_url('**/#arc/understand')
+                page.get_by_role('heading',name='ARC and closure ownership').wait_for()
+                page.go_forward();page.locator('#cow-target').wait_for()
+                page.reload();page.locator('#cow-target').wait_for()
                 assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")==recorded
-        print('PASS: skip preserves review/history, keyboard search/empty state, direct practice link/reload/back, planned results, saved evidence/theme, concept discovery, eight viewport/theme cases')
+        print('PASS: keyboard search/empty state, direct practice/reload/back, planned results, glossary exact/alias/contrast/focus, saved evidence/theme, eight viewport/theme cases')
         # Module cards prioritize actual authored lessons, evidence and a meaningful preview.
         for width in (320,390,768,1440):
             for theme in ('light','dark'):

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {searchCurriculum,searchQuestions,lessonRoute,lessonHref,lessonSections,validSection,labHref} from '../site/platform/search.js';
+import {searchCurriculum,searchQuestions,searchTerms,lessonRoute,lessonHref,lessonSections,validSection,labHref} from '../site/platform/search.js';
+import {iosTerms} from '../site/content/ios-terms.js';
 import {iosLabs} from '../site/content/ios-labs.js';
 const data=JSON.parse(fs.readFileSync(new URL('../site/content/ios.json',import.meta.url)));
 test('search separates published copy-on-write lab and planned runtime topic',()=>{
@@ -107,4 +108,30 @@ test('profiling evidence is discoverable at Demonstrate without altering frame p
   const lab=searchCurriculum(data,iosLabs,'profiling evidence rollback').labs[0];
   assert.equal(labHref(lab),'#performance/demonstrate');
   assert.equal(labHref(iosLabs.find(x=>x.lesson==='performance'&&!x.section)),'#performance/practice');
+});
+
+test('glossary finds exact term before aliases and returns only authored destinations',()=>{
+  for(const entry of iosTerms){
+    const hit=searchTerms(data,iosTerms,entry.term)[0];
+    assert.equal(hit.term,entry.term);
+    assert.equal(hit.lesson,entry.lesson);
+    assert.equal(hit.section,entry.section??'understand');
+    assert(hit.definition.length>10);
+    assert(data.lessons.find(l=>l.id===hit.lesson).references.length>0);
+  }
+  const unowned=searchTerms(data,iosTerms,'UNOWNED reference')[0];
+  assert.equal(unowned.term,'Unowned reference');assert.equal(unowned.lesson,'arc');
+  assert.equal(searchTerms(data,iosTerms,'cow')[0].section,'practice');
+  assert.deepEqual(searchTerms(data,iosTerms,' '),[]);
+  assert.deepEqual(searchTerms(data,iosTerms,'not a known term xyz'),[]);
+  assert.deepEqual(searchTerms({lessons:[]},iosTerms,'invariant'),[]);
+});
+test('glossary excludes quiz, feedback, private fields and unindexed definition words',()=>{
+  const terms=[{term:'A concept',aliases:'alias',lesson:'a',definition:'unindexed definition',answer:'secret',feedback:'hidden'}];
+  const sample={lessons:[{id:'a',title:'Lesson',evidence:'private evidence'}]};
+  assert.deepEqual(searchTerms(sample,terms,'secret'),[]);
+  assert.deepEqual(searchTerms(sample,terms,'hidden'),[]);
+  assert.deepEqual(searchTerms(sample,terms,'private evidence'),[]);
+  assert.deepEqual(searchTerms(sample,terms,'unindexed definition'),[]);
+  assert.deepEqual(Object.keys(searchTerms(sample,terms,'alias')[0]),['term','definition','lesson','title','section']);
 });

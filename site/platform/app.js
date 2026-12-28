@@ -11,7 +11,8 @@ import {mountOutbox} from '../content/outbox-lab.js';
 import {mountHTTP} from '../content/http-lab.js';
 import {practiceReview,reviewRoute,renderReview} from './review.js';
 import {reviewItems} from '../content/review-items.js';
-import {searchCurriculum,searchQuestions,lessonRoute,lessonHref,lessonSections,labHref} from './search.js';
+import {searchCurriculum,searchQuestions,searchTerms,sectionLabel,lessonRoute,lessonHref,lessonSections,labHref} from './search.js';
+import {iosTerms} from '../content/ios-terms.js';
 import {iosLabs} from '../content/ios-labs.js';
 import {mountIdentity} from '../content/identity-lab.js';
 import {mountActor} from '../content/actor-lab.js';
@@ -37,10 +38,11 @@ function nav(){
   if(q){
     const results=searchCurriculum(data,iosLabs,q);
     const questions=searchQuestions(data,q);
-    const count=results.labs.length+results.lessons.length+results.planned.length+questions.length;
-    $('search-status').textContent=count?count+' matching item'+(count===1?'':'s'):'No matching lessons, labs or questions. Try another term.';
+    const terms=searchTerms(data,iosTerms,q);
+    const count=results.labs.length+results.lessons.length+results.planned.length+questions.length+terms.length;
+    $('search-status').textContent=count?count+' matching item'+(count===1?'':'s'):'No matching lessons, labs, terms or questions. Try another term.';
     const group=(label,items,render)=>items.length?`<section class="search-group" aria-label="${label}"><h3>${label}</h3>${items.map(render).join('')}</section>`:'';
-    nav.innerHTML=group('Interactive labs',results.labs,l=>`<a href="${esc(labHref(l))}">${esc(l.title)}</a>`)+group('Lessons',results.lessons,l=>`<a href="#${esc(l.id)}">${esc(l.title)}</a>`)+group('Knowledge checks',questions,q=>`<a class="search-question" href="${esc(lessonHref(q.lesson,'analyze'))}"><span>${esc(q.question)}</span><small>${esc(q.title)} · Analyze</small></a>`)+group('Planned topics',results.planned,t=>`<p class="muted"><small>${esc(t.title)} · planned</small></p>`);
+    nav.innerHTML=group('Interactive labs',results.labs,l=>`<a href="${esc(labHref(l))}">${esc(l.title)}</a>`)+group('Lessons',results.lessons,l=>`<a href="#${esc(l.id)}">${esc(l.title)}</a>`)+group('Swift and iOS terms',terms,t=>`<a class="search-term" href="#${esc(t.lesson)}/${esc(t.section)}"><strong>${esc(t.term)}</strong><span>${esc(t.definition)}</span><small>${esc(t.title)} · ${esc(sectionLabel(t.section))}</small></a>`)+group('Knowledge checks',questions,q=>`<a class="search-question" href="${esc(lessonHref(q.lesson,'analyze'))}"><span>${esc(q.question)}</span><small>${esc(q.title)} · Analyze</small></a>`)+group('Planned topics',results.planned,t=>`<p class="muted"><small>${esc(t.title)} · planned</small></p>`);
     return;
   }
   $('search-status').textContent='';
@@ -118,4 +120,4 @@ function render(){nav();const {id,section:currentSection}=lessonRoute(location.h
   });
   return;
 }activeLesson=null;sectionController=null;if(id==='playground'){playground();return;}if(interview){renderInterview(main,data,state,interview,interviewLenses,interviewGuides,esc,save,href=>location.hash=href);return;}if(review){renderReview(main,data,state,review.selected,reviewItems,esc,save);}else if(id==='diagnostic'){const candidate=data.lessons.find(l=>!state['diagnostic:'+l.id]?.attempts);main.innerHTML='<h1>Diagnostic</h1><p>One item per pilot lesson. These checks identify starting points, not professional competence.</p>'+ (candidate?quiz(candidate,'diagnostic:'+candidate.id)+'<button id="next">Next question</button>':data.lessons.map(l=>`<p>${link(l)} — ${state['diagnostic:'+l.id]?.review?.correct?'revisit through coding evidence':'priority remediation'}</p>`).join(''));if(candidate){attachQuiz(candidate,'diagnostic:'+candidate.id);$('next').onclick=()=>{if(state['diagnostic:'+candidate.id]?.attempts)render();else $('next').textContent='Answer first';};}}else if(project){renderProjects(main,data,state,project,esc,save);}else if(incident){renderIncidents(main,data,incident,incidentAttempts,esc);}else home();}
-try{const r=await fetch('./content/ios.json');if(!r.ok)throw Error(r.status);data=await r.json();$('role').innerHTML=data.roles.map(r=>`<option value="${esc(r.id)}">${esc(r.title)}</option>`).join('');$('role').value=state.role||data.roles[0].id;$('role').onchange=()=>{state.role=$('role').value;save();render();};$('search').oninput=nav;setupStudio();$('nav').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.hash===location.hash&&data.lessons.some(l=>l.id===lessonRoute(a.hash).id)){e.preventDefault();render();main.focus({preventScroll:true});window.scrollTo(0,0);}});document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();main.focus();});addEventListener('hashchange',()=>{render();main.focus({preventScroll:true});window.scrollTo(0,0);});render();}catch(e){main.textContent='Curriculum could not load. Serve the site over HTTP and reload.';}
+try{const r=await fetch('./content/ios.json');if(!r.ok)throw Error(r.status);data=await r.json();$('role').innerHTML=data.roles.map(r=>`<option value="${esc(r.id)}">${esc(r.title)}</option>`).join('');$('role').value=state.role||data.roles[0].id;$('role').onchange=()=>{state.role=$('role').value;save();render();};$('search').oninput=nav;setupStudio(hash=>{if(location.hash!==hash)history.pushState(null,'',hash);render();main.focus({preventScroll:true});window.scrollTo(0,0);});document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();main.focus();});addEventListener('hashchange',()=>{render();main.focus({preventScroll:true});window.scrollTo(0,0);});render();}catch(e){main.textContent='Curriculum could not load. Serve the site over HTTP and reload.';}
