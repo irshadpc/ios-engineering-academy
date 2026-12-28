@@ -102,3 +102,22 @@ test('optional binding preserves zero and overdrafts without inventing a balance
   assert.throws(()=>balanceTrace('pending','₹0'),RangeError);
   assert.throws(()=>balanceTrace('missing',''),RangeError);
 });
+
+import {refreshTrace} from '../site/content/balance-practice.js';
+
+test('a cache can expire while refreshing and a successful reply supersedes it',()=>{
+  for(const [age,event,expected] of [
+    [3,'timeout','cached'],[4,'timeout','retry'],
+    [3,'zero','zero'],[4,'zero','zero'],[3,'nil','unavailable'],[4,'nil','unavailable']
+  ]){
+    for(const guess of ['cached','retry','zero','unavailable']){
+      const trace=refreshTrace(age,event,guess);
+      assert.equal(trace.result,expected);
+      assert.equal(trace.matched,guess===expected);
+      assert.equal(trace.minutes,age+1);
+    }
+  }
+  assert.throws(()=>refreshTrace(3,'other','cached'),RangeError);
+  assert.throws(()=>refreshTrace(-1,'timeout','cached'),RangeError);
+  assert.throws(()=>refreshTrace(4,'timeout',''),RangeError);
+});

@@ -339,7 +339,7 @@ with sync_playwright() as p:
             assert lab.locator('.balance-review').is_hidden()
             guess.select_option('₹0')
             release.press('Enter')
-            assert 'Reconsider' in lab.locator('.balance-trace').inner_text()
+            assert 'Reconsider' in lab.locator('.first-load-trace').inner_text()
             assert lab.locator('#balance-result').inner_text()=='Unavailable'
             for key,expected in [('zero','₹0'),('debit','−₹25'),('failure','Retry')]:
                 event.select_option(key)
@@ -347,13 +347,32 @@ with sync_playwright() as p:
                 guess.select_option(expected)
                 release.press('Enter')
                 assert lab.locator('#balance-result').inner_text()==expected
-                assert 'Correct' in lab.locator('.balance-trace').inner_text()
+                assert 'Correct' in lab.locator('.first-load-trace').inner_text()
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-            lab.locator('.balance-trace').scroll_into_view_if_needed()
+            lab.locator('.first-load-trace').scroll_into_view_if_needed()
             page.screenshot(path=str(evidence/f'balance-{width}-{theme}.png'))
+            cache=lab.locator('.refresh-case')
+            advance=cache.get_by_role('button',name='Advance one minute')
+            predict=cache.get_by_label('Tile after one minute')
+            assert advance.is_disabled() and advance.bounding_box()['height']>=44
+            predict.select_option('cached')
+            advance.press('Enter')
+            assert 'Reconsider' in cache.inner_text()
+            assert cache.locator('strong').last.inner_text()=='Retry only'
+            cache.get_by_label('Refresh starts').select_option('3')
+            assert advance.is_disabled() and cache.locator('strong').last.inner_text()=='Waiting'
+            for outcome,choice,expected in [('timeout','cached','₹80'),('zero','zero','₹0'),('nil','unavailable','Unavailable')]:
+                cache.get_by_label('Refresh outcome').select_option(outcome)
+                predict.select_option(choice)
+                advance.press('Enter')
+                assert 'Correct' in cache.inner_text() and expected in cache.locator('strong').last.inner_text()
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            cache.locator('.balance-trace').scroll_into_view_if_needed()
+            page.screenshot(path=str(evidence/f'cached-balance-{width}-{theme}.png'))
             detail.get_by_role('button',name='Try again').press('Enter')
             page.locator('.revision-options button').first.press('Enter')
             assert event.input_value()=='missing' and release.is_disabled()
+            assert cache.is_hidden() and predict.input_value()==''
             page.reload()
             page.get_by_role('heading',name='Optionals and binding',exact=True).wait_for()
             assert lab.is_hidden() and page.evaluate("localStorage.getItem('uea-ios-v1')")==saved

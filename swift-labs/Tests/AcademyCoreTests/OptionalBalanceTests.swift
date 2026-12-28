@@ -39,4 +39,31 @@ final class OptionalBalanceTests: XCTestCase {
         let events: [Request] = [.loading, .failure, .loading, .success(0)]
         XCTAssertEqual(events.map(render), [.loading, .retry, .loading, .rupees(0)])
     }
+
+    private enum RefreshTile: Equatable {
+        case cached(rupees: Int, confirmedAt: Int)
+        case finished(Tile)
+    }
+
+    // Minutes since 09:00. The clock is an input so the boundary is deterministic.
+    private func finish(_ reply: Request, at minute: Int) -> RefreshTile {
+        let confirmedAt = 0
+        if case .failure = reply, minute - confirmedAt < 5 {
+            return .cached(rupees: 80, confirmedAt: confirmedAt)
+        }
+        return .finished(render(reply))
+    }
+
+    func testTimeoutDoesNotRenewTheCache() {
+        let starts = [3, 4]
+        let tiles = starts.map { finish(.failure, at: $0 + 1) }
+        XCTAssertEqual(tiles, [.cached(rupees: 80, confirmedAt: 0), .finished(.retry)])
+    }
+
+    func testSuccessReplacesEvenAnEligibleCache() {
+        for minute in [4, 5] {
+            XCTAssertEqual(finish(.success(nil), at: minute), .finished(.unavailable))
+            XCTAssertEqual(finish(.success(0), at: minute), .finished(.rupees(0)))
+        }
+    }
 }
