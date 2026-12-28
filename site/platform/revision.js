@@ -8,6 +8,7 @@ export function renderRevision(main,topics,id,esc){
   try{last=localStorage.getItem(key);}catch{}
   const topic=topics.find(t=>t.id===id)||topics.find(t=>t.id===last)||topics[0];
   const index=topics.indexOf(topic);
+  const [symptom,design,impact,check]=topic.system;
   const link=(t,label)=>t?'<a href="#swift/'+esc(t.id)+'">'+esc(label)+'</a>':'';
   main.innerHTML=`<div class="revision">
     <a href="#home">← Curriculum</a><h1>Swift revision</h1>
@@ -20,10 +21,24 @@ export function renderRevision(main,topics,id,esc){
       <section aria-labelledby="revision-title" class="card">
         <small>${esc(topic.track)} · Topic ${index+1} of ${topics.length}</small>
         <h2 id="revision-title">${esc(topic.title)}</h2>
+        <p class="system-symptom">${esc(symptom)}</p>
         <p>${esc(topic.question)}</p>
+        <p class="system-prompt">Predict what changes while the work is in progress. Choose an answer to see the system example.</p>
         <div class="revision-options">${topic.choices.map(c=>`<button type="button">${esc(c)}</button>`).join('')}</div>
         <p role="status" aria-atomic="true"></p>
         <div class="revision-detail" hidden>
+          <section class="system-example" aria-labelledby="system-title">
+            <h3 id="system-title">In a real system</h3>
+            <dl>
+              <dt>Where to use it</dt><dd>${esc(design)}</dd>
+              <dt>While work is in progress</dt><dd>${esc(impact)}</dd>
+            </dl>
+            <details>
+              <summary>How to verify it</summary>
+              <p>${esc(check)}</p>
+              <p>Record the event order and expected versus actual outcome. What would change your explanation? If stuck, share a minimal fake and a redacted trace with the component owner.</p>
+            </details>
+          </section>
           <h3>Try it in Swift</h3><p>${esc(topic.exercise)}</p>
           <p>Record your prediction, the actual output or diagnostic, and what you would change next.</p>
           <a href="${esc(topic.source)}">Read the source ↗</a>
@@ -45,6 +60,7 @@ export function renderRevision(main,topics,id,esc){
   });
   find('.revision-detail button').onclick=()=>{
     detail.hidden=true;status.textContent='';
+    find('.system-example details').open=false;
     buttons.forEach(b=>b.removeAttribute('aria-pressed'));buttons[0].focus();
   };
   try{localStorage.setItem(key,topic.id);}catch{}

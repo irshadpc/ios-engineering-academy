@@ -45,3 +45,17 @@ test('revision discovery ignores punctuation, track labels, assessment and draft
     assert.deepEqual(searchRevisionTopics([sample],q),[]);
   }
 });
+
+import {systemCases} from '../site/content/swift-system-cases.js';
+
+test('each revision route has a distinct symptom, design, in-flight example and reproducible check',()=>{
+  assert.deepEqual(Object.keys(systemCases).sort(),topics.map(t=>t.id).sort());
+  for(const topic of topics){
+    assert.equal(topic.system.length,4);
+    assert.ok(topic.system.every(text=>typeof text==='string'&&text.trim()));
+  }
+  for(let field=0;field<4;field++){
+    assert.equal(new Set(topics.map(t=>t.system[field])).size,topics.length);
+  }
+  assert.deepEqual(searchRevisionTopics(topics,'obsolete check'),[]);
+});
