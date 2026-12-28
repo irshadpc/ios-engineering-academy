@@ -436,7 +436,7 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
  .revision-tracks{display:block;max-height:70vh;overflow:auto;padding:.4rem}
  .revision-tracks h2{font-size:1rem}
  .revision-tracks a{padding:.45rem;border-radius:8px;font-size:.9rem}
- .revision label,.revision select{display:none}
+ .revision-layout>nav>label,.revision-layout>nav>select{display:none}
 }
 
 .revision .system-symptom{font-weight:600;line-height:1.45}

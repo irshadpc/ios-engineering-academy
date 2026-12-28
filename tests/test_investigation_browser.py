@@ -296,6 +296,7 @@ with sync_playwright() as p:
             prediction.press('Enter')
             trace=practice.locator('[aria-live]')
             assert 'Reconsider. Signed [1300]' in trace.inner_text()
+            assert practice.get_by_label("Change the first draft row").is_visible()
             practice.locator('select').select_option('replace')
             assert not trace.inner_text() and practice.locator('.snapshot-native').is_hidden()
             prediction.press('Enter')
