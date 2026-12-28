@@ -27,3 +27,21 @@ test('dispatch, suspension, ordering and continuation keys',()=>{
     assert.equal(checkChoice(t,t.choices.indexOf(expected)).matched,true);
   }
 });
+
+import {searchRevisionTopics} from '../site/platform/search.js';
+
+test('all revision titles lead with their own route and expose only navigation fields',()=>{
+  for(const {id,title,track} of topics){
+    assert.deepEqual(searchRevisionTopics(topics,title)[0],{id,title,track});
+  }
+  for(const q of ['protocol disp','task group','@main actor','nonescaping','objectivec','copy on write']){
+    assert.equal(searchRevisionTopics(topics,q).length,1,q);
+  }
+});
+
+test('revision discovery ignores punctuation, track labels, assessment and draft text',()=>{
+  const sample={id:'private',title:'Counters',track:'fundamentals',question:'secret',choices:['secret'],answer:'secret',why:'secret',exercise:'secret',draft:'secret'};
+  for(const q of ['','?!','private','fundamentals','secret','counter secret']){
+    assert.deepEqual(searchRevisionTopics([sample],q),[]);
+  }
+});

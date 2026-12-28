@@ -251,6 +251,29 @@ with sync_playwright() as p:
                 assert button.bounding_box()['height']>=44
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             page.screenshot(path=str(evidence/f'swift-revision-{width}-{theme}.png'))
+            page.keyboard.press('Control+k')
+            search=page.locator('#search')
+            search.fill('protocol disp')
+            target=page.locator('#nav .search-revision[href="#swift/dispatch"]')
+            target.wait_for()
+            assert target.locator('strong').inner_text()=='Protocol dispatch'
+            assert target.bounding_box()['height']>=44
+            links=page.locator('#nav .search-group a')
+            for _ in range(links.count()):
+                page.keyboard.press('ArrowDown')
+                if target.evaluate('e=>e===document.activeElement'):
+                    break
+            assert target.evaluate('e=>e===document.activeElement')
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.screenshot(path=str(evidence/f'revision-search-{width}-{theme}.png'))
+            page.keyboard.press('Enter')
+            page.wait_for_url('**/#swift/dispatch')
+            page.get_by_role('heading',name='Protocol dispatch',exact=True).wait_for()
+            assert detail.is_hidden()
+            page.reload()
+            page.get_by_role('heading',name='Protocol dispatch',exact=True).wait_for()
+            assert detail.is_hidden()
+            assert page.evaluate("localStorage.getItem('uea-ios-v1')")==saved
             page.close()
     if baseline.is_dir():
         for width in (390,1440):
