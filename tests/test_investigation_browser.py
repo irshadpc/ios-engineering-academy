@@ -286,6 +286,77 @@ with sync_playwright() as p:
             page.get_by_role('heading',name='Protocol dispatch',exact=True).wait_for()
             assert detail.is_hidden()
             assert page.evaluate("localStorage.getItem('uea-ios-v1')")==saved
+            page.goto('https://academy.test/#swift/value')
+            practice=page.locator('.revision-practice')
+            page.get_by_role('heading',name='Value vs reference types',exact=True).wait_for()
+            assert practice.is_hidden()
+            page.locator('.revision-options button').first.press('Enter')
+            prediction=practice.get_by_role('button',name='Predict 1250')
+            assert prediction.bounding_box()['height']>=44
+            prediction.press('Enter')
+            trace=practice.locator('.amount-result')
+            assert 'Reconsider. Signed [1300]' in trace.inner_text()
+            assert practice.get_by_label("Change the first draft row").is_visible()
+            practice.locator('select').select_option('replace')
+            assert not trace.inner_text() and practice.locator('.snapshot-native').is_hidden()
+            prediction.press('Enter')
+            assert 'Correct. Signed [1250]' in trace.inner_text()
+            refund=practice.get_by_role('region',name='Refund experiment')
+            assert refund.locator('table').is_hidden()
+            mira=refund.get_by_role('button',name='Predict Mira')
+            mira.press('Enter')
+            assert 'Reconsider' in refund.locator('[aria-live]').inner_text()
+            assert refund.locator('tbody tr:visible').count()==1
+            toggle=refund.get_by_role('checkbox')
+            toggle.press('Space')
+            assert toggle.is_checked() and not refund.locator('[aria-live]').inner_text()
+            mira.press('Enter')
+            assert 'Correct' in refund.locator('[aria-live]').inner_text()
+            assert refund.locator('tbody tr:visible').count()==2
+            assert refund.locator('tbody td').all_text_contents()==['1250 · Noor','1300 · Noor','1250 · Mira','1300 · Noor']
+            refund.locator('table').scroll_into_view_if_needed()
+            page.screenshot(path=str(evidence/f'refund-{width}-{theme}.png'))
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.screenshot(path=str(evidence/f'snapshot-{width}-{theme}.png'))
+            detail.get_by_role('button',name='Try again').press('Enter')
+            assert practice.is_hidden()
+            page.locator('.revision-options button').first.press('Enter')
+            assert not trace.inner_text() and practice.locator('select').input_value()=='edit'
+            prediction.press('Enter')
+            assert not toggle.is_checked() and refund.locator('table').is_hidden()
+            page.goto('https://academy.test/#swift')
+            page.get_by_role('heading',name='Value vs reference types',exact=True).wait_for()
+            assert page.evaluate("localStorage.getItem('uea-ios-v1')")==saved
+            page.goto('https://academy.test/#swift/optional')
+            page.get_by_role('heading',name='Optionals and binding',exact=True).wait_for()
+            lab=page.locator('.balance-case')
+            assert lab.is_hidden()
+            page.locator('.revision-options button').first.press('Enter')
+            release=lab.get_by_role('button',name='Release reply')
+            guess=lab.get_by_label('Predict the final tile')
+            event=lab.get_by_label('Choose a reply')
+            assert release.is_disabled() and release.bounding_box()['height']>=44
+            assert lab.locator('.balance-review').is_hidden()
+            guess.select_option('₹0')
+            release.press('Enter')
+            assert 'Reconsider' in lab.locator('.balance-trace').inner_text()
+            assert lab.locator('#balance-result').inner_text()=='Unavailable'
+            for key,expected in [('zero','₹0'),('debit','−₹25'),('failure','Retry')]:
+                event.select_option(key)
+                assert release.is_disabled() and lab.locator('.balance-review').is_hidden()
+                guess.select_option(expected)
+                release.press('Enter')
+                assert lab.locator('#balance-result').inner_text()==expected
+                assert 'Correct' in lab.locator('.balance-trace').inner_text()
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            lab.locator('.balance-trace').scroll_into_view_if_needed()
+            page.screenshot(path=str(evidence/f'balance-{width}-{theme}.png'))
+            detail.get_by_role('button',name='Try again').press('Enter')
+            page.locator('.revision-options button').first.press('Enter')
+            assert event.input_value()=='missing' and release.is_disabled()
+            page.reload()
+            page.get_by_role('heading',name='Optionals and binding',exact=True).wait_for()
+            assert lab.is_hidden() and page.evaluate("localStorage.getItem('uea-ios-v1')")==saved
             page.close()
     if baseline.is_dir():
         for width in (390,1440):
