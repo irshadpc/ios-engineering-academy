@@ -383,6 +383,30 @@ try:
                 assert 'outside your selected path' not in page.locator('.home-resume').inner_text()
                 assert '2 of 10 lessons in your selected path' in page.locator('.home-evidence').inner_text()
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                # A recorded in-path lesson still resumes exactly, while an independent next action is available.
+                follow=page.locator('.home-resume .home-path-next')
+                assert follow.get_attribute('href')=='#actors'
+                assert 'Next lesson without recorded evidence' in follow.inner_text()
+                assert follow.evaluate('e=>e.getBoundingClientRect().height>=44')
+                assert follow.evaluate('''e=>{
+                    const lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    const b=lum(getComputedStyle(e.closest('.card')).backgroundColor);
+                    return [...e.children].every(n=>{const a=lum(getComputedStyle(n).color);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;});
+                }''')
+                if width in (390,1440):
+                    page.screenshot(path=f'browser-evidence/path-continuation-{width}-{theme}.png')
+                follow.focus();page.keyboard.press('Shift+Tab');page.keyboard.press('Tab')
+                assert follow.evaluate('e=>e===document.activeElement&&e.matches(":focus-visible")')
+                follow.press('Enter')
+                page.wait_for_url('**/#actors')
+                page.get_by_role('heading',name='Actor isolation and reentrancy').wait_for()
+                page.goto('https://academy.test/#home')
+                page.locator('#resume-title').wait_for()
+                assert page.locator('.home-resume .action-primary').get_attribute('href')=='#actors'
+                assert page.locator('.home-path-next').count()==0
+                assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).arc.evidence")=='fixture'
+                assert page.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).values.evidence")=='fixture'
+                assert '2 of 10 lessons in your selected path' in page.locator('.home-evidence').inner_text()
         page.evaluate("(v)=>{if(v===null)localStorage.removeItem('uea-ios-v1');else localStorage.setItem('uea-ios-v1',v)}",saved_home_state)
         page.reload()
         print('PASS: Home prediction, reset, keyboard, touch targets, reduced motion, both themes, four widths and overflow; role-aware resume and path count')
