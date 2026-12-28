@@ -286,6 +286,33 @@ with sync_playwright() as p:
             page.get_by_role('heading',name='Protocol dispatch',exact=True).wait_for()
             assert detail.is_hidden()
             assert page.evaluate("localStorage.getItem('uea-ios-v1')")==saved
+            for route in ('closure','escape'):
+                page.goto('https://academy.test/#swift/'+route)
+                page.locator('#cap-mode').wait_for(state='attached')
+                assert detail.is_hidden()
+                page.locator('.revision-options button').first.press('Enter')
+                case=page.locator('[aria-label="Receipt callback"]')
+                run=case.get_by_role('button',name='Replay export')
+                guess=case.locator('#cap-guess')
+                assert run.is_disabled() and run.bounding_box()['height']>=44
+                guess.select_option(label='₹100')
+                run.press('Enter')
+                assert 'Reconsider' in case.inner_text() and 'Receipts sent · ₹150' in case.inner_text()
+                case.locator('#cap-mode').select_option('snapshot')
+                assert run.is_disabled() and case.locator('ol').count()==0
+                guess.select_option(label='₹100')
+                run.press('Enter')
+                assert 'Correct' in case.inner_text() and 'Receipts sent · ₹100' in case.inner_text()
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                case.locator('ol').scroll_into_view_if_needed()
+                page.screenshot(path=str(evidence/f'callback-{route}-{width}-{theme}.png'))
+                case.locator('#cap-end').select_option('cancel')
+                guess.select_option(label='None')
+                run.press('Enter')
+                assert 'Correct' in case.inner_text() and 'Receipts sent · None' in case.inner_text()
+                detail.get_by_role('button',name='Try again').press('Enter')
+                assert detail.is_hidden() and guess.input_value()==''
+                assert page.evaluate("localStorage.getItem('uea-ios-v1')")==saved
             page.goto('https://academy.test/#swift/await')
             page.get_by_role('heading',name='async/await',exact=True).wait_for()
             experiment=page.locator('.revision-practice')

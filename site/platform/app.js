@@ -25,6 +25,8 @@ import {mountCopyOnWrite} from './copy-on-write.js';
 import {mountOwnership} from './ownership.js';
 import {setupStudio,markRoute,segmentLesson} from './studio.js';
 import {nextReview,prerequisites,grade,replay,recordLessonEvidence} from './engine.js';
+import {attachCapturePractice} from "../content/capture-practice.js";
+attachCapturePractice(topics);
 const $=id=>document.getElementById(id), main=$('main');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let data,state={};try{state=JSON.parse(localStorage.getItem('uea-ios-v1')||'{}');if(!state||Array.isArray(state)||typeof state!=='object')state={};}catch{};
