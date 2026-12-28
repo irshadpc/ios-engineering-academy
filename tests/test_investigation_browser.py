@@ -327,6 +327,36 @@ with sync_playwright() as p:
             page.goto('https://academy.test/#swift')
             page.get_by_role('heading',name='Value vs reference types',exact=True).wait_for()
             assert page.evaluate("localStorage.getItem('uea-ios-v1')")==saved
+            page.goto('https://academy.test/#swift/optional')
+            page.get_by_role('heading',name='Optionals and binding',exact=True).wait_for()
+            lab=page.locator('.balance-case')
+            assert lab.is_hidden()
+            page.locator('.revision-options button').first.press('Enter')
+            release=lab.get_by_role('button',name='Release reply')
+            guess=lab.get_by_label('Predict the final tile')
+            event=lab.get_by_label('Choose a reply')
+            assert release.is_disabled() and release.bounding_box()['height']>=44
+            assert lab.locator('.balance-review').is_hidden()
+            guess.select_option('₹0')
+            release.press('Enter')
+            assert 'Reconsider' in lab.locator('.balance-trace').inner_text()
+            assert lab.locator('#balance-result').inner_text()=='Unavailable'
+            for key,expected in [('zero','₹0'),('debit','−₹25'),('failure','Retry')]:
+                event.select_option(key)
+                assert release.is_disabled() and lab.locator('.balance-review').is_hidden()
+                guess.select_option(expected)
+                release.press('Enter')
+                assert lab.locator('#balance-result').inner_text()==expected
+                assert 'Correct' in lab.locator('.balance-trace').inner_text()
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            lab.locator('.balance-trace').scroll_into_view_if_needed()
+            page.screenshot(path=str(evidence/f'balance-{width}-{theme}.png'))
+            detail.get_by_role('button',name='Try again').press('Enter')
+            page.locator('.revision-options button').first.press('Enter')
+            assert event.input_value()=='missing' and release.is_disabled()
+            page.reload()
+            page.get_by_role('heading',name='Optionals and binding',exact=True).wait_for()
+            assert lab.is_hidden() and page.evaluate("localStorage.getItem('uea-ios-v1')")==saved
             page.close()
     if baseline.is_dir():
         for width in (390,1440):

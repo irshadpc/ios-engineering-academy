@@ -86,3 +86,19 @@ test('replacing a payment isolates its amount but a reused payee can still chang
   assert.throws(()=>refundTrace(false,''),RangeError);
   assert.throws(()=>refundTrace('false','Mira'),RangeError);
 });
+
+import {balanceTrace,mountBalance} from '../site/content/balance-practice.js';
+
+test('optional binding preserves zero and overdrafts without inventing a balance',()=>{
+  assert.equal(topics.find(t=>t.id==='optional').mountPractice,mountBalance);
+  for(const [event,result] of Object.entries({missing:'Unavailable',zero:'₹0',debit:'−₹25',failure:'Retry'})){
+    for(const guess of ['Loading','Unavailable','₹0','−₹25','Retry']){
+      const trace=balanceTrace(event,guess);
+      assert.deepEqual(trace.states,['Loading',result]);
+      assert.equal(trace.correct,result===guess);
+      assert.ok(trace.reason.length);
+    }
+  }
+  assert.throws(()=>balanceTrace('pending','₹0'),RangeError);
+  assert.throws(()=>balanceTrace('missing',''),RangeError);
+});
