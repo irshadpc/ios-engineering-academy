@@ -222,6 +222,34 @@ with sync_playwright() as p:
             page.locator('#revision-title').wait_for()
             saved=page.evaluate("localStorage.getItem('uea-ios-v1')")
             assert page.locator('#revision-topic option').count()==26
+            page.goto('https://academy.test/#swift/access')
+            page.get_by_role('heading',name='Access control',exact=True).wait_for()
+            wallet=page.locator('[aria-label="Wallet client"]')
+            assert wallet.is_hidden()
+            page.locator('.revision-options button').first.press('Enter')
+            check=wallet.get_by_role('button',name='Check client')
+            selection=wallet.locator('#wallet-operation')
+            prediction=wallet.locator('#wallet-guess')
+            assert check.is_disabled() and check.bounding_box()['height']>=44
+            prediction.select_option(label='60')
+            check.press('Enter')
+            assert 'Reconsider. Build fails.' in wallet.inner_text()
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            for action,answer in [('pending','Build fails'),('read','100'),('debit','60'),('over','100')]:
+                selection.select_option(action)
+                assert check.is_disabled() and wallet.locator('.wallet-review').is_hidden()
+                prediction.select_option(label=answer)
+                check.press('Enter')
+                assert 'Correct.' in wallet.inner_text()
+            assert 'guard rejects 120' in wallet.inner_text()
+            wallet.locator('[aria-live]').scroll_into_view_if_needed()
+            page.screenshot(path=str(evidence/f'wallet-{width}-{theme}.png'))
+            page.locator('.revision-detail').get_by_role('button',name='Try again').press('Enter')
+            assert wallet.is_hidden() and selection.input_value()=='write' and prediction.input_value()==''
+            page.goto('https://academy.test/#swift')
+            page.reload()
+            page.get_by_role('heading',name='Access control',exact=True).wait_for()
+            assert wallet.is_hidden() and page.evaluate("localStorage.getItem('uea-ios-v1')")==saved
             if width<1100:
                 page.select_option('#revision-topic','dispatch')
             else:

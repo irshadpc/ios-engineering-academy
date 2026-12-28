@@ -14,6 +14,7 @@ import {mountHTTP} from '../content/http-lab.js';
 import {practiceReview,reviewRoute,renderReview} from './review.js';
 import {reviewItems} from '../content/review-items.js';
 import {searchCurriculum,searchQuestions,searchTerms,searchRevisionTopics,sectionLabel,lessonRoute,lessonHref,lessonSections,labHref} from './search.js';
+import {mountAccess} from '../content/access-practice.js';
 import {iosTerms} from '../content/ios-terms.js';
 import {iosLabs} from '../content/ios-labs.js';
 import {mountIdentity} from '../content/identity-lab.js';
@@ -27,6 +28,7 @@ import {setupStudio,markRoute,segmentLesson} from './studio.js';
 import {nextReview,prerequisites,grade,replay,recordLessonEvidence} from './engine.js';
 const $=id=>document.getElementById(id), main=$('main');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+topics.find(topic=>topic.id==='access').mountPractice=mountAccess;
 let data,state={};try{state=JSON.parse(localStorage.getItem('uea-ios-v1')||'{}');if(!state||Array.isArray(state)||typeof state!=='object')state={};}catch{};
 function save(snapshot=state){try{localStorage.setItem('uea-ios-v1',JSON.stringify(snapshot));return true;}catch{return false;}}
 function set(id,patch){state[id]={...state[id],...patch};save();}
