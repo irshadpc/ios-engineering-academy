@@ -8,6 +8,7 @@ import {interviewLenses,interviewGuides} from '../content/interview-guides.js';
 import {selectedIncident,renderIncidents} from './incident-studio.js';
 import {mountBoundary} from '../content/boundary-lab.js';
 import {mountFrame} from '../content/frame-lab.js';
+import {mountDraftApproval} from '../content/draft-approval.js';
 import {mountTesting} from '../content/testing-lab.js';
 import {mountOutbox} from '../content/outbox-lab.js';
 import {mountHTTP} from '../content/http-lab.js';
@@ -61,6 +62,7 @@ function home(){
   const investigation=iosLabs.find(l=>l.directory?.group==='investigation'&&data.lessons.some(lesson=>lesson.id===l.lesson));
   renderHome(main,data,state,$('role').value,esc,iosLabs,next&&investigation?{href:labHref(investigation),label:'Resume investigation',detail:next}:null);
 }
+topics.find(topic=>topic.id==='reentry').mountPractice=mountDraftApproval;
 function lesson(l){
   const missing=prerequisites(l,state);
   const module=data.modules.find(m=>m.id===l.module);
