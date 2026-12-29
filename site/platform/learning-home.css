@@ -100,3 +100,9 @@ html[data-theme=dark] body:has(.academy-home){
   .academy-home .home-kicker{font-size:.66rem}
   .academy-home .home-module{gap:.5rem}
 }
+.hero-art{max-width:198px;justify-self:center;width:100%}
+.path-meter{display:flex;gap:4px;margin:1.4rem 0 .65rem}
+.path-meter span{flex:1;height:9px;border-radius:3px;background:var(--rule)}
+.path-meter .saved{background:var(--graph)}
+.path-meter .current{background:var(--surface);border:2px solid var(--tint)}
+@media(max-width:600px){.hero-art{max-width:86px}.lesson-intro{grid-template-columns:1fr 86px}}

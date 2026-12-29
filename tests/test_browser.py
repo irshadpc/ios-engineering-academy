@@ -884,6 +884,10 @@ try:
                 first=page.locator('article.home-module').filter(has=page.get_by_role('heading',name='First principles & tooling'))
                 assert first.locator('progress').get_attribute('value')=='1'
                 assert first.locator('progress').get_attribute('max')=='1'
+                steps=first.locator('.mechanism-steps')
+                assert steps.locator('ol').is_hidden()
+                steps.locator('summary').press('Enter')
+                assert steps.locator('ol').is_visible()
                 assert first.locator('.module-mechanism ol li').all_inner_texts()==['Original amount: 1250','Copy: 1250','Change copy: 1500','Original still 1250']
                 assert first.locator('.module-lessons a').count()==1
                 assert 'Evidence saved' in first.locator('.module-lessons a').inner_text()

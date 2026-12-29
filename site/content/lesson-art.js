@@ -19,3 +19,17 @@ const drawings={
 export function lessonArt(id){
   return Object.hasOwn(drawings,id)?`<svg class="lesson-art" viewBox="0 0 280 112" aria-hidden="true" focusable="false" stroke-linejoin="round" stroke-linecap="round">${drawings[id]}</svg>`:'';
 }
+
+// Overlapping editor panes, kept separate from the factual module figures.
+export const swiftMark=`<svg viewBox="0 0 200 140" class="lesson-art" aria-hidden="true">
+  <g transform="rotate(10 127 61)">
+    <rect x="76" y="15" width="109" height="94" rx="16" fill="var(--ink-wash)" stroke="currentColor" stroke-width="1.6"/>
+    <path d="M96 35h34m8 0h23m-61 15h53m-12 16h23m-25 15h13" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(-8 78 80)">
+    <rect x="13" y="31" width="119" height="96" rx="16" fill="#db542b" stroke="#95351e" stroke-width="1.4"/>
+    <path d="M13 53h119" stroke="#9c3519"/>
+    <path d="M28 42h1m8 0h1m8 0h1" stroke="#fff0dd" stroke-width="5" stroke-linecap="round"/>
+    <path d="M51 75 36 89l15 13m43-27 15 14-15 13M79 68l-13 41" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>`;

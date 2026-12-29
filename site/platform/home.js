@@ -1,4 +1,4 @@
-import {lessonArt} from '../content/lesson-art.js';
+import {lessonArt,swiftMark} from '../content/lesson-art.js';
 import {lessonHref,validSection,sectionLabel,lessonSections,labHref} from './search.js';
 import {copyOnWrite} from './copy-on-write.js';
 import {reviewGroups} from './review.js';
@@ -69,7 +69,7 @@ export function renderHome(main, data, state, roleId, esc, labs = [], investigat
             <div><p class="home-kicker">Swift / iOS</p>
               <p class="lesson-lead">${resumed?'Pick up where you left off.':'Learn Swift by tracing what changes.'}</p>
             </div>
-            <div class="hero-art">${lessonArt(resume.id)}</div>
+            <div class="hero-art">${swiftMark}</div>
           </div>
           <div class="lesson-entry">
           <p class="home-kicker">${resumed ? 'Continue learning' : pathComplete ? 'Revisit your path' : 'Start learning'} · Module ${esc(resume.module)}</p>
@@ -106,6 +106,7 @@ copy.<em>append</em>(<strong>250</strong>)</code></pre>
             <h2>Your progress</h2>
             <div><strong>${completed} of ${total}</strong> lessons with recorded evidence</div>
             <progress value="${completed}" max="${total}" aria-label="Lessons with learner-recorded evidence"></progress>
+            <div class="path-meter" aria-hidden="true">${modules.flatMap(m=>m.availableTopics.map(t=>`<span class="${state[t.lesson]?.evidence?'saved':t.lesson===resume.id?'current':''}"></span>`)).join('')}</div>
             <small>${pathRecorded} of ${pathTotal} lessons in your selected path have recorded evidence. Saved locally. Evidence is self-reported.</small>
           </div>
           ${revision ? `<nav class="home-revision" aria-label="Swift revision">
