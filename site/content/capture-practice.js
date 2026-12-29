@@ -1,26 +1,20 @@
 // Single-threaded conceptual model of ExportCallbackTests.
 export function exportReceipt(mode,cancel){
+  if(!['live','snapshot','inline'].includes(mode)||typeof cancel!=='boolean')
+    throw new RangeError('Choose a supported callback mode and a boolean cancellation state');
   let amount=100;
   const submitted=amount;
   const sent=[];
-  function deliver(){
-    const action=pending;
-    pending=null;
-    action?.();
-  }
+  function deliver(){ const action=pending; pending=null; action?.(); }
   let pending=mode==='snapshot'?()=>sent.push(submitted):()=>sent.push(amount);
   if(mode==='inline')deliver();
   amount=150;
   if(cancel)pending=null;
-  deliver();
-  deliver();
+  deliver(); deliver();
   return sent;
 }
-
 export function attachCapturePractice(topics){
-  for(const topic of topics){
-    if(['closure','escape'].includes(topic.id))topic.mountPractice=mountCapture;
-  }
+  for(const topic of topics) if(['closure','escape'].includes(topic.id))topic.mountPractice=mountCapture;
 }
 function mountCapture(host){
   host.innerHTML=`<section class="balance-case" aria-label="Receipt callback">
@@ -38,17 +32,13 @@ function mountCapture(host){
     <section class="capture-review" hidden>
       <h4>Reproduce it in Swift</h4>
       <p>Write a preview function that calls its parameter immediately. Then build a one-shot exporter with a stored @escaping callback. Try removing @escaping. Which assignment does the compiler reject?</p>
-      <p>Compare your trace with <code>ExportCallbackTests</code> using <code>swift test --filter ExportCallbackTests</code> in swift-labs. Record the actual amount and call count. Revise your explanation and choose the next test.</p>
+      <p>Compare your trace with ExportCallbackTests using swift test --filter ExportCallbackTests in swift-labs. Record the actual amount and call count. Revise your explanation and choose the next test.</p>
       <p>Now replace the integer with a mutable class. What must you copy to freeze the amount? For concurrent signals, explain how you would serialize access. If duplicates persist, pause automatic retries and share the synthetic event order and call counts with the export owner.</p>
     </section>
   </section>`;
   const [mode,end,guess]=host.querySelectorAll('select');
   const button=host.querySelector('button'),result=host.querySelector('[aria-live]'),review=host.querySelector('.capture-review');
-  function clear(){
-    result.replaceChildren();
-    review.hidden=true;
-    button.disabled=!guess.value;
-  }
+  function clear(){result.replaceChildren();review.hidden=true;button.disabled=!guess.value;}
   mode.onchange=end.onchange=()=>{guess.value='';clear();};
   guess.onchange=clear;
   button.onclick=()=>{
@@ -62,12 +52,9 @@ function mountCapture(host){
     message.textContent=(guess.value===actual?'Correct. ':'Reconsider. ')+reason;
     const trace=document.createElement('ol');
     for(const event of [inline?'Sent ₹100 immediately':'Stored callback at ₹100','Edited draft to ₹150',cancel?'Cancelled pending work':'Kept current state','First finish · '+(!inline&&sent?actual:'no send'),'Second finish · no callback left']){
-      const item=document.createElement('li');
-      item.textContent=event;
-      trace.append(item);
+      const item=document.createElement('li');item.textContent=event;trace.append(item);
     }
-    const summary=document.createElement('strong');
-    summary.textContent='Receipts sent · '+actual;
+    const summary=document.createElement('strong');summary.textContent='Receipts sent · '+actual;
     result.replaceChildren(summary,trace,message);
     if(!inline&&!cancel)result.append('First finish removes the callback before invoking it. A duplicate signal finds nothing to call.');
     review.hidden=false;
