@@ -7,6 +7,7 @@ mkdir -p "$work/Sources" "$work/Tests"
 cp "$root/swift-labs/Package.swift" "$work/"
 cp -R "$root/swift-labs/Sources/AcademyCore" "$work/Sources/"
 cp -R "$root/swift-labs/Tests/AcademyCoreTests" "$work/Tests/"
+bash "$root/tests/check_sendable.sh"
 (cd "$work" && swift build && swift test list)
 if (cd "$work" && swift test); then echo 'Unexpected: starter passed all tests'; exit 1; fi
 cp "$root/solutions/AcademyCore.swift" "$work/Sources/AcademyCore/AcademyCore.swift"

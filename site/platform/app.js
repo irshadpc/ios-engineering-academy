@@ -3,6 +3,7 @@ import {renderRevision} from './revision.js';
 import {mountPerformanceEvidence} from '../content/performance-evidence.js';
 import {mountSecurity} from '../content/security-lab.js';
 import {mountSearchInvestigation,investigationResume} from '../content/search-investigation.js';
+import {mountSendable} from '../content/sendable-practice.js';
 import {interviewRoute,renderInterview} from './interview.js';
 import {interviewLenses,interviewGuides} from '../content/interview-guides.js';
 import {selectedIncident,renderIncidents} from './incident-studio.js';
@@ -56,6 +57,7 @@ function nav(){
     return `<details ${topics.some(t=>t.lesson===current)?'open':''}><summary>${m.id} · ${esc(m.title)}</summary>${topics.map(t=>t.lesson?`<a ${current===t.lesson?'aria-current="page"':''} href="#${esc(t.lesson)}">${esc(t.title)} ${state[t.lesson]?.evidence?'✓':''}</a>`:`<p class="muted"><small>${esc(t.title)} · planned</small></p>`).join('')}</details>`;
   }).join('');
 }
+for(const topic of topics)if(['sendable','swift6'].includes(topic.id))topic.mountPractice=mountSendable;
 function home(){
   const next=investigationResume(state.searchInvestigation);
   const investigation=iosLabs.find(l=>l.directory?.group==='investigation'&&data.lessons.some(lesson=>lesson.id===l.lesson));
