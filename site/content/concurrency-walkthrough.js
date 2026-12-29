@@ -1,3 +1,4 @@
+import {mountFailure} from './refresh-failure.js';
 // One deliberately controlled schedule, never a timing or thread simulation.
 const cases=['stay','switch','cancel'];
 const guesses=['frozen','always','check'];
@@ -87,6 +88,7 @@ let pair = await (amount, count)</code></pre>
           <p>Now receipts require a token returned by balance. Which line must wait? Defend the extra work of parallel reads or revert to consecutive calls if they depend on each other.</p>
         </div>
       </section>
+      <details class="failure-lab"></details>
       <h3>Try to break the rule</h3>
       <p>Change only the screen action and replay. Write the first step where the two traces differ. Which observation rules out a frozen UI? What would you test next?</p>
       <details><summary>What runs under the hood?</summary>
@@ -115,11 +117,13 @@ let pair = await (amount, count)</code></pre>
   }
   prediction.onchange=()=>{updateComparison();render();};
   compare.onclick=()=>{updateComparison(true);render();};
+  const failure=mountFailure(find('.failure-lab'),render);
   let step=-1;
   try{
     const saved=JSON.parse(localStorage.getItem(key));
     if(saved&&cases.includes(saved.action)&&guesses.includes(saved.guess)&&Number.isInteger(saved.step)&&saved.step>=0&&saved.step<6){
       action.value=saved.action;guess.value=saved.guess;step=saved.step;
+      if(step===5)failure.restore(saved.failure);
       if(step===5 && ['both','children','neither'].includes(saved.comparison)){
         prediction.value=saved.comparison;
         updateComparison(true);
@@ -127,7 +131,7 @@ let pair = await (amount, count)</code></pre>
     }
   }catch{}
   function render(){
-    if(step!==5){prediction.value='';updateComparison();}
+    if(step!==5){failure.reset();prediction.value='';updateComparison();}
     back.disabled=step<=0;
     next.disabled=!guess.value||step===5;
     next.textContent=step<0?'Start trace':step===5?'Finished':'Next step';
@@ -135,7 +139,7 @@ let pair = await (amount, count)</code></pre>
     find('.flow-more').hidden=step!==5;
     try{
       if(step<0)localStorage.removeItem(key);
-      else localStorage.setItem(key,JSON.stringify({action:action.value,guess:guess.value,step,comparison:result.hidden?null:prediction.value}));
+      else localStorage.setItem(key,JSON.stringify({action:action.value,guess:guess.value,step,failure:failure.snapshot(),comparison:result.hidden?null:prediction.value}));
     }catch{}
     if(step<0)return;
     const [title,screen,parent,balance,receipts,why,code]=refreshStory(action.value)[step];
