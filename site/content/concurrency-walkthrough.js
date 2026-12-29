@@ -29,6 +29,16 @@ export function refreshStory(action){
   ];
 }
 
+export function compareStarts(prediction){
+  const feedback={
+    both:'Reconsider. An await can let other tasks run, but the next line in this task still needs the first call to return.',
+    neither:'Reconsider. Starting a child and waiting for its value are separate decisions. The parent can start both before it needs either value.',
+    children:'Correct. The two child declarations make both reads eligible to run independently.'
+  };
+  if(!Object.hasOwn(feedback,prediction))throw new RangeError('Choose a start order');
+  return feedback[prediction];
+}
+
 export function mountWalkthrough(host){
   host.innerHTML=`<article class="runbook" aria-labelledby="flow-title">
     <small>Swift concurrency · Conceptual walkthrough</small>
@@ -54,6 +64,29 @@ export function mountWalkthrough(host){
     </div>
     <div class="flow-nav"><button type="button" disabled>Back</button><button type="button" class="action-primary" disabled>Start trace</button><button type="button">Reset</button></div>
     <div class="flow-more" hidden>
+      <section aria-labelledby="starts-title">
+        <h3 id="starts-title">Why did the receipt request start late?</h3>
+        <p>Two independent reads should overlap. Instead the network log shows the receipt request starting after the balance returns. Is the server slow, or did the app wait to ask?</p>
+        <p>Keep A selected. Hold the balance reply in a fake and log entry into each read. Change only how the reads start.</p>
+        <pre tabindex="0" aria-label="Consecutive calls"><code>let amount = await balance()
+let count = await receipts()</code></pre>
+        <pre tabindex="0" aria-label="Child tasks"><code>async let amount = balance()
+async let count = receipts()
+let pair = await (amount, count)</code></pre>
+        <label for="starts-guess">Which version can enter receipts() while balance() is still waiting?</label>
+        <select id="starts-guess"><option value="">Predict a trace</option><option value="both">Both versions</option><option value="children">Only async let</option><option value="neither">Neither version</option></select>
+        <button type="button" class="action-primary" disabled>Compare starts</button>
+        <p role="status"></p>
+        <div hidden>
+          <dl aria-label="Before releasing the balance">
+            <div><dt>Two awaits</dt><dd>Balance waiting · receipts not called</dd></div>
+            <div><dt>Two children</dt><dd>Balance waiting · receipts can reply 3</dd></div>
+          </dl>
+          <p>Release ₹80. Only now can the first version ask for receipts. Both can end at ₹80 and 3 receipts. A final screenshot misses the difference. Overlap permits progress without promising two threads or a speedup.</p>
+          <p>Run <code>swift test --filter RefreshFlowTests</code> in swift-labs. Record which read entered before release, revise your diagnosis and name the next log you need. If the request already started, investigate response time with a sanitized trace.</p>
+          <p>Now receipts require a token returned by balance. Which line must wait? Defend the extra work of parallel reads or revert to consecutive calls if they depend on each other.</p>
+        </div>
+      </section>
       <h3>Try to break the rule</h3>
       <p>Change only the screen action and replay. Write the first step where the two traces differ. Which observation rules out a frozen UI? What would you test next?</p>
       <details><summary>What runs under the hood?</summary>
@@ -72,15 +105,29 @@ export function mountWalkthrough(host){
   </article>`;
   const find=s=>host.querySelector(s);
   const action=find('#flow-action'),guess=find('#flow-guess');
-  const [back,next,reset]=host.querySelectorAll('button');
+  const [back,next,reset]=host.querySelectorAll('.flow-nav button');
+  const prediction=find('#starts-guess'),compare=find('.flow-more section button');
+  const feedback=find('.flow-more section [role=status]'),result=find('.flow-more section > div');
+  function updateComparison(reveal=false){
+    compare.disabled=!prediction.value;
+    feedback.textContent=reveal?compareStarts(prediction.value):'';
+    result.hidden=!reveal;
+  }
+  prediction.onchange=()=>{updateComparison();render();};
+  compare.onclick=()=>{updateComparison(true);render();};
   let step=-1;
   try{
     const saved=JSON.parse(localStorage.getItem(key));
     if(saved&&cases.includes(saved.action)&&guesses.includes(saved.guess)&&Number.isInteger(saved.step)&&saved.step>=0&&saved.step<6){
       action.value=saved.action;guess.value=saved.guess;step=saved.step;
+      if(step===5 && ['both','children','neither'].includes(saved.comparison)){
+        prediction.value=saved.comparison;
+        updateComparison(true);
+      }
     }
   }catch{}
   function render(){
+    if(step!==5){prediction.value='';updateComparison();}
     back.disabled=step<=0;
     next.disabled=!guess.value||step===5;
     next.textContent=step<0?'Start trace':step===5?'Finished':'Next step';
@@ -88,7 +135,7 @@ export function mountWalkthrough(host){
     find('.flow-more').hidden=step!==5;
     try{
       if(step<0)localStorage.removeItem(key);
-      else localStorage.setItem(key,JSON.stringify({action:action.value,guess:guess.value,step}));
+      else localStorage.setItem(key,JSON.stringify({action:action.value,guess:guess.value,step,comparison:result.hidden?null:prediction.value}));
     }catch{}
     if(step<0)return;
     const [title,screen,parent,balance,receipts,why,code]=refreshStory(action.value)[step];
@@ -100,7 +147,7 @@ export function mountWalkthrough(host){
       const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
       dt.textContent=label;dd.textContent=value;row.append(dt,dd);diagram.append(row);
     }
-    find('code').textContent=code;
+    find('.flow-panel code').textContent=code;
     find('.flow-why').textContent=why;
     find('.flow-feedback').textContent=step!==5?'':({frozen:'Reconsider. A suspended task leaves the main actor available for other events.',always:'Reconsider. A valid result can belong to an old screen.',check:'Correct. Isolation protects access. The final check protects relevance.'})[guess.value];
   }

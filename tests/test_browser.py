@@ -77,6 +77,8 @@ try:
                 for _ in range(4):
                     next_step.press('Enter')
                 assert 'B selected' in book.inner_text()
+                assert book.locator('.flow-panel code').inner_text()=='selected = "B"'
+                assert book.locator('details code').first.text_content()=='async'
                 flow.reload()
                 book.wait_for()
                 assert 'Step 4 of 6' in book.inner_text() and guess.input_value()=='frozen'
@@ -93,6 +95,29 @@ try:
                         next_step.press('Enter')
                     assert expected in book.inner_text() and 'Correct.' in book.inner_text()
                     assert flow.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                choice=book.locator('#starts-guess')
+                compare=book.get_by_role('button',name='Compare starts')
+                trace=book.locator('[aria-label="Before releasing the balance"]')
+                evidence_before=flow.evaluate("localStorage.getItem('uea-ios-v1')")
+                assert compare.is_disabled() and trace.is_hidden()
+                choice.select_option('both')
+                choice.focus()
+                choice.press('Tab')
+                assert compare.evaluate('b=>b===document.activeElement') and compare.bounding_box()['height']>=44
+                compare.press('Enter')
+                assert 'Reconsider' in book.locator('section [role=status]').inner_text()
+                assert 'receipts not called' in trace.inner_text()
+                choice.select_option('children')
+                assert trace.is_hidden()
+                compare.press('Enter')
+                flow.reload()
+                trace.wait_for()
+                assert choice.input_value()=='children' and 'Correct.' in book.locator('section [role=status]').inner_text()
+                assert 'receipts can reply 3' in trace.inner_text()
+                assert flow.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                assert flow.evaluate("localStorage.getItem('uea-ios-v1')")==evidence_before
+                trace.scroll_into_view_if_needed()
+                flow.screenshot(path=f'browser-evidence/starts-{width}-{theme}.png')
                 book.locator('.flow-nav button').first.press('Enter')
                 assert 'Step 5 of 6' in book.inner_text()
                 book.get_by_role('button',name='Reset',exact=True).press('Enter')
