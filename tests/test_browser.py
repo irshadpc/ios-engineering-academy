@@ -13,6 +13,51 @@ try:
             if f.is_file(): route.fulfill(status=200,body=f.read_bytes(),content_type=mimetypes.guess_type(f.name)[0] or 'application/octet-stream')
             else: route.fulfill(status=404,body='not found')
         page.route('https://academy.test/**',serve)
+        Path('browser-evidence').mkdir(exist_ok=True)
+        for width in (320,390,768,1440):
+            for theme in ('light','dark'):
+                tab=browser.new_page(viewport={'width':width,'height':844},color_scheme=theme,reduced_motion='reduce')
+                tab.on('pageerror',lambda e: errors.append(str(e)))
+                tab.route('https://academy.test/**',serve)
+                tab.goto('https://academy.test/#swift/task')
+                tab.get_by_role('heading',name='Task',exact=True).wait_for()
+                tab.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                tab.evaluate("localStorage.setItem('uea-ios-v1',JSON.stringify({testing:{evidence:'preserve'}}))")
+                saved=tab.evaluate("localStorage.getItem('uea-ios-v1')")
+                for topic in ('task','main'):
+                    tab.goto('https://academy.test/#swift/'+topic)
+                    tab.wait_for_function("id=>document.querySelector('#revision-topic')?.value===id",arg=topic)
+                    case=tab.locator('[aria-label="Spinner ownership"]')
+                    assert case.is_hidden()
+                    tab.locator('.revision-options button').first.press('Enter')
+                    run=case.locator('button')
+                    answer=case.locator('#spin-guess')
+                    assert run.is_disabled() and run.bounding_box()['height']>=44
+                    answer.select_option('loading')
+                    run.press('Enter')
+                    assert 'Reconsider.' in case.inner_text() and 'A exits → Blank' in case.inner_text()
+                    assert case.locator('.spin-review').is_hidden()
+                    run.press('Enter')
+                    assert 'B exits → Receipt 42' in case.inner_text()
+                    case.locator('#spin-cleanup').select_option('owner')
+                    assert run.is_disabled() and case.locator('ol').count()==0
+                    answer.select_option('loading')
+                    run.press('Enter')
+                    assert 'Correct.' in case.inner_text() and 'A exits → Loading' in case.inner_text()
+                    run.press('Enter')
+                    assert 'B exits → Receipt 42' in case.inner_text()
+                    assert tab.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    case.locator('ol').scroll_into_view_if_needed()
+                    tab.screenshot(path=f'browser-evidence/spinner-{topic}-{width}-{theme}.png')
+                    run.press('Enter')
+                    assert answer.evaluate('el=>el===document.activeElement') and run.is_disabled()
+                    tab.locator('.revision-detail').get_by_role('button',name='Try again').press('Enter')
+                    assert case.is_hidden() and answer.input_value()==''
+                tab.goto('https://academy.test/#swift')
+                tab.reload()
+                tab.get_by_role('heading',name='@MainActor',exact=True).wait_for()
+                assert case.is_hidden() and tab.evaluate("localStorage.getItem('uea-ios-v1')")==saved
+                tab.close()
         # Before screenshots are captured from the actual PR base checkout, not an inferred mockup.
         baseline=root/'.baseline'/'site'
         def module_screenshots(tab, prefix):

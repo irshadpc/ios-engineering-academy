@@ -12,6 +12,7 @@ import {mountTesting} from '../content/testing-lab.js';
 import {mountOutbox} from '../content/outbox-lab.js';
 import {mountHTTP} from '../content/http-lab.js';
 import {practiceReview,reviewRoute,renderReview} from './review.js';
+import {mountSpinner} from '../content/spinner-practice.js';
 import {reviewItems} from '../content/review-items.js';
 import {searchCurriculum,searchQuestions,searchTerms,searchRevisionTopics,sectionLabel,lessonRoute,lessonHref,lessonSections,labHref} from './search.js';
 import {iosTerms} from '../content/ios-terms.js';
@@ -32,6 +33,7 @@ function save(snapshot=state){try{localStorage.setItem('uea-ios-v1',JSON.stringi
 function set(id,patch){state[id]={...state[id],...patch};save();}
 const section=(title,body)=>`<h2>${esc(title)}</h2><p>${esc(body)}</p>`;
 const link=l=>`<a href="#${esc(l.id)}">${esc(l.title)}</a>`;
+for(const topic of topics)if(['task','main'].includes(topic.id))topic.mountPractice=mountSpinner;
 const list=items=>`<ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
 function quiz(q,key){return `<section class="lab"><h2>${esc(q.question)}</h2><div id="choices">${q.options.map((x,i)=>`<button class="choice" data-choice="${i}">${esc(x)}</button>`).join('')}</div><p id="feedback" role="status" class="feedback" hidden></p></section>`;}
 function attachQuiz(q,key){main.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{const correct=grade(q,Number(b.dataset.choice));const f=$('feedback');f.hidden=false;f.textContent=(correct?'Correct. ':'Not yet. ')+q.feedback;const old=state[key]||{};set(key,{attempts:(old.attempts||0)+1,review:key.startsWith("diagnostic:")?nextReview(old.review,correct):practiceReview(old.review,correct)});});}
