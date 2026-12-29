@@ -6,6 +6,7 @@ private enum ReceiptFailure: Error { case unavailable }
 private actor PendingBalance {
     private var reader: CheckedContinuation<Void, Never>?
     private var ready: CheckedContinuation<Void, Never>?
+    private(set) var childEvents: [String] = []
     private(set) var cancelledAtExit: Bool?
 
     func read() async -> Int? {
@@ -18,6 +19,7 @@ private actor PendingBalance {
         } onCancel: {
             Task { await self.release() }
         }
+        childEvents.append("balance resumed")
         cancelledAtExit = Task.isCancelled
         return Task.isCancelled ? nil : 80
     }
@@ -26,7 +28,15 @@ private actor PendingBalance {
         if reader == nil {
             await withCheckedContinuation { ready = $0 }
         }
+        childEvents.append("receipt failure")
         throw ReceiptFailure.unavailable
+    }
+
+    // The fake releases the balance only after the receipt service throws.
+    // Actor isolation keeps the resumed reader out until this turn ends.
+    func failThenRelease() async throws -> Int {
+        defer { release() }
+        return try await failReceipts()
     }
 
     func release() {
@@ -55,6 +65,30 @@ final class RefreshFailureTests: XCTestCase {
         XCTAssertEqual(result, 80)
         let cancelled = await gate.cancelledAtExit
         XCTAssertEqual(cancelled, false)
+    }
+
+    @MainActor
+    func testBalanceFirstDelaysErrorObservation() async {
+        let gate = PendingBalance()
+        var events: [String] = []
+        do {
+            async let amount = gate.read()
+            async let count = gate.failThenRelease()
+            let value = await amount
+            XCTAssertEqual(value, 80)
+            events.append("received balance")
+            _ = try await count
+            XCTFail("Expected a receipt error")
+        } catch ReceiptFailure.unavailable {
+            events.append("caught receipt error")
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+        let cancelled = await gate.cancelledAtExit
+        XCTAssertEqual(cancelled, false)
+        let childEvents = await gate.childEvents
+        XCTAssertEqual(childEvents, ["receipt failure", "balance resumed"])
+        XCTAssertEqual(events, ["received balance", "caught receipt error"])
     }
 
     @MainActor

@@ -19,3 +19,17 @@ test('invalid replay inputs cannot reveal a result',()=>{
   assert.throws(()=>failureTrace('inside',''),RangeError);
   assert.throws(()=>failureTrace('unknown','keep'),RangeError);
 });
+
+test('outer catch sees the same failure after a completed balance when amount is awaited first',()=>{
+  const delayed=failureTrace('balance','keep');
+  assert.match(delayed.feedback,/Correct/);
+  assert.match(delayed.steps[0],/waiting at await amount/);
+  assert.match(delayed.steps[1],/without cancellation/);
+  assert.match(delayed.steps[2],/outer handler shows a refresh error/);
+  assert.match(failureTrace('outside','cancel').steps[1],/requests cancellation/);
+  for(const guess of ['instant','cancel']){
+    const retry=failureTrace('balance',guess);
+    assert.match(retry.feedback,/Reconsider/);
+    assert.deepEqual(retry.steps,delayed.steps);
+  }
+});
