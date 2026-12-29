@@ -78,6 +78,37 @@ with sync_playwright() as p:
                     home.locator('#resume-title').wait_for()
                     assert home.locator('.primary-nav [aria-current="page"]').get_attribute('href')=='#home'
                     assert home.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).testing.evidence")=='kept'
+                rail=home.locator('.primary-nav').bounding_box()
+                home.goto('https://academy.test/#values/understand')
+                home.locator('.lesson-header').wait_for()
+                home.evaluate('window.scrollTo(0,0)')
+                home.screenshot(path=str(evidence/f'reading-{variant}-{width}-{theme}.png'))
+                if variant=='after':
+                    outline=home.locator('.reading-map')
+                    assert outline.evaluate('e=>e.open')==(width==1440)
+                    if width==1440:
+                        nav=home.locator('.primary-nav').bounding_box()
+                        assert abs(nav['x']-rail['x'])<2 and abs(nav['width']-rail['width'])<2
+                        assert nav['x']+nav['width']<=home.locator('.lesson-header').bounding_box()['x']
+                    else:
+                        outline.locator('summary').press('Enter')
+                    assert outline.locator('svg').is_visible()
+                    assert outline.locator('button').count()==5
+                    assert home.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    saved=home.evaluate("localStorage.getItem('uea-ios-v1')")
+                    jump=outline.get_by_role('button',name='Mental model',exact=True)
+                    assert jump.bounding_box()['height']>=44
+                    jump.press('Enter')
+                    assert home.evaluate("document.activeElement.matches('.reading-copy > h2') && document.activeElement.textContent==='Mental model'")
+                    assert home.url.endswith('#values/understand')
+                    assert home.evaluate("localStorage.getItem('uea-ios-v1')")==saved
+                    assert outline.evaluate('e=>e.open')==(width==1440)
+                    home.locator('#lesson-tab-1').press('Enter')
+                    home.locator('#cow-title').wait_for()
+                    assert outline.is_hidden() and home.url.endswith('#values/practice')
+                    home.go_back()
+                    outline.wait_for()
+                    assert home.evaluate('document.documentElement.scrollWidth<=innerWidth')
                 home.close()
             page.goto('https://academy.test/#swift/sendable')
             page.get_by_role('heading',name='Sendable',exact=True).wait_for()
