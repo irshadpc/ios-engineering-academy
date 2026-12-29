@@ -5,6 +5,7 @@ import {mountSecurity} from '../content/security-lab.js';
 import {mountSearchInvestigation,investigationResume} from '../content/search-investigation.js';
 import {interviewRoute,renderInterview} from './interview.js';
 import {interviewLenses,interviewGuides} from '../content/interview-guides.js';
+import {mountWalkthrough} from '../content/concurrency-walkthrough.js';
 import {selectedIncident,renderIncidents} from './incident-studio.js';
 import {mountBoundary} from '../content/boundary-lab.js';
 import {mountFrame} from '../content/frame-lab.js';
@@ -72,6 +73,7 @@ function lesson(l){
     ${missing.length?`<p class="feedback">Recommended prerequisites: ${missing.map(id=>link(data.lessons.find(l=>l.id===id))).join(', ')}</p>`:''}
   </div>
   <section class="lesson-section lesson-reading" id="lesson-section-0">
+    ${l.id==='actors'?'<div id="refresh-flow"></div>':''}
     ${l.id==='testing'?'<div id="search-investigation"></div>':''}
     <h2>Learning outcomes</h2>${list(l.objectives)}${section('Definition',l.definition)}${section('First principles',l.firstPrinciples)}
     <h2>Mental model</h2><div class="diagram" aria-label="Conceptual flow">${l.mentalModel.map((n,i)=>`${i?'<span class="arrow" aria-hidden="true">→</span>':''}<div class="node">${esc(n)}</div>`).join('')}</div>
@@ -96,6 +98,7 @@ function lesson(l){
     <label for="evidence">Your attempt / evidence (test output or commit link, no sensitive data)</label><textarea id="evidence">${esc(state[l.id]?.evidence||'')}</textarea><button id="record">Record evidence</button><p id="recordStatus" role="status"></p>
     <h2>Primary references</h2>${l.references.map(r=>`<p><a href="${esc(r)}" rel="noopener noreferrer">${esc(r)}</a></p>`).join('')}
   </section>`;
+  if(l.id==='actors')mountWalkthrough($('refresh-flow'));
   if(l.id==='testing')mountSearchInvestigation($('search-investigation'),state.searchInvestigation,draft=>{if(!save({...state,searchInvestigation:draft}))return false;state.searchInvestigation=draft;return true;});
   if(l.id==='performance')mountPerformanceEvidence($('performance-evidence'));
   attachQuiz(l,l.id);

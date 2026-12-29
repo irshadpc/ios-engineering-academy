@@ -15,6 +15,44 @@ try:
         page.route('https://academy.test/**',serve)
         # Before screenshots are captured from the actual PR base checkout, not an inferred mockup.
         baseline=root/'.baseline'/'site'
+        Path('browser-evidence').mkdir(exist_ok=True)
+        for width in (320,390,768,1440):
+            for theme in ('light','dark'):
+                flow=browser.new_page(viewport={'width':width,'height':844},color_scheme=theme,reduced_motion='reduce')
+                flow.on('pageerror',lambda e: errors.append(str(e)))
+                flow.route('https://academy.test/**',serve)
+                flow.goto('https://academy.test/#actors')
+                book=flow.locator('.runbook')
+                book.wait_for()
+                flow.evaluate('(t)=>{localStorage.setItem("uea-theme",t);document.documentElement.dataset.theme=t}',theme)
+                guess=book.locator('#flow-guess')
+                next_step=book.locator('.flow-nav button').nth(1)
+                assert next_step.is_disabled() and book.locator('.flow-panel').is_hidden()
+                guess.select_option('frozen')
+                for _ in range(4):
+                    next_step.press('Enter')
+                assert 'B selected' in book.inner_text()
+                flow.reload()
+                book.wait_for()
+                assert 'Step 4 of 6' in book.inner_text() and guess.input_value()=='frozen'
+                book.locator('.flow-panel').evaluate("el=>el.scrollIntoView({block:'start'})")
+                flow.screenshot(path=f'browser-evidence/flow-after-{width}-{theme}.png')
+                next_step.press('Enter')
+                next_step.press('Enter')
+                assert 'Keep B' in book.inner_text() and 'Reconsider' in book.inner_text()
+                for action,expected in [('stay','Show A'),('cancel','Skip display')]:
+                    book.locator('#flow-action').select_option(action)
+                    assert next_step.is_disabled()
+                    guess.select_option('check')
+                    for _ in range(6):
+                        next_step.press('Enter')
+                    assert expected in book.inner_text() and 'Correct.' in book.inner_text()
+                    assert flow.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                book.locator('.flow-nav button').first.press('Enter')
+                assert 'Step 5 of 6' in book.inner_text()
+                book.get_by_role('button',name='Reset',exact=True).press('Enter')
+                assert guess.input_value()=='' and flow.evaluate("localStorage.getItem('ios-actors-walkthrough-v1')===null")
+                flow.close()
         def module_screenshots(tab, prefix):
             evidence=Path('browser-evidence')
             evidence.mkdir(exist_ok=True)
@@ -269,6 +307,11 @@ try:
                 if f.is_file(): route.fulfill(status=200,body=f.read_bytes(),content_type=mimetypes.guess_type(f.name)[0] or 'application/octet-stream')
                 else: route.fulfill(status=404,body='not found')
             before.route('https://academy.test/**',serve_before)
+            for size in (390,1440):
+                before.set_viewport_size({'width':size,'height':844})
+                before.goto('https://academy.test/#actors')
+                before.locator('.lesson-reading').first.wait_for()
+                before.screenshot(path=f'browser-evidence/flow-before-{size}.png')
             module_screenshots(before,'before')
             for width in (390,1440):
                 before.set_viewport_size({'width':width,'height':844})

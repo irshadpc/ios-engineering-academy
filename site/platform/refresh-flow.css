@@ -1,0 +1,18 @@
+.runbook{margin:1rem 0 2rem;padding:clamp(.7rem,3vw,1.45rem);border:1px solid var(--line);border-radius:20px;background:var(--panel);line-height:1.5;overflow-wrap:anywhere}
+.runbook small{color:var(--accent);font-weight:650}
+.runbook h2,.runbook h3{margin:.45rem 0 .8rem;line-height:1.2}
+.runbook label{display:block;font-weight:600;margin-top:.8rem}
+.runbook select{display:block;width:100%;min-width:0;max-width:100%;min-height:46px;text-overflow:ellipsis;margin:.3rem 0}
+.runbook .flow-panel{margin-top:1.1rem;scroll-margin-top:6rem}
+.runbook dl{padding:.65rem .85rem;background:var(--soft);border-radius:14px;margin:.7rem 0}
+.runbook dl div{display:flex;flex-wrap:wrap;gap:.2rem .65rem;justify-content:space-between;padding:.32rem 0}
+.runbook dl div:nth-child(n+3){margin-left:.6rem;padding-left:.75rem;border-left:2px solid var(--accent)}
+.runbook dd{margin:0;font-weight:650}
+.runbook pre,.runbook code{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem}
+.runbook pre{padding:.7rem;line-height:1.45}
+.runbook .flow-nav{display:flex;flex-wrap:wrap;gap:.45rem}
+.runbook button{min-height:44px;padding:.5rem .65rem;flex:1 0 auto}
+.runbook .flow-feedback{font-weight:600;color:var(--accent)}
+.runbook .flow-more{border-top:1px solid var(--line);margin-top:1.25rem;padding-top:1rem}
+.runbook summary{cursor:pointer;padding:.75rem 0;font-weight:600;min-height:44px}
+.runbook :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
