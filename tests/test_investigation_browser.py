@@ -392,7 +392,7 @@ with sync_playwright() as p:
             assert case.is_hidden()
             wrong=page.get_by_role('button',name='S',exact=True)
             wrong.press('Enter')
-            assert 'Reconsider' in page.locator('.revision [role=status]').inner_text()
+            assert 'Reconsider' in page.locator('.revision [role=status]').first.inner_text()
             assert detail.is_visible()
             assert case.is_visible() and 'Standard' in case.inner_text()
             check=case.locator('summary')
