@@ -244,12 +244,32 @@ with sync_playwright() as p:
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             case.scroll_into_view_if_needed()
             page.screenshot(path=str(evidence/f'system-example-{width}-{theme}.png'))
+            dispatch=page.locator('.dispatch-case')
+            prediction=dispatch.get_by_role('button',name='Predict Business')
+            assert prediction.bounding_box()['height']>=44
+            assert dispatch.locator('.dispatch-review').is_hidden()
+            prediction.press('Enter')
+            assert 'Reconsider' in dispatch.inner_text()
+            assert dispatch.locator('dd').all_text_contents()==['Business','Standard','Standard']
+            dispatch.locator('#dispatch-contract').select_option('required')
+            assert dispatch.locator('dd').count()==0
+            prediction.press('Enter')
+            assert 'Correct' in dispatch.inner_text()
+            assert dispatch.locator('dd').all_text_contents()==['Business']*3
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            dispatch.locator('dl').scroll_into_view_if_needed()
+            page.screenshot(path=str(evidence/f'dispatch-{width}-{theme}.png'))
+            dispatch.locator('#dispatch-custom').select_option('default')
+            dispatch.get_by_role('button',name='Predict Standard').press('Enter')
+            assert dispatch.locator('dd').all_text_contents()==['Standard']*3
             detail.get_by_role('button',name='Try again').press('Enter')
             assert case.is_hidden()
             assert detail.is_hidden() and wrong.evaluate('e=>e===document.activeElement')
             page.get_by_role('button',name='P',exact=True).press('Enter')
             assert 'Correct' in page.locator('.revision [role=status]').inner_text()
             assert case.is_visible() and not case.locator('details').evaluate('el=>el.open')
+            assert dispatch.locator('dd').count()==0 and dispatch.locator('#dispatch-contract').input_value()=='extension'
+            assert dispatch.locator('#dispatch-custom').input_value()=='own'
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             page.goto('https://academy.test/#swift/group')
             page.get_by_role('heading',name='TaskGroup',exact=True).wait_for()

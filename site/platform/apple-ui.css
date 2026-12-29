@@ -471,3 +471,9 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:14px}.dia
 .balance-trace strong{display:block;font-size:1.1rem}
 .balance-trace p{grid-column:1/-1;margin:0}
 .balance-review code{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.dispatch-case select{margin-block:.35rem 1rem}
+.dispatch-case pre,.dispatch-case code{white-space:pre-wrap;overflow-wrap:anywhere}
+.dispatch-output dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.7rem;padding:1rem;background:var(--soft);border-radius:12px}
+.dispatch-output dd{margin:0;font-weight:650}
+@media(max-width:480px){.dispatch-output dl{grid-template-columns:1fr;gap:.2rem}.dispatch-output dd{margin-bottom:.6rem}}
