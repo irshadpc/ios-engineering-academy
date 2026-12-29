@@ -86,7 +86,9 @@ export function mountDispatch(host){
       ?'The requirement remains in the protocol. Receipt supplies its witness, so the generic and existential calls remain valid.'
       :result.expected==='direct-only'
         ?'The protocol does not require label(). Receipt can call its own method, but a generic constraint and existential value of Format do not promise that member.'
-        :result.expected==='conformance-error'\n        ?'The protocol still requires label(), but Receipt provides no witness and the default was removed. The conformance itself is invalid, so there is no well-formed program in which to compare direct, generic or existential calls.'\n        :'Receipt has no implementation, and the deleted extension no longer supplies one. None of these call sites can use label().';
+        :result.expected==='conformance-error'
+        ?'The protocol still requires label(), but Receipt provides no witness and the default was removed. The conformance itself is invalid, so there is no well-formed program in which to compare direct, generic or existential calls.'
+        :'Receipt has no implementation, and the deleted extension no longer supplies one. None of these call sites can use label().';
     breakOutput.textContent=(result.matched?'Correct. ':'Not quite. ')+explanation;
   });
   host.querySelector('.dispatch-break-reset').onclick=()=>{breakOutput.textContent='';host.querySelectorAll('[data-break]').forEach(b=>b.disabled=false);};
