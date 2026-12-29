@@ -8,7 +8,10 @@ private actor ControlledRead {
     private var finished = false
     private(set) var sawCancellation = false
 
+    private(set) var entered = false
+
     func read() async -> Int {
+        entered = true
         let value: Int = await withCheckedContinuation {
             reader = $0
             start?.resume()
@@ -55,6 +58,8 @@ final class RefreshFlowTests: XCTestCase {
         let handle = Task { await screen.refresh(balance, receipts) }
         await balance.waitForStart()
         await receipts.waitForStart()
+        let enteredBeforeRelease = await receipts.entered
+        XCTAssertTrue(enteredBeforeRelease, "Both children entered before either reply")
         if balanceFirst { await balance.reply(80) } else { await receipts.reply(3) }
         XCTAssertNil(screen.summary)
         if switchAccount { screen.selected = "B" }
@@ -64,6 +69,23 @@ final class RefreshFlowTests: XCTestCase {
         let cancelled = await balance.sawCancellation
         XCTAssertEqual(cancelled, dismiss && !balanceFirst)
         XCTAssertEqual(screen.summary, switchAccount || dismiss ? nil : [80, 3])
+    }
+
+    func testConsecutiveAwaitsDelayReceiptStart() async {
+        let balance = ControlledRead(), receipts = ControlledRead()
+        let handle = Task {
+            let amount = await balance.read()
+            let count = await receipts.read()
+            return [amount, count]
+        }
+        await balance.waitForStart()
+        let enteredBeforeRelease = await receipts.entered
+        XCTAssertFalse(enteredBeforeRelease, "Receipt call passed the pending balance await")
+        await balance.reply(80)
+        await receipts.waitForStart()
+        await receipts.reply(3)
+        let summary = await handle.value
+        XCTAssertEqual(summary, [80, 3])
     }
 
     func testBothOrders() async {

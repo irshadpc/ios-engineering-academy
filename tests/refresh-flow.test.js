@@ -13,3 +13,12 @@ for(const [action,final] of [['stay','₹80 · 3 receipts'],['switch','B selecte
     assert.deepEqual(steps[5].slice(2,5),['Finished','Finished','Finished']);
   });
 }
+
+import {compareStarts} from '../site/content/concurrency-walkthrough.js';
+
+test('start order feedback distinguishes suspension from creating children',()=>{
+  assert.match(compareStarts('both'),/next line/);
+  assert.match(compareStarts('neither'),/waiting for its value/);
+  assert.match(compareStarts('children'),/^Correct/);
+  for(const answer of ['', 'constructor', null])assert.throws(()=>compareStarts(answer),RangeError);
+});
