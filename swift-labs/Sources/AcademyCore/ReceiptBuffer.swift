@@ -28,8 +28,9 @@ public struct ReceiptBuffer {
     var storageIdentity: ObjectIdentifier { ObjectIdentifier(storage) }
 
     private mutating func ensureUniqueStorage() {
-        // TODO: check strong-reference uniqueness and clone the storage only if needed.
-        // The intentional starter bug allows copies to mutate the same class instance.
+        if !isKnownUniquelyReferenced(&storage) {
+            storage = Storage(storage.lines)
+        }
     }
 
     public mutating func append(_ line: ReceiptLine) {
