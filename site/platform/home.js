@@ -1,3 +1,4 @@
+import {lessonArt} from '../content/lesson-art.js';
 import {lessonHref,validSection,sectionLabel,lessonSections,labHref} from './search.js';
 import {copyOnWrite} from './copy-on-write.js';
 import {reviewGroups} from './review.js';
@@ -41,13 +42,15 @@ function moduleCard(m, state, labs, esc) {
   const preview = m.previewLesson;
   const lab = preview && labs.find(l => l.lesson === preview.id);
   return `<article class="card home-module" aria-labelledby="module-${esc(m.id)}-title">
+    <div class="module-label">Module ${esc(m.id)}</div>
     <h3 id="module-${esc(m.id)}-title">${esc(m.title)}</h3>
     <div class="home-module-progress"><span><strong>${m.recorded} of ${m.authored}</strong> authored lessons with evidence</span>
       ${m.authored ? `<progress value="${m.recorded}" max="${m.authored}" aria-label="${esc(m.title)} evidence"></progress>` : ''}
     </div>
     ${preview?.mentalModel?.length ? `<figure class="module-mechanism">
-      <figcaption>Concept preview · ${esc(preview.title)}</figcaption>
-      <ol>${preview.mentalModel.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>
+      <div class="artboard">${lessonArt(preview.id)}</div>
+      <details class="mechanism-steps"><summary>Trace the mechanism</summary>
+      <ol>${preview.mentalModel.map(step=>`<li>${esc(step)}</li>`).join('')}</ol></details>
       ${lab ? `<a class="module-lab-link" href="${esc(labHref(lab))}">${esc(lab.title)}</a>` : ''}
     </figure>` : ''}
     ${m.availableTopics.length ? `<ul class="module-lessons" aria-label="Available lessons">${m.availableTopics.map(t=>`<li><a href="#${esc(t.lesson)}"><span>${esc(t.title)}</span><span class="home-recorded">${state[t.lesson]?.evidence ? 'Evidence saved' : 'No evidence yet'}</span></a></li>`).join('')}</ul>` : '<p class="muted">No authored lessons yet.</p>'}
@@ -62,18 +65,26 @@ export function renderHome(main, data, state, roleId, esc, labs = [], investigat
       <div class="home-heading"><h1>${esc(data.title)}</h1></div>
       <div class="home-workspace">
         <section class="home-resume card" aria-labelledby="resume-title">
+          <div class="lesson-intro">
+            <div><p class="home-kicker">Swift / iOS</p>
+              <p class="lesson-lead">${resumed?'Pick up where you left off.':'Learn Swift by tracing what changes.'}</p>
+            </div>
+            <div class="hero-art">${lessonArt(resume.id)}</div>
+          </div>
+          <div class="lesson-entry">
           <p class="home-kicker">${resumed ? 'Continue learning' : pathComplete ? 'Revisit your path' : 'Start learning'} · Module ${esc(resume.module)}</p>
           <h2 id="resume-title">${esc(resume.title)}</h2>
           <p class="home-objective">${resumed ? esc(sectionLabel(resumeSection)) + ' · Section ' + (lessonSections.indexOf(resumeSection)+1) + ' of ' + lessonSections.length : esc(resume.objectives[0])}</p>
           <a class="action-primary" href="${esc(lessonHref(resume.id,resumeSection))}">${resumed ? 'Resume lesson' : pathComplete ? 'Revisit lesson' : 'Start lesson'} →</a>
           ${outsidePath ? '<small>Last visited lesson is outside your selected path.</small>' : ''}
           ${pathContinuation ? `<a class="action-secondary home-path-next" href="#${esc(pathContinuation.id)}"><span>Next lesson without recorded evidence</span><strong>${esc(pathContinuation.title)} →</strong></a>` : ''}
+          </div>
         </section>
         <section class="home-preview card" aria-labelledby="preview-title">
           <p class="home-kicker">Quick practice · Copy-on-write</p>
           <h2 id="preview-title">Which array changes?</h2>
-          <pre><code>var copy = original
-copy.append(250)</code></pre>
+          <pre><code><b>var</b> copy = original
+copy.<em>append</em>(<strong>250</strong>)</code></pre>
           <div class="home-arrays" aria-label="Array values before or after the append">
             <div><span>original</span><code id="home-original">[1250, 500]</code></div>
             <div><span>copy</span><code id="home-copy">[1250, 500]</code></div>
@@ -92,9 +103,10 @@ copy.append(250)</code></pre>
         </section>
         <section class="home-progress card" aria-label="Your progress">
           <div class="home-evidence">
+            <h2>Your progress</h2>
             <div><strong>${completed} of ${total}</strong> lessons with recorded evidence</div>
             <progress value="${completed}" max="${total}" aria-label="Lessons with learner-recorded evidence"></progress>
-            <small>${pathRecorded} of ${pathTotal} lessons in your selected path have recorded evidence. Saved in this browser; not a mastery certification.</small>
+            <small>${pathRecorded} of ${pathTotal} lessons in your selected path have recorded evidence. Saved locally. Evidence is self-reported.</small>
           </div>
           ${revision ? `<nav class="home-revision" aria-label="Swift revision">
             <small>Swift revision · Topic ${revision.number} of ${revision.total}</small>
@@ -122,6 +134,7 @@ copy.append(250)</code></pre>
   const result = main.querySelector('#home-result');
   function reveal(target) {
     const values = copyOnWrite(target);
+    copy.classList.toggle('changed',target==='copy');
     original.textContent = '[' + values.original.join(', ') + ']';
     copy.textContent = '[' + values.copy.join(', ') + ']';
   }

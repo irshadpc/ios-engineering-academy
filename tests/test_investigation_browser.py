@@ -22,6 +22,28 @@ with sync_playwright() as p:
             page=browser.new_page(viewport={'width':width,'height':844},color_scheme=theme,reduced_motion='reduce')
             page.on('pageerror',lambda e: errors.append(str(e)))
             route_site(page,root/'site')
+            for variant,site in [('before',baseline),('after',root/'site')]:
+                if variant=='before' and not site.is_dir():
+                    continue
+                home=browser.new_page(viewport={'width':width,'height':844},color_scheme=theme,reduced_motion='reduce')
+                home.on('pageerror',lambda e: errors.append(str(e)))
+                route_site(home,site)
+                home.goto('https://academy.test/#home')
+                home.locator('#resume-title').wait_for()
+                home.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+                home.screenshot(path=str(evidence/f'learning-{variant}-{width}-{theme}.png'))
+                if variant=='after':
+                    assert home.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    assert home.locator('.hero-art svg').is_visible()
+                    if width==1440:
+                        assert home.locator('.home-progress').bounding_box()['x']>home.locator('.home-resume').bounding_box()['x']
+                        assert home.locator('.primary-nav').bounding_box()['width']<250
+                    step=home.locator('.mechanism-steps').first
+                    assert step.locator('ol').is_hidden()
+                    step.locator('summary').press('Enter')
+                    assert step.locator('li').first.is_visible()
+                    assert home.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                home.close()
             page.goto('https://academy.test/#swift/sendable')
             page.get_by_role('heading',name='Sendable',exact=True).wait_for()
             page.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
