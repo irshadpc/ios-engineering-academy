@@ -14,9 +14,10 @@ test('a protocol requirement preserves generic and existential dispatch without 
   assert.equal(result.matched,true);
 });
 
-test('a conformer without an implementation cannot satisfy a required method when no default exists',()=>{
-  const result=dispatchBreakTrace('required',false,'none');
+test('a conformer without an implementation fails conformance before dispatch',()=>{
+  const result=dispatchBreakTrace('required',false,'conformance-error');
   assert.deepEqual(result.calls,[false,false,false]);
+  assert.equal(result.expected,'conformance-error');
   assert.equal(result.matched,true);
 });
 
