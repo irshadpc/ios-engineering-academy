@@ -30,3 +30,11 @@ jobs:
           path: browser-evidence/
           if-no-files-found: warn
           retention-days: 14
+  objc-client:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash tests/check_interop.sh
