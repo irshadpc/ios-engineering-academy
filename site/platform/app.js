@@ -21,6 +21,7 @@ import {mountActor} from '../content/actor-lab.js';
 import {renderHome} from './home.js';
 import {selectedProject,renderProjects} from './projects.js';
 import {renderPlayground} from './playground.js';
+import {mountContinuation} from '../content/continuation-practice.js';
 import {mountCopyOnWrite} from './copy-on-write.js';
 import {mountOwnership} from './ownership.js';
 import {setupStudio,markRoute,segmentLesson} from './studio.js';
@@ -35,6 +36,7 @@ const link=l=>`<a href="#${esc(l.id)}">${esc(l.title)}</a>`;
 const list=items=>`<ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
 function quiz(q,key){return `<section class="lab"><h2>${esc(q.question)}</h2><div id="choices">${q.options.map((x,i)=>`<button class="choice" data-choice="${i}">${esc(x)}</button>`).join('')}</div><p id="feedback" role="status" class="feedback" hidden></p></section>`;}
 function attachQuiz(q,key){main.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{const correct=grade(q,Number(b.dataset.choice));const f=$('feedback');f.hidden=false;f.textContent=(correct?'Correct. ':'Not yet. ')+q.feedback;const old=state[key]||{};set(key,{attempts:(old.attempts||0)+1,review:key.startsWith("diagnostic:")?nextReview(old.review,correct):practiceReview(old.review,correct)});});}
+topics.find(topic=>topic.id==='continuation').mountPractice=mountContinuation;
 function nav(){
   const q=$('search').value.trim(), current=lessonRoute(location.hash).id, nav=$('nav');
   if(q){

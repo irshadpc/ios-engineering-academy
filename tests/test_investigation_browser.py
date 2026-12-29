@@ -435,6 +435,44 @@ with sync_playwright() as p:
                 page.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
                 page.screenshot(path=str(evidence/f'investigation-before-{width}-{theme}.png'))
                 page.close()
+    for width in (320,390,768,1440):
+        for theme in ('light','dark'):
+            page=browser.new_page(viewport={'width':width,'height':844},color_scheme=theme,reduced_motion='reduce')
+            page.on('pageerror',lambda e: errors.append(str(e)))
+            route_site(page,root/'site')
+            page.goto('https://academy.test/#swift/continuation')
+            page.get_by_role('heading',name='Continuations',exact=True).wait_for()
+            page.evaluate('(t)=>document.documentElement.dataset.theme=t',theme)
+            page.evaluate("localStorage.setItem('uea-ios-v1',JSON.stringify({testing:{evidence:'preserve'}}))")
+            saved=page.evaluate("localStorage.getItem('uea-ios-v1')")
+            bridge=page.locator('[aria-label="Balance callback replay"]')
+            assert bridge.is_hidden()
+            page.locator('.revision-options button').first.press('Enter')
+            run=bridge.locator('button')
+            answer=bridge.locator('#bridge-prediction')
+            assert run.is_disabled() and run.bounding_box()['height']>=44
+            answer.select_option('timeout')
+            run.press('Enter')
+            assert 'Reconsider. A second resume' in bridge.inner_text()
+            bridge.locator('#bridge-rule').select_option('gate')
+            assert run.is_disabled() and bridge.locator('.completion-review').is_hidden()
+            for order,guess in [('timeout','timeout'),('duplicate','success'),('quiet','cancel'),('early','cancel')]:
+                bridge.locator('#bridge-order').select_option(order)
+                answer.select_option(guess)
+                run.press('Enter')
+                assert 'Correct.' in bridge.inner_text()
+                assert bridge.locator('li').filter(has_text='resume once').count()==1
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            assert 'Remember cancellation' in bridge.inner_text()
+            bridge.locator('ol').scroll_into_view_if_needed()
+            page.screenshot(path=str(evidence/f'continuation-{width}-{theme}.png'))
+            page.locator('.revision-detail').get_by_role('button',name='Try again').press('Enter')
+            assert bridge.is_hidden() and answer.input_value()==''
+            page.goto('https://academy.test/#swift')
+            page.reload()
+            page.get_by_role('heading',name='Continuations',exact=True).wait_for()
+            assert bridge.is_hidden() and page.evaluate("localStorage.getItem('uea-ios-v1')")==saved
+            page.close()
     assert not errors,errors
     browser.close()
 print('PASS: investigation prediction, counterexample, retry, reflection, repeat-query transfer, deep links, history, reload, evidence isolation, focus/contrast/touch/overflow/reduced motion at eight viewport/theme combinations')
