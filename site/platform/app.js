@@ -1,3 +1,4 @@
+import {lessonArt} from '../content/lesson-art.js';
 import {topics} from '../content/swift-revision.js';
 import {renderRevision,savedRevision} from './revision.js';
 import {mountPerformanceEvidence} from '../content/performance-evidence.js';
@@ -32,7 +33,7 @@ import {renderPlayground} from './playground.js';
 import {mountContinuation} from '../content/continuation-practice.js';
 import {mountCopyOnWrite} from './copy-on-write.js';
 import {mountOwnership} from './ownership.js';
-import {setupStudio,markRoute,segmentLesson} from './studio.js';
+import {setupReadingMap,setupStudio,markRoute,segmentLesson} from './studio.js';
 import {nextReview,prerequisites,grade,replay,recordLessonEvidence} from './engine.js';
 import {attachCapturePractice} from "../content/capture-practice.js";
 attachCapturePractice(topics);
@@ -90,11 +91,18 @@ function lesson(l){
     ${missing.length?`<p class="feedback">Recommended prerequisites: ${missing.map(id=>link(data.lessons.find(l=>l.id===id))).join(', ')}</p>`:''}
   </div>
   <section class="lesson-section lesson-reading" id="lesson-section-0">
+    <details class="reading-map">
+      <summary>In this lesson</summary>
+      <div class="artboard">${lessonArt(l.id)}</div>
+      <nav aria-label="Jump to a heading"></nav>
+    </details>
+    <div class="reading-copy">
     ${l.id==='actors'?'<div id="refresh-flow"></div>':''}
     ${l.id==='testing'?'<div id="search-investigation"></div>':''}
     <h2>Learning outcomes</h2>${list(l.objectives)}${section('Definition',l.definition)}${section('First principles',l.firstPrinciples)}
     <h2>Mental model</h2><div class="diagram" aria-label="Conceptual flow">${l.mentalModel.map((n,i)=>`${i?'<span class="arrow" aria-hidden="true">→</span>':''}<div class="node">${esc(n)}</div>`).join('')}</div>
     ${section('Internal mechanism',l.mechanism)}
+    </div>
   </section>
   <section class="lesson-section practice-section" id="lesson-section-1" hidden>
     <div class="practice-grid">
@@ -115,6 +123,7 @@ function lesson(l){
     <label for="evidence">Your attempt / evidence (test output or commit link, no sensitive data)</label><textarea id="evidence">${esc(state[l.id]?.evidence||'')}</textarea><button id="record">Record evidence</button><p id="recordStatus" role="status"></p>
     <h2>Primary references</h2>${l.references.map(r=>`<p><a href="${esc(r)}" rel="noopener noreferrer">${esc(r)}</a></p>`).join('')}
   </section>`;
+  setupReadingMap(main);
   if(l.id==='actors')mountWalkthrough($('refresh-flow'));
   if(l.id==='testing')mountSearchInvestigation($('search-investigation'),state.searchInvestigation,draft=>{if(!save({...state,searchInvestigation:draft}))return false;state.searchInvestigation=draft;return true;});
   if(l.id==='performance')mountPerformanceEvidence($('performance-evidence'));

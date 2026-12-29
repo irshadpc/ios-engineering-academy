@@ -136,3 +136,26 @@ export function segmentLesson(main,lesson,lessons,esc,initial=0,onChange=()=>{})
   footer.innerHTML=(i>0?destination(lessons[i-1].id,'← Previous lesson',lessons[i-1].title):destination('home','← Curriculum','All modules'))+(i<lessons.length-1?destination(lessons[i+1].id,'Next lesson →',lessons[i+1].title):destination('projects','Project studio →','Apply your learning'));main.append(footer);
   return {select:section=>show(lessonSections.indexOf(section))};
 }
+
+// In-page jumps keep the section hash and the learner's mounted experiment intact.
+export function setupReadingMap(main){
+  const map=main.querySelector('.reading-map');
+  const nav=map.querySelector('nav');
+  const wide=window.matchMedia('(min-width:1100px)');
+  map.open=wide.matches;
+  main.querySelectorAll('.reading-copy > h2').forEach((heading,i)=>{
+    const button=document.createElement('button');
+    const index=document.createElement('span');
+    index.setAttribute('aria-hidden','true');
+    index.textContent=String(i+1).padStart(2,'0');
+    button.type='button';
+    button.append(index,heading.textContent);
+    button.onclick=()=>{
+      if(!wide.matches)map.open=false;
+      heading.tabIndex=-1;
+      heading.focus({preventScroll:true});
+      heading.scrollIntoView({block:'start',behavior:'instant'});
+    };
+    nav.append(button);
+  });
+}
