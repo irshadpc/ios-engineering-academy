@@ -13,6 +13,15 @@ test('revision paths contain distinct, stable topics',()=>{
     assert.ok(t.exercise&&t.question&&t.why);
   }
 });
+test('associated-type exercise separates prediction from compiler evidence and transfer',()=>{
+  const topic=topics.find(t=>t.id==='associated');
+  assert.ok(topic.exercise.includes('Before hints, predict'));
+  assert.ok(topic.exercise.includes('swift test --filter AssociatedTypeEqualityTests'));
+  assert.ok(topic.exercise.includes('intentional mismatch'));
+  assert.ok(topic.exercise.includes('compile-time rejection'));
+  assert.ok(topic.exercise.includes('change the writer'));
+});
+
 test('every decision supports retry and rejects absent answers',()=>{
   for(const t of topics){
     assert.throws(()=>checkChoice(t,-1),RangeError);
