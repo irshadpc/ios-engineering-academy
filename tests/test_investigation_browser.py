@@ -43,6 +43,41 @@ with sync_playwright() as p:
                     step.locator('summary').press('Enter')
                     assert step.locator('li').first.is_visible()
                     assert home.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    tabs=home.locator('.primary-nav a')
+                    assert tabs.count()==5
+                    for link in tabs.all():
+                        assert link.evaluate("""a=>{
+                            const r=a.getBoundingClientRect()
+                            const label=[...a.children].find(x=>x.tagName==='SPAN' && x.offsetWidth)
+                            const box=label.getBoundingClientRect()
+                            return r.width>=44 && r.height>=44 && box.left>=r.left-1 && box.right<=r.right+1 &&
+                              box.height<=parseFloat(getComputedStyle(label).lineHeight)+1 &&
+                              r.bottom<=innerHeight && r.left>=0 && r.right<=innerWidth
+                        }"""), (width,theme,link.inner_text())
+                    if width<=390:
+                        assert home.locator('.primary-nav .tab-short:visible').count()==4
+                        assert home.get_by_role('link',name='Labs · Playground',exact=True).count()==1
+                        assert home.locator('.primary-nav').evaluate("""nav=>{
+                            const lum=rgb=>{
+                              const a=rgb.match(/[0-9]+/g).slice(0,3).map(Number).map(n=>n/255)
+                              return a.reduce((v,c,i)=>v+[.2126,.7152,.0722][i]*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4),0)
+                            }
+                            return [...nav.children].every(a=>{
+                              const fg=lum(getComputedStyle(a).color)
+                              const bg=lum(getComputedStyle(a.hasAttribute('aria-current')?a:nav).backgroundColor)
+                              return (Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)>=4.5
+                            })
+                        }""")
+                    home.evaluate("localStorage.setItem('uea-ios-v1',JSON.stringify({testing:{evidence:'kept'}}))")
+                    tabs.first.focus()
+                    home.keyboard.press('Tab')
+                    assert tabs.nth(1).evaluate("a=>a===document.activeElement && getComputedStyle(a).outlineStyle!='none'")
+                    home.keyboard.press('Enter')
+                    home.locator('.primary-nav [href="#playground"][aria-current="page"]').wait_for()
+                    home.go_back()
+                    home.locator('#resume-title').wait_for()
+                    assert home.locator('.primary-nav [aria-current="page"]').get_attribute('href')=='#home'
+                    assert home.evaluate("JSON.parse(localStorage.getItem('uea-ios-v1')).testing.evidence")=='kept'
                 home.close()
             page.goto('https://academy.test/#swift/sendable')
             page.get_by_role('heading',name='Sendable',exact=True).wait_for()

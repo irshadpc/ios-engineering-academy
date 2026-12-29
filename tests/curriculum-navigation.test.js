@@ -42,3 +42,17 @@ test('zero and one result remain safe and Tab is not intercepted',()=>{
   assert.equal(searchFocusIndex(1,0,'ArrowUp'),-1);
   assert.equal(searchFocusIndex(3,1,'Tab'),1);
 });
+
+test('phone and desktop captions share the same five deep links', async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const html=await readFile(new URL('../site/index.html',import.meta.url),'utf8');
+  const nav=html.match(/<nav class="primary-nav"[^>]*>(.*?)<\/nav>/s)[1];
+  const links=[...nav.matchAll(/<a href="([^"]+)">(.*?)<\/a>/gs)];
+  assert.deepEqual(links.map(m=>m[1]),['#home','#playground','#interview','#projects','#review']);
+  const labels=[['Learn','Curriculum'],['Labs','Playground'],['Prep','Interview'],['Build','Projects']];
+  labels.forEach(([short,full],i)=>{
+    assert.ok(links[i][2].includes('class="tab-full">'+full+'</span>'));
+    assert.ok(links[i][2].includes('class="tab-short">'+short+'<span class="tab-context"> · '+full+'</span>'));
+  });
+  assert.match(links[4][2],/>Review<\/span>/);
+});
