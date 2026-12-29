@@ -72,11 +72,11 @@
       "title": "Concurrency & responsiveness",
       "topics": [
         {
-          "title": "Tasks, cancellation and structured concurrency",
+          "title": "Advanced task groups, concurrency limits and cancellation handlers",
           "lesson": null
         },
         {
-          "title": "Actor isolation and reentrancy",
+          "title": "Actor isolation and reentrancy · Swift concurrency from the ground up",
           "lesson": "actors"
         },
         {
@@ -346,12 +346,13 @@
     {
       "id": "actors",
       "module": "04",
-      "title": "Actor isolation and reentrancy",
+      "title": "Actor isolation and reentrancy · Swift concurrency from the ground up",
       "prerequisites": [
         "values",
         "arc"
       ],
       "objectives": [
+        "Trace async/await, structured concurrency, cancellation and task management through a screen refresh",
         "Distinguish data races from logical races",
         "Predict interleaving across await",
         "Protect an invariant using an atomic state transition"
@@ -386,6 +387,9 @@
       "interview": "Compare actor isolation, mutual exclusion, Sendable and reentrancy. Describe a deterministic test.",
       "challenge": "Pass the outbox and ApprovalBudgetTests. Record both controlled completion orders, remaining budget, and cancellation outcome. Independently add a concurrent duplicate test and explain why local isolation is not remote exactly-once execution.",
       "references": [
+        "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/concurrency/",
+        "https://developer.apple.com/videos/play/wwdc2021/10254/",
+        "https://developer.apple.com/documentation/swift/taskgroup",
         "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0306-actors.md",
         "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0461-async-function-isolation.md",
         "https://www.swift.org/documentation/concurrency/"

@@ -55,7 +55,7 @@ function moduleCard(m, state, labs, esc) {
   </article>`;
 }
 
-export function renderHome(main, data, state, roleId, esc, labs = [], investigation = null) {
+export function renderHome(main, data, state, roleId, esc, labs = [], investigation = null, revision = null) {
   const {role, resume, resumeSection, resumed, completed, total, modules, pathContinuation, pathTotal, pathRecorded, outsidePath, pathComplete, dueReviewCount, nextDueReview} = homeSummary(data, state, roleId);
   main.innerHTML = `
     <div class="academy-home">
@@ -96,8 +96,13 @@ copy.append(250)</code></pre>
             <progress value="${completed}" max="${total}" aria-label="Lessons with learner-recorded evidence"></progress>
             <small>${pathRecorded} of ${pathTotal} lessons in your selected path have recorded evidence. Saved in this browser; not a mastery certification.</small>
           </div>
+          ${revision ? `<nav class="home-revision" aria-label="Swift revision">
+            <small>Swift revision · Topic ${revision.number} of ${revision.total}</small>
+            <a href="#swift/${esc(revision.current.id)}"><span>Resume</span><strong>${esc(revision.current.title)}</strong></a>
+            ${revision.next ? `<a class="home-revision-next" href="#swift/${esc(revision.next.id)}"><span>Next</span><strong>${esc(revision.next.title)}</strong></a>` : ''}
+          </nav>` : ''}
           <div class="home-shortcuts">
-            <a href="#swift" class="action-secondary">Swift revision</a>
+            ${revision ? '' : '<a href="#swift" class="action-secondary">Swift revision</a>'}
             <a href="#review">Review queue</a>
             ${nextDueReview ? `<a class="action-secondary" href="#review/${esc(nextDueReview.id)}" aria-label="Recall ${esc(nextDueReview.title)}, ${dueReviewCount} due">Recall next · ${dueReviewCount} due</a>` : ''}
             <a href="#diagnostic">Diagnostic</a><a href="#projects">Projects</a>

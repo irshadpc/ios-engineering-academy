@@ -145,3 +145,31 @@ test('continuation is absent for unfinished in-path resume, first visit or fully
   const outside=homeSummary(data,{lastLesson:'state',values:{evidence:'trace'},arc:{evidence:'trace'}},'architect');
   assert.equal(outside.pathContinuation.id,'actors');
 });
+
+import {topics} from '../site/content/swift-revision.js';
+import {revisionPosition} from '../site/platform/revision.js';
+
+test('home revision position follows authored order without treating a visit as completion',()=>{
+  for(const [index,topic] of topics.entries()){
+    const pos=revisionPosition(topics,topic.id);
+    assert.equal(pos.current,topic);
+    assert.equal(pos.next,topics[index+1]);
+    assert.equal(pos.number,index+1);
+  }
+  for(const stale of [null,'unknown','#swift/arc','<script>','toString']){
+    assert.equal(revisionPosition(topics,stale),null);
+  }
+});
+
+test('home keeps lesson and Swift resume independent across track boundaries',()=>{
+  const host={innerHTML:'',querySelector(){return {addEventListener(){}};}};
+  const state={lastLesson:'arc',lastSection:'practice'};
+  renderHome(host,data,state,'lead',String,iosLabs,null,revisionPosition(topics,'objc'));
+  assert.match(host.innerHTML,/href="#arc\/practice"/);
+  assert.match(host.innerHTML,/href="#swift\/objc"/);
+  assert.match(host.innerHTML,/href="#swift\/await"/);
+  assert.deepEqual(state,{lastLesson:'arc',lastSection:'practice'});
+  renderHome(host,data,state,'lead',String,iosLabs,null,revisionPosition(topics,'swift6'));
+  assert.doesNotMatch(host.innerHTML,/home-revision-next/);
+  assert.match(host.innerHTML,/href="#swift\/swift6"/);
+});
