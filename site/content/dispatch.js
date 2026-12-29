@@ -10,13 +10,13 @@ export function dispatchTrace(contract,custom,guess){
 // Compile-time counterfactual after removing the shared extension default.
 // This is a rule-based teaching model; the Swift package remains the authority.
 export function dispatchBreakTrace(contract,custom,guess){
-  if(!['extension','required'].includes(contract)||typeof custom!=='boolean'||!['direct-only','all','none'].includes(guess))
+  if(!['extension','required'].includes(contract)||typeof custom!=='boolean'||!['direct-only','all','none','conformance-error'].includes(guess))
     throw new RangeError('Choose a contract, implementation and compile prediction');
   const direct=custom;
   const generic=contract==='required'&&custom;
   const existential=contract==='required'&&custom;
   const calls=[direct,generic,existential];
-  const expected=direct&&!generic?'direct-only':direct?'all':'none';
+  const expected=contract==='required'&&!custom?'conformance-error':direct&&!generic?'direct-only':direct?'all':'none';
   return {calls,expected,matched:guess===expected};
 }
 
@@ -42,7 +42,7 @@ export function mountDispatch(host){
       <section class="dispatch-break" aria-labelledby="dispatch-break-title">
         <h4 id="dispatch-break-title">Break the contract · remove the default implementation</h4>
         <p>Assume the extension body is deleted. Predict which call sites still compile for this Receipt. This is a compile-time thought experiment, not a compiler run.</p>
-        <div class="snapshot-actions"><button type="button" data-break="direct-only">Only direct call</button><button type="button" data-break="all">All three calls</button><button type="button" data-break="none">None</button></div>
+        <div class="snapshot-actions"><button type="button" data-break="direct-only">Only direct call</button><button type="button" data-break="all">All three calls</button><button type="button" data-break="none">None</button><button type="button" data-break="conformance-error">Conformance fails</button></div>
         <p class="dispatch-break-output" role="status" aria-live="polite"></p>
         <button type="button" class="dispatch-break-reset">Try the break test again</button>
       </section>
@@ -86,7 +86,7 @@ export function mountDispatch(host){
       ?'The requirement remains in the protocol. Receipt supplies its witness, so the generic and existential calls remain valid.'
       :result.expected==='direct-only'
         ?'The protocol does not require label(). Receipt can call its own method, but a generic constraint and existential value of Format do not promise that member.'
-        :'Receipt has no implementation, and the deleted extension no longer supplies one. None of these call sites can use label().';
+        :result.expected==='conformance-error'\n        ?'The protocol still requires label(), but Receipt provides no witness and the default was removed. The conformance itself is invalid, so there is no well-formed program in which to compare direct, generic or existential calls.'\n        :'Receipt has no implementation, and the deleted extension no longer supplies one. None of these call sites can use label().';
     breakOutput.textContent=(result.matched?'Correct. ':'Not quite. ')+explanation;
   });
   host.querySelector('.dispatch-break-reset').onclick=()=>{breakOutput.textContent='';host.querySelectorAll('[data-break]').forEach(b=>b.disabled=false);};
