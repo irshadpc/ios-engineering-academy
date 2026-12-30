@@ -424,7 +424,7 @@ with sync_playwright() as p:
             assert case.is_hidden()
             assert detail.is_hidden() and wrong.evaluate('e=>e===document.activeElement')
             page.get_by_role('button',name='P',exact=True).press('Enter')
-            assert 'Correct' in page.locator('.revision [role=status]').inner_text()
+            assert 'Correct' in page.locator('.revision [role=status]').first.inner_text()
             assert case.is_visible() and not case.locator('details').evaluate('el=>el.open')
             assert dispatch.locator('dd').count()==0 and dispatch.locator('#dispatch-contract').input_value()=='extension'
             assert dispatch.locator('#dispatch-custom').input_value()=='own'
