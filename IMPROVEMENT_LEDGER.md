@@ -22,3 +22,10 @@
 - Learner-visible native lab improvement: the Sendable snapshot fixture now performs two controlled edits (₹100 → ₹150 → ₹200) after closure creation and asserts that the `@Sendable` snapshot continues to return ₹100 while the mutable source object reaches ₹200. This makes capture timing and value-vs-reference behavior observable beyond a single edit.
 - Local Swift 6.2.1 Linux `bash tests/check_sendable.sh`: both Swift 5 and Swift 6 snapshot builds executed and printed the expected trace; the deliberately invalid reference fixture emitted the expected Swift 5 warning and Swift 6 error. This is a negative-control pass, not a claim that the invalid fixture runs.
 - Not run: full `npm test`, complete Swift package suite, browser matrix, independent lesson review, GitHub CI and Vercel exact-SHA deployment. The PR remains unmerged pending those gates. No learner outcome or performance claim.
+
+
+## 2026-12-30 — V4-137 (review branch)
+- Main baseline: `1e2a57297883cf462990b8a201902006d35406ed`. Inspected open PRs #91–#102; this increment is isolated from the existing retry, stale-search, copy-on-write and protocol work.
+- Learner-visible native Swift improvement: `ApprovalBudget.approve` now rechecks cancellation and available budget after its async validator resumes, before committing the debit in the same actor turn. This addresses actor reentrancy: actor isolation does not preserve a pre-await invariant.
+- Added deterministic XCTest coverage for competing approvals with controlled completion order, cancellation after suspended validation, and validation rejection.
+- Swift 6.2.1 Linux minimal reconstructed package: 3 tests passed, 0 failures. Full repository suite, browser matrix, independent review, CI and Vercel exact-SHA deployment remain unverified. No learner outcome or production deployment claimed.

@@ -23,8 +23,11 @@ public actor ApprovalBudget {
         try Task.checkCancellation()
         guard available >= amount else { return false }
         guard try await validate() else { return false }
-        // TODO: cancellation and actor reentrancy can invalidate this decision.
-        // The initial check is stale. Repair the check-and-commit transition after the await.
+        // Actor methods are reentrant across await. Revalidate cancellation and the
+        // mutable invariant after validation, in the same non-suspending actor turn
+        // as the debit, so a stale pre-await approval cannot overspend or commit late.
+        try Task.checkCancellation()
+        guard available >= amount else { return false }
         let (next, overflow) = available.subtractingReportingOverflow(amount)
         guard !overflow else { return false }
         available = next
