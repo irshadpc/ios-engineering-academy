@@ -22,3 +22,9 @@
 - Investigated the exact failing CI job from PR #92. npm and Swift steps passed; the investigation browser step failed because a broad status locator matched both the revision feedback and nested protocol-dispatch break-test live region.
 - Changed only the test locator to select the first revision status, retaining the “Reconsider” assertion and both accessible live regions. No product behavior changed.
 - Base main: 158c21144c9b1eb8ff3ac32863ab79531ecf99ae. Test source blob before edit: 3a3ee79245c3c07e28539592bde9883e226479bc. Full browser/npm/Swift rerun and deployment are pending CI; no release certification or learner outcome claim.
+
+## 2026-12-30 — V4-134 (review branch)
+- Scheduled occurrence: 09:00 IST. Base: PR #93 head `da7c67db32fe5551355c1e6a28715c730c59a2cc` (which already contains V4-125's wrong-answer locator correction).
+- Evidence: PR #93's CI run 52596579665 passed npm, Swift and the broad browser suite, then failed at the *correct-answer* assertion because the same broad `.revision [role=status]` selector still matched both the revision status and nested dispatch-break live region.
+- Changed only that second assertion to select the first revision status, preserving the exact "Correct" assertion and both accessible live regions. No runtime or learner-facing behavior was altered.
+- Full validation is delegated to the repository's unchanged GitHub Actions gates after PR creation; no local browser execution is claimed. Keep the candidate unmerged until npm, Swift, browser, macOS interoperability, independent review and deployment gates are satisfied.
