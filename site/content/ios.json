@@ -1006,6 +1006,45 @@
         "feedback": "Control the suspension schedule, test the invariant rather than the existence of a result, and keep local predictions separate from authoritative server decisions."
       },
       "defense": "Defend reservation versus revalidation, cancellation cleanup, and the authoritative server contract. State what your test does not prove."
+    },
+    {
+      "id": "stale-search-response",
+      "title": "Newer search results are replaced by an older response",
+      "symptom": "A learner types “swift”, then “swift concurrency”. The second request finishes first, but the first response later replaces the newer results.",
+      "role": "Senior iOS engineer",
+      "context": "The search client uses asynchronous requests. Both requests are valid and each response belongs to the query that created it. A deterministic fake transport lets you release either response first. No network timing assumptions are needed.",
+      "lessons": [
+        "actors",
+        "testing",
+        "http"
+      ],
+      "question": "Before changing the implementation, which experiment best distinguishes a transport/data-isolation problem from a result-freshness problem?",
+      "options": [
+        "Increase the request timeout and compare average latency",
+        "Use a gated fake to complete the newer query first and the older query second, then record which query is visible",
+        "Cancel every request whenever a keystroke occurs without observing completion order"
+      ],
+      "answer": 1,
+      "feedback": "Control completion order and observe the visible query. If each response is internally correct but the older one wins, the defect is freshness/commit policy—not corrupted response data. Cancellation may help resource use but is not by itself a correctness proof.",
+      "followup": {
+        "question": "The same query text can be submitted twice with different request identities. What should the commit rule use?",
+        "options": [
+          "Query text alone, because equal strings always represent the same user intent",
+          "Whichever response has the largest payload",
+          "A monotonically increasing request identity or equivalent current-intent token, checked at the state-commit boundary"
+        ],
+        "answer": 2,
+        "feedback": "Text equality cannot distinguish two separate submissions of the same query. Revalidate the request identity when committing results; cancellation is cooperative and an old operation may still complete."
+      },
+      "defense": "Defend request identity versus cancellation, state ownership, actor reentrancy and UI isolation. State what the deterministic fake proves and what still requires URLSession/integration testing.",
+      "evidencePrompts": [
+        "Write expected and observed visible-query order before running the experiment.",
+        "Separate facts from assumptions: record request identity, response payload query and completion order.",
+        "Choose one smallest falsifiable experiment and preserve its trace.",
+        "After the fix, test both completion orders and repeated identical query text with distinct request identities.",
+        "Transfer: introduce a cancelled request that still returns successfully; explain why stale results remain suppressed."
+      ],
+      "nextAction": "Submit a minimal reproduction with the two request identities, controlled completion order, observed state transitions and the exact commit rule. Escalate if the UI state owner or cancellation contract is outside the component you can safely change."
     }
   ]
 }

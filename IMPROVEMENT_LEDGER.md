@@ -51,3 +51,14 @@
 - Added a problem-first V4 lesson with prediction, deterministic trace cases, independent transfer and explicit non-retry safety boundary. The exercise does not recommend retrying payment writes or layered retry clients.
 - Swift 6.2.1 Linux: minimal package harness using the exact changed source and existing test file passed all 9 `RetryingBalanceTransportTests` (0 failures), including pre-cancel, cancellation during first/second transport, cancellation during wait, 429/503, non-timeout errors, wait failure and timeout exhaustion.
 - Not run: full repository Swift suite, npm suite, browser viewport/theme/focus/deep-link matrix, native Xcode, independent 20-point/10-point review, GitHub CI or Vercel exact-SHA READY verification. No learner outcomes or production latency claims. Review branch only; do not mark release-ready.
+
+## 2026-12-30 — V4-135 (review branch)
+- Scheduled occurrence: 10:00 IST. Main baseline: `d62d9370ffa84da00c8a3ba6482173e61e414c07`.
+- Added one learner-facing incident to `site/content/ios.json`: an older asynchronous search response overwrites a newer query. Learners choose a deterministic completion-order experiment, distinguish response correctness from freshness, then transfer the fix to repeated identical query text with distinct request identities.
+- Includes wrong-path feedback, explicit evidence prompts (expected/observed, assumptions, request identity and completion order), a commit-boundary freshness rule, cancellation caveat, senior trade-off defense and a minimal-reproduction escalation step. No measured learning claim.
+- Content parsed as JSON after the write; fetched branch content contains the unique incident and four total incidents. Automated Node/browser/Swift suites and independent technical review have not run. CI and preview verification remain pending; not release-ready and not merged.
+
+## V4-158 CI repair — stale-search incident count
+- Updated the existing incident-studio assertions from three to four scenarios after adding the deterministic stale-search case.
+- Kept the stable existing case links and browser navigation checks unchanged.
+
