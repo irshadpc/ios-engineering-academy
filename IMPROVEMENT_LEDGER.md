@@ -47,6 +47,7 @@
 - Full GitHub Actions run 53009189251 passed: npm, Swift starter/reference suite, browser smoke/regression matrices, and macOS interoperability.
 - Published merge: 57ab7f1176515a65dd1dbd0ca8ccff4ff3c21665 (PR #91). No learner outcome claims; independent learner evidence remains absent.
 
-## 2027-01-01 — V4-173 (error-handling prediction-first candidate)
+## 2027-01-01 — V4-173 (error-handling prediction-first delivered)
 - Deepened the existing Error handling P1 topic with a problem-first prediction, deterministic typed-error experiment, try?/do-catch comparison, unknown-error propagation, and retry-policy transfer.
-- Added a route regression test. Candidate branch pending full CI, browser/accessibility, independent review, and exact-SHA deployment verification.
+- Full GitHub Actions run 53018172140 passed: npm, Swift starter/reference suite, browser smoke/regression matrices, and macOS interoperability.
+- Published merge: 07239b72cbff76768d61267d13ecb5faa8eea3e9 (PR #104). No learner outcome claims; independent learner evidence remains absent.
