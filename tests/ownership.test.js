@@ -5,7 +5,8 @@ import {receiptOutcome} from '../site/platform/ownership.js';
 for (const [capture, withQueue] of [
   ['strong', {aliveAfterDismissal: true, callback: 'refresh'}],
   ['weak', {aliveAfterDismissal: false, callback: 'skipped'}],
-  ['none', {aliveAfterDismissal: false, callback: 'independent'}]
+  ['none', {aliveAfterDismissal: false, callback: 'independent'}],
+  ['unowned', {aliveAfterDismissal: false, callback: 'trap'}]
 ]) {
   test(`receipt screen: ${capture} capture, with and without a queued callback`, () => {
     assert.deepEqual(receiptOutcome(capture, true), withQueue);
