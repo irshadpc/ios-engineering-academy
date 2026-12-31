@@ -17,7 +17,21 @@
 - This review increment is outside the concluded 100-iteration sprint; no retroactive increase to the original 3/100 result. Proxy evidence: pilot presented an expanded mobile navigation and a continuous long lesson, with no resume, playground directory or interview directory. Implemented an original Swift-accented responsive shell, mobile curriculum collapse, four lesson segments, previous/next navigation, last-lesson resume, theme preference, playground and interview directories, preserving original curriculum and storage keys. Reference inspiration: https://learnsystem.design/ (indexed content, not direct visual inspection). No Swift lesson text or provisional rubric scores changed.
 - Actual Chromium inline DOM regression: 320/390/768/1440px passed layout, navigation/search, role, sections, replay, quiz, evidence fixture, resume, playground, interview, theme and incidents. Found/fixed mobile collapse and long-text overflow. HTTP navigation is blocked by environment policy; tests load exact local CSS/app with fetch/storage fixtures, not real origin persistence or network/module loading. Existing HTTP browser test updated for section navigation but not rerun successfully. Actual Node 22.16.0: all 9 test groups passed on reconstructed review-branch baseline with matching engine, curriculum, package and tests. Syntax checks passed. No native Xcode, full accessibility, real learner outcomes, or Vercel preview certification. Existing shared replay model remains; topic-specific labs and richer visualizations still needed. Review branch only.
 
-## 2026-12-30 — V4-128 (review branch)
-- Repaired PR #94 after its first CI run failed at `npm test`: two literal backslash-n sequences in the protocol feedback conditional made the JavaScript invalid. Replaced them with source line breaks and corrected the older missing-witness test, which still expected the obsolete `none` outcome. Kept the negative-prediction regression.
-- Changes are on `academy/v4-127-protocol-witness-error` in commits `0197135edb0b6f2cdcadd8128ae378e0ed0e289b` and `069fda9dc74036f8b0414f1f4861a3b0af6a4621`; attempt record: `docs/v4/128.md`. New CI is not yet verified; no local test or deployment claimed. PR #94 remains draft. No quality gates bypassed.
-- Next: verify the complete PR #94 workflow, then resolve the remaining CI failures and overlapping review branches before expanding curriculum work.
+## 2026-12-31 — V4-160 (ARC unowned lifetime lab)
+- Added a conceptual unowned-capture path that distinguishes a temporary strong lifetime extension from a retain cycle, safe weak late delivery, and an unsafe unowned lifetime assumption.
+- Added wrong-path feedback, explicit lifetime prediction, and transfer to delegate invalidation and deterministic native ownership evidence.
+
+## 2026-12-31 — V4-165 (native copy-on-write indexed removal)
+- Added a bounds-checked `ReceiptBuffer.remove(at:)` exercise that validates before copy-on-write detachment, returns the removed value, and preserves shared snapshots.
+- Added deterministic tests for invalid indices, shared-storage detachment, and unique-storage identity preservation.
+
+
+## 2026-12-31 — V4-166 (V4-129 delivered)
+- Learner-facing native copy-on-write exercise: ReceiptBuffer.replace(_) validates every index and rejects duplicate indices before detaching or mutating; empty batches are no-ops. Invalid batches preserve values and storage identity; valid batches detach once while preserving snapshots.
+- Deterministic tests cover invalid later indices, duplicate indices, valid snapshot-preserving replacement, and empty no-op. Full GitHub Actions run 52957811452 passed: npm, Swift starter/reference suite, browser smoke/regression matrices, and macOS interoperability.
+- Published merge: 0f9388b199266ae520f7a5647e7d072ee44d2a96 (PR #95). Vercel production deployment for this exact SHA is READY (dpl_Gf2VRQxuAH4ucEg8B8Lzk8MLveWX). No learner outcome claims; independent learner evidence remains absent.
+
+
+## 2026-12-31 — V4-170 (protocol conformance break-test candidate)
+- Reconciled PR #94 against current main after the prior COW delivery. The protocol-dispatch break test now distinguishes a missing required witness (invalid conformance) from a valid dispatch outcome, with explicit wrong-prediction feedback and transfer documentation.
+- Candidate changes are being verified on the current main baseline; no learner outcome or deployment claim until full CI and exact-SHA checks pass.
