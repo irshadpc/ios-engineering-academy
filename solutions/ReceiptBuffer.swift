@@ -9,7 +9,7 @@ public struct ReceiptLine: Equatable {
     }
 }
 
-public enum ReceiptBufferError: Error, Equatable { case indexOutOfBounds }
+public enum ReceiptBufferError: Error, Equatable { case indexOutOfBounds, duplicateIndex }
 
 /// Value-semantic wrapper over private reference storage. Not a Sendable type.
 public struct ReceiptBuffer {
@@ -42,6 +42,29 @@ public struct ReceiptBuffer {
         guard storage.lines.indices.contains(index) else { throw ReceiptBufferError.indexOutOfBounds }
         ensureUniqueStorage()
         storage.lines[index] = line
+    }
+
+
+    /// Validates the complete write set before detaching or mutating shared storage.
+    public mutating func replace(_ replacements: [(index: Int, line: ReceiptLine)]) throws {
+        guard !replacements.isEmpty else { return }
+        guard replacements.allSatisfy({ storage.lines.indices.contains($0.index) }) else {
+            throw ReceiptBufferError.indexOutOfBounds
+        }
+        let indices = replacements.map(\.index)
+        guard Set(indices).count == indices.count else { throw ReceiptBufferError.duplicateIndex }
+        ensureUniqueStorage()
+        for replacement in replacements {
+            storage.lines[replacement.index] = replacement.line
+        }
+    }
+
+    /// Removes one element while preserving value semantics across shared snapshots.
+    @discardableResult
+    public mutating func remove(at index: Int) throws -> ReceiptLine {
+        guard storage.lines.indices.contains(index) else { throw ReceiptBufferError.indexOutOfBounds }
+        ensureUniqueStorage()
+        return storage.lines.remove(at: index)
     }
 
     @discardableResult

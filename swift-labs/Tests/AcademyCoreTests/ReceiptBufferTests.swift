@@ -88,4 +88,70 @@ final class ReceiptBufferTests: XCTestCase {
         XCTAssertEqual(second.lines, [a])
         XCTAssertEqual(original.lines, [c])
     }
+
+    func testRemoveAtDetachesOnlyTheMutatedSnapshot() throws {
+        var edited = ReceiptBuffer([a, b, c])
+        let snapshot = edited
+        let removed = try edited.remove(at: 1)
+        XCTAssertEqual(removed, b)
+        XCTAssertEqual(edited.lines, [a, c])
+        XCTAssertEqual(snapshot.lines, [a, b, c])
+        XCTAssertNotEqual(edited.storageIdentity, snapshot.storageIdentity)
+    }
+
+    func testInvalidRemoveAtDoesNotDetachOrMutate() {
+        let original = ReceiptBuffer([a, b])
+        var copy = original
+        for index in [-1, 2, Int.max] {
+            XCTAssertThrowsError(try copy.remove(at: index)) { error in
+                XCTAssertEqual(error as? ReceiptBufferError, .indexOutOfBounds)
+            }
+            XCTAssertEqual(copy.storageIdentity, original.storageIdentity)
+            XCTAssertEqual(copy.lines, [a, b])
+        }
+    }
+
+    func testRemoveAtOnUniqueStorageKeepsStorageIdentity() throws {
+        var buffer = ReceiptBuffer([a, b, c])
+        let identity = buffer.storageIdentity
+        XCTAssertEqual(try buffer.remove(at: 0), a)
+        XCTAssertEqual(buffer.storageIdentity, identity)
+        XCTAssertEqual(buffer.lines, [b, c])
+    }
+}
+
+
+extension ReceiptBufferTests {
+    func testBatchValidatesEveryIndexBeforeDetachingOrWriting() throws {
+        let original = ReceiptBuffer([a, b])
+        var draft = original
+        XCTAssertThrowsError(try draft.replace([(index: 0, line: c), (index: 2, line: c)])) { error in
+            XCTAssertEqual(error as? ReceiptBufferError, .indexOutOfBounds)
+        }
+        XCTAssertEqual(draft.storageIdentity, original.storageIdentity)
+        XCTAssertEqual(draft.lines, [a, b])
+
+        XCTAssertThrowsError(try draft.replace([(index: 0, line: c), (index: 0, line: b)])) { error in
+            XCTAssertEqual(error as? ReceiptBufferError, .duplicateIndex)
+        }
+        XCTAssertEqual(draft.storageIdentity, original.storageIdentity)
+        XCTAssertEqual(draft.lines, [a, b])
+    }
+
+    func testBatchReplacementDetachesOnceAndPreservesSnapshot() throws {
+        let original = ReceiptBuffer([a, b])
+        var draft = original
+        try draft.replace([(index: 0, line: c), (index: 1, line: a)])
+        XCTAssertNotEqual(draft.storageIdentity, original.storageIdentity)
+        XCTAssertEqual(original.lines, [a, b])
+        XCTAssertEqual(draft.lines, [c, a])
+    }
+
+    func testEmptyBatchIsNoOpWithoutDetaching() throws {
+        let original = ReceiptBuffer([a])
+        var draft = original
+        try draft.replace([])
+        XCTAssertEqual(draft.storageIdentity, original.storageIdentity)
+        XCTAssertEqual(draft.lines, [a])
+    }
 }

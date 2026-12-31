@@ -121,6 +121,7 @@ test('a cache can expire while refreshing and a successful reply supersedes it',
   assert.throws(()=>refreshTrace(-1,'timeout','cached'),RangeError);
   assert.throws(()=>refreshTrace(4,'timeout',''),RangeError);
 });
+
 test('associated-type exercise separates prediction from compiler evidence and transfer',()=>{
   const topic=topics.find(t=>t.id==='associated');
   assert.ok(topic.exercise.includes('Before hints, predict'));

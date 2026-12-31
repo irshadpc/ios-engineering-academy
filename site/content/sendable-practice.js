@@ -2,11 +2,18 @@ const captures={
   reference:'{ [draft] in draft.amount }',
   snapshot:'{ [amount = draft.amount] in amount }'
 };
+export function simulateCapturedAmount(capture){
+  if(!Object.hasOwn(captures,capture))throw new RangeError('Choose a supported capture');
+  const draft={amount:100};
+  const read=capture==='snapshot'?(()=>{const amount=draft.amount;return ()=>amount;})():(()=>draft.amount);
+  draft.amount=150;
+  return read();
+}
 export function checkCapture(mode,capture){
   if(!['5','6'].includes(mode)||!Object.hasOwn(captures,capture))throw new RangeError('Choose mode and capture');
-  if(capture==='snapshot')return {result:'clean',trace:'Export 100 · draft 150',why:'The capture list reads an Int at construction. The export can keep the approved amount while editing continues.'};
+  if(capture==='snapshot')return {result:'clean',trace:'Export 100 · draft 150',observed:simulateCapturedAmount(capture),why:'The capture list reads an Int at construction. The export can keep the approved amount while editing continues.'};
   const strict=mode==='6';
-  return {result:strict?'error':'warning',trace:'Reference fixture · type check only',why:(strict?'Swift 6 rejects this capture.':'Complete checking warns in Swift 5 mode. A warning does not make sharing safe.')+' The capture list copies a reference to the same mutable Draft. A later edit could change what the export reads.'};
+  return {result:strict?'error':'warning',trace:'Reference fixture · type check only',observed:simulateCapturedAmount(capture),why:(strict?'Swift 6 rejects this capture.':'Complete checking warns in Swift 5 mode. A warning does not make sharing safe.')+' The capture list copies a reference to the same mutable Draft. A later edit could change what the export reads.'};
 }
 
 export function mountSendable(host){
@@ -43,11 +50,12 @@ export function mountSendable(host){
   mode.onchange=capture.onchange=()=>{guess.value='';clear();};
   guess.onchange=clear;
   run.onclick=()=>{
-    const {result,trace,why}=checkCapture(mode.value,capture.value);
-    const title=document.createElement('strong'),evidence=document.createElement('p');
+    const {result,trace,observed,why}=checkCapture(mode.value,capture.value);
+    const title=document.createElement('strong'),evidence=document.createElement('p'),amount=document.createElement('p');
     title.textContent=(result===guess.value?'Correct. ':'Reconsider. ')+({clean:'No capture diagnostic',warning:'Warning',error:'Error'})[result];
     evidence.textContent=trace;
-    out.replaceChildren(title,evidence,why);
+    amount.textContent='Conceptual replay after the edit · ₹'+observed;
+    out.replaceChildren(title,evidence,amount,why);
     review.hidden=false;
   };
   clear();

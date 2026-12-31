@@ -17,15 +17,31 @@
 - This review increment is outside the concluded 100-iteration sprint; no retroactive increase to the original 3/100 result. Proxy evidence: pilot presented an expanded mobile navigation and a continuous long lesson, with no resume, playground directory or interview directory. Implemented an original Swift-accented responsive shell, mobile curriculum collapse, four lesson segments, previous/next navigation, last-lesson resume, theme preference, playground and interview directories, preserving original curriculum and storage keys. Reference inspiration: https://learnsystem.design/ (indexed content, not direct visual inspection). No Swift lesson text or provisional rubric scores changed.
 - Actual Chromium inline DOM regression: 320/390/768/1440px passed layout, navigation/search, role, sections, replay, quiz, evidence fixture, resume, playground, interview, theme and incidents. Found/fixed mobile collapse and long-text overflow. HTTP navigation is blocked by environment policy; tests load exact local CSS/app with fetch/storage fixtures, not real origin persistence or network/module loading. Existing HTTP browser test updated for section navigation but not rerun successfully. Actual Node 22.16.0: all 9 test groups passed on reconstructed review-branch baseline with matching engine, curriculum, package and tests. Syntax checks passed. No native Xcode, full accessibility, real learner outcomes, or Vercel preview certification. Existing shared replay model remains; topic-specific labs and richer visualizations still needed. Review branch only.
 
-## 2026-12-30 — V4-133 (review branch)
-- Scheduled occurrence: 08:00 IST. Main baseline: `158c21144c9b1eb8ff3ac32863ab79531ecf99ae`.
-- Learner-visible native lab improvement: the Sendable snapshot fixture now performs two controlled edits (₹100 → ₹150 → ₹200) after closure creation and asserts that the `@Sendable` snapshot continues to return ₹100 while the mutable source object reaches ₹200. This makes capture timing and value-vs-reference behavior observable beyond a single edit.
-- Local Swift 6.2.1 Linux `bash tests/check_sendable.sh`: both Swift 5 and Swift 6 snapshot builds executed and printed the expected trace; the deliberately invalid reference fixture emitted the expected Swift 5 warning and Swift 6 error. This is a negative-control pass, not a claim that the invalid fixture runs.
-- Not run: full `npm test`, complete Swift package suite, browser matrix, independent lesson review, GitHub CI and Vercel exact-SHA deployment. The PR remains unmerged pending those gates. No learner outcome or performance claim.
+## 2026-12-31 — V4-160 (ARC unowned lifetime lab)
+- Added a conceptual unowned-capture path that distinguishes a temporary strong lifetime extension from a retain cycle, safe weak late delivery, and an unsafe unowned lifetime assumption.
+- Added wrong-path feedback, explicit lifetime prediction, and transfer to delegate invalidation and deterministic native ownership evidence.
 
-## 2026-12-29 — V4-123 (scheduled attempt)
-- Main baseline: `158c21144c9b1eb8ff3ac32863ab79531ecf99ae`; existing Swift revision and test blobs fetched and verified before editing. Open PRs #89 and #90 were inspected; this slice changes only the associated-type learner prompt and its route regression test, not either PR branch.
-- Learner-facing change: the associated-type route now requires a pre-hint prediction for a valid `ReceiptDecoder → Inbox<Receipt>` pairing and an intentionally mismatched `Inbox<Refund>`, then directs the learner to the compiler-backed test and asks them to explain the compile-time constraint failure before transferring the constraint to a new writer type. The prompt distinguishes type-check rejection from runtime behavior and keeps the experiment before explanation.
-- Scope: existing Swift revision route only; no new duplicate lesson, no claims of learner outcome or Swift runtime execution. Source: Swift Language Guide, Generics: https://docs.swift.org/latest/documentation/the-swift-programming-language/generics/ .
-- Verification status: candidate regression assertion added. Full npm suite, Swift package suite, browser/accessibility matrix and independent technical review have not been run in this environment; this change remains a review PR, not a release-ready lesson. Vercel production deployment not claimed.
-- Next: validate the associated-type compiler fixture on CI, then continue P1 topic-depth coverage with a distinct protocol/generic transfer case.
+## 2026-12-31 — V4-165 (native copy-on-write indexed removal)
+- Added a bounds-checked `ReceiptBuffer.remove(at:)` exercise that validates before copy-on-write detachment, returns the removed value, and preserves shared snapshots.
+- Added deterministic tests for invalid indices, shared-storage detachment, and unique-storage identity preservation.
+
+
+## 2026-12-31 — V4-166 (V4-129 delivered)
+- Learner-facing native copy-on-write exercise: ReceiptBuffer.replace(_) validates every index and rejects duplicate indices before detaching or mutating; empty batches are no-ops. Invalid batches preserve values and storage identity; valid batches detach once while preserving snapshots.
+- Deterministic tests cover invalid later indices, duplicate indices, valid snapshot-preserving replacement, and empty no-op. Full GitHub Actions run 52957811452 passed: npm, Swift starter/reference suite, browser smoke/regression matrices, and macOS interoperability.
+- Published merge: 0f9388b199266ae520f7a5647e7d072ee44d2a96 (PR #95). Vercel production deployment for this exact SHA is READY (dpl_Gf2VRQxuAH4ucEg8B8Lzk8MLveWX). No learner outcome claims; independent learner evidence remains absent.
+
+
+## 2026-12-31 — V4-170 (V4-127 delivered)
+- Learner-facing protocol-dispatch break test now distinguishes a missing required witness (invalid conformance) from a valid dispatch outcome, with explicit wrong-prediction feedback, a compiler-authority boundary, and transfer documentation.
+- Full GitHub Actions run 52991637524 passed: npm, Swift starter/reference suite, browser smoke/regression matrices, and macOS interoperability.
+- Published merge: 0b8fbda61b419a93a990566e2b76229d1025bd1d (PR #94). No learner outcome claims; independent learner evidence remains absent.
+
+## 2026-12-31 — V4-171 (V4-124 delivered)
+- Learner-facing closure/escaping-closure exercise now rejects unsupported callback modes and non-boolean cancellation inputs with a clear RangeError; valid live, snapshot, inline, cancellation, and one-shot semantics remain unchanged.
+- Full GitHub Actions run 53000131399 passed: npm, Swift starter/reference suite, browser smoke/regression matrices, and macOS interoperability.
+- Published merge: 4ce5d0abfac1ffa3ed6fab20e6f222b374d18c30 (PR #92). No learner outcome claims; independent learner evidence remains absent.
+
+## 2026-12-31 — V4-172 (V4-123 associated-type prediction-first candidate)
+- Reconciled the associated-type revision route against current main. The exercise now requires a pre-hint prediction for valid and mismatched associated-type pairings, directs learners to the compiler-backed test, distinguishes compile-time rejection from runtime behavior, and adds a changed-constraint transfer.
+- Deterministic route regression coverage was added. Full CI and exact-SHA deployment verification remain required before delivery.
