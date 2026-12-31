@@ -267,15 +267,15 @@
         "Callback captures controller",
         "Cycle prevents deinit"
       ],
-      "mechanism": "ARC inserts ownership operations according to compiler rules. A stored escaping closure may retain captured references. A weak capture removes the owning edge and becomes nil after deallocation. An unowned capture also removes the owning edge, but it does not become nil: accessing it after the referent dies traps. A queued callback with strong self can extend a screen's lifetime even when no retain cycle exists, because the queue—not the screen—owns the callback.",
-      "workedExample": "final class Screen {\n    var onFinish: (() -> Void)?\n\n    func connectWeakly() {\n        onFinish = { [weak self] in self?.refresh() }\n    }\n\n    func connectUnowned() {\n        // Safe only if the queue is guaranteed to finish before Screen dies.\n        onFinish = { [unowned self] in refresh() }\n    }\n\n    func refresh() {}\n}",
-      "guided": "A receipt screen disappears from navigation but its deinit probe has not fired. Before changing code, write the expected and observed lifetime, mark which references are strong, and predict whether the callback queue or the screen owns the stored closure. Run the conceptual ownership lab with a queued callback and compare strong, weak and unowned captures. Then run `swift test --filter testOwnership` in swift-labs and inspect the weak probe; the starter is expected to fail. Change only the capture, rerun, and record the observed deinit point. Do not infer a retain cycle merely from delayed deinitialization.",
-      "independent": "Run `swift test --filter ReceiptObservationTests` in swift-labs. Predict ownership with a still-live event source and pending delivery; repair `Sources/AcademyCore/ReceiptObservation.swift` using `docs/ARC_OBSERVATION.md`. Keep the separate solution hidden until your attempt. Transfer the same analysis to a delegate that may outlive its view: compare weak delegate, explicit invalidation and unowned only when the owner guarantees callback completion before deallocation. Add a deterministic test that invokes the callback after owner release; weak must safely skip, while an invalid unowned lifetime is a trap and should be prevented by the design, not asserted as a recoverable error.",
-      "failure": "A dismissed receipt view is not deinitialized yet. Do not immediately label it a retain cycle. First identify who owns the queued closure and whether the view owns that queue. If the callback is released after delivery, a temporary lifetime extension is expected; if two objects strongly own each other, draw the cycle and remove the edge whose ownership is not required.",
-      "edgeCases": "Weak self may be nil when a delayed callback runs and must be handled. Unowned self is non-optional and traps if accessed after deallocation; use it only when a strict lifetime invariant is enforced. A task, observer or queue can extend an object's lifetime without forming a cycle. Cancellation and explicit invalidation can shorten that lifetime.",
+      "mechanism": "ARC inserts ownership operations according to compiler rules. A stored escaping closure may retain captured references. A weak capture breaks the strong edge but requires handling nil; an unowned capture can trap if its lifetime assumption fails.",
+      "workedExample": "class Screen {\n    var onFinish: (() -> Void)?\n    func connect() {\n        onFinish = { [weak self] in self?.refresh() }\n    }\n    func refresh() {}\n}",
+      "guided": "From swift-labs, run swift test --filter testOwnership. The starter is expected to fail. Fix the callback capture and use the weak probe in the test to verify that the owner is released. Then compare the test’s stored closure cycle with the Playground’s temporary queue ownership.",
+      "independent": "Run swift test --filter ReceiptObservationTests in swift-labs. Predict ownership with a still-live event source and pending delivery; repair Sources/AcademyCore/ReceiptObservation.swift using docs/ARC_OBSERVATION.md. Compare the separate solution only after attempting. Independently create a delegate cycle example; compare weak delegate, explicit invalidation and lifetime-bound unowned reference using tests.",
+      "failure": "A dismissed receipt view is never deinitialized. Inspect the memory graph and find a path that returns to the owner; remove only the ownership edge that should be non-owning.",
+      "edgeCases": "A closure may be called after dismissal; weak references can be nil. Tasks and observers can extend lifetimes without forming permanent cycles.",
       "performance": "Compare retained instance count after repeated navigation in Instruments. A high retain count alone is not proof of a leak.",
       "security": "Leaked controllers can retain account data beyond session logout. Cancel observation and clear sensitive state as part of lifecycle handling.",
-      "tradeoffs": "Weak capture makes late delivery safe but requires a nil path and can silently skip required work. Strong capture can intentionally keep a short-lived operation alive, but needs bounded completion or cancellation. Unowned avoids optional access only when callback completion is guaranteed before owner deallocation; otherwise it converts a timing bug into a runtime trap.",
+      "tradeoffs": "Weak capture can hide a required completion; explicit lifecycle cancellation may be clearer. Use unowned only with a proven lifetime invariant.",
       "production": "Navigation coordinators, delegates, timers and networking callback adapters.",
       "misconception": "“Use weak self in every closure.” A synchronous nonescaping callback does not create a stored closure cycle by itself.",
       "question": "Which change directly breaks the strong controller → closure → controller cycle?",
@@ -287,7 +287,7 @@
       "answer": 0,
       "feedback": "The weak capture removes the callback’s owning edge.",
       "interview": "How would you distinguish a retain cycle from expected caching or an outstanding task?",
-      "challenge": "Pass `testOwnership` and `ReceiptObservationTests`. Provide an ownership graph before and after the capture change, and record the weak probe's deinit observation. Run the queue-after-dismissal transfer with strong, weak and unowned policies; explain why strong can delay deinit without a cycle and why unowned is unsafe when delivery may occur late. Distinguish the conceptual browser model from native Swift execution and a device memory graph.",
+      "challenge": "Pass testOwnership and ReceiptObservationTests. Provide before/after ownership diagrams and deterministic weak-reference, cancellation and stale-delivery evidence; distinguish a serial fixture from a native device memory graph.",
       "references": [
         "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/automaticreferencecounting/"
       ],
@@ -1006,6 +1006,45 @@
         "feedback": "Control the suspension schedule, test the invariant rather than the existence of a result, and keep local predictions separate from authoritative server decisions."
       },
       "defense": "Defend reservation versus revalidation, cancellation cleanup, and the authoritative server contract. State what your test does not prove."
+    },
+    {
+      "id": "stale-search-response",
+      "title": "Newer search results are replaced by an older response",
+      "symptom": "A learner types “swift”, then “swift concurrency”. The second request finishes first, but the first response later replaces the newer results.",
+      "role": "Senior iOS engineer",
+      "context": "The search client uses asynchronous requests. Both requests are valid and each response belongs to the query that created it. A deterministic fake transport lets you release either response first. No network timing assumptions are needed.",
+      "lessons": [
+        "actors",
+        "testing",
+        "http"
+      ],
+      "question": "Before changing the implementation, which experiment best distinguishes a transport/data-isolation problem from a result-freshness problem?",
+      "options": [
+        "Increase the request timeout and compare average latency",
+        "Use a gated fake to complete the newer query first and the older query second, then record which query is visible",
+        "Cancel every request whenever a keystroke occurs without observing completion order"
+      ],
+      "answer": 1,
+      "feedback": "Control completion order and observe the visible query. If each response is internally correct but the older one wins, the defect is freshness/commit policy—not corrupted response data. Cancellation may help resource use but is not by itself a correctness proof.",
+      "followup": {
+        "question": "The same query text can be submitted twice with different request identities. What should the commit rule use?",
+        "options": [
+          "Query text alone, because equal strings always represent the same user intent",
+          "Whichever response has the largest payload",
+          "A monotonically increasing request identity or equivalent current-intent token, checked at the state-commit boundary"
+        ],
+        "answer": 2,
+        "feedback": "Text equality cannot distinguish two separate submissions of the same query. Revalidate the request identity when committing results; cancellation is cooperative and an old operation may still complete."
+      },
+      "defense": "Defend request identity versus cancellation, state ownership, actor reentrancy and UI isolation. State what the deterministic fake proves and what still requires URLSession/integration testing.",
+      "evidencePrompts": [
+        "Write expected and observed visible-query order before running the experiment.",
+        "Separate facts from assumptions: record request identity, response payload query and completion order.",
+        "Choose one smallest falsifiable experiment and preserve its trace.",
+        "After the fix, test both completion orders and repeated identical query text with distinct request identities.",
+        "Transfer: introduce a cancelled request that still returns successfully; explain why stale results remain suppressed."
+      ],
+      "nextAction": "Submit a minimal reproduction with the two request identities, controlled completion order, observed state transitions and the exact commit rule. Escalate if the UI state owner or cancellation contract is outside the component you can safely change."
     }
   ]
 }

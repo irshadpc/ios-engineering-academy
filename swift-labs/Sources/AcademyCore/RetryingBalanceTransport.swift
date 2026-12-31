@@ -15,9 +15,29 @@ public struct RetryingBalanceTransport: BalanceTransport {
     }
 
     public func fetchBalance(accountID: String) async throws -> BalanceResponse {
-        // TODO: permit at most one retry, only for URLError.timedOut.
-        // Preserve the exact account ID, propagate HTTP responses unchanged and
-        // honor cancellation before an attempt, after transport and after waiting.
-        return try await upstream.fetchBalance(accountID: accountID)
+        try Task.checkCancellation()
+        do {
+            let response = try await upstream.fetchBalance(accountID: accountID)
+            try Task.checkCancellation()
+            return response
+        } catch {
+            try Task.checkCancellation()
+            guard let urlError = error as? URLError, urlError.code == .timedOut else {
+                throw error
+            }
+        }
+
+        try Task.checkCancellation()
+        try await waitBeforeRetry()
+        try Task.checkCancellation()
+
+        do {
+            let response = try await upstream.fetchBalance(accountID: accountID)
+            try Task.checkCancellation()
+            return response
+        } catch {
+            try Task.checkCancellation()
+            throw error
+        }
     }
 }
