@@ -41,3 +41,7 @@
 - Learner-facing closure/escaping-closure exercise now rejects unsupported callback modes and non-boolean cancellation inputs with a clear RangeError; valid live, snapshot, inline, cancellation, and one-shot semantics remain unchanged.
 - Full GitHub Actions run 53000131399 passed: npm, Swift starter/reference suite, browser smoke/regression matrices, and macOS interoperability.
 - Published merge: 4ce5d0abfac1ffa3ed6fab20e6f222b374d18c30 (PR #92). No learner outcome claims; independent learner evidence remains absent.
+
+## 2026-12-31 — V4-172 (V4-123 associated-type prediction-first candidate)
+- Reconciled the associated-type revision route against current main. The exercise now requires a pre-hint prediction for valid and mismatched associated-type pairings, directs learners to the compiler-backed test, distinguishes compile-time rejection from runtime behavior, and adds a changed-constraint transfer.
+- Deterministic route regression coverage was added. Full CI and exact-SHA deployment verification remain required before delivery.
