@@ -1759,7 +1759,7 @@ try:
                 page.emulate_media(reduced_motion='reduce')
                 previous=page.evaluate("localStorage.getItem('uea-ios-v1')")
                 case_ids=['double-debit','receipt-memory','stale-balance']
-                assert studio.locator('.incident-picker a').count()==3
+                assert studio.locator('.incident-picker a').count()==4
                 for cid,answer in zip(case_ids,(1,0,2)):
                     link=studio.locator(f'a[href="#incidents/{cid}"]')
                     link.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')

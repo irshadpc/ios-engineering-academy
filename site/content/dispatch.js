@@ -4,7 +4,22 @@ export function dispatchTrace(contract,custom,guess){
     throw new RangeError('Choose a contract, formatter and prediction');
   const direct=custom?'Business':'Standard';
   const constrained=contract==='required'?direct:'Standard';
-  return {calls:[direct,constrained,constrained],matched:guess===constrained};
+  return {calls:[direct,constrained,constrained],expected:constrained,matched:guess===constrained};
+}
+
+export function dispatchFeedback(contract,custom,guess){
+  const trace=dispatchTrace(contract,custom,guess);
+  const reason=!custom
+    ? 'No concrete method exists, so the extension default supplies direct, generic and existential calls.'
+    : contract==='required'
+      ? 'label() is a protocol requirement. The conformance witness supplies the custom implementation to generic and existential callers.'
+      : 'label() exists only in the extension. A generic or existential caller knows Format, not the concrete Receipt member, so it uses the extension implementation.';
+  const nextExperiment=contract==='extension'&&custom
+    ? 'Add label() to the protocol requirements, rebuild, and compare all three call sites.'
+    : contract==='required'&&custom
+      ? 'Remove Receipt.label(), rebuild, and compare the default witness at all three call sites.'
+      : 'Add a custom Receipt.label(), then compare direct, generic and existential calls.';
+  return {...trace,reason,nextExperiment};
 }
 
 // Compile-time counterfactual after removing the shared extension default.
@@ -66,18 +81,21 @@ export function mountDispatch(host){
   const guesses=['Standard','Business'];
   host.querySelectorAll('.snapshot-actions button:not([data-break])').forEach((button,index)=>button.onclick=()=>{
     const custom=formatter.value==='own';
-    const result=dispatchTrace(contract.value,custom,guesses[index]);
-    const reason=!custom?'The struct has no label method of its own. The extension supplies all three results.':
-      contract.value==='required'?'Receipt supplies the implementation for the requirement. Both callers using Format reach it through the conformance.':
-      'Inside export, T guarantees only Format. With no label requirement, the call resolves to the extension. A direct Receipt call sees the struct method.';
+    const result=dispatchFeedback(contract.value,custom,guesses[index]);
     const feedback=document.createElement('p');
-    feedback.textContent=(result.matched?'Correct. ':'Reconsider. ')+reason;
+    feedback.textContent=(result.matched?'Correct. ':'Reconsider. ')+
+      'Expected export result: '+result.expected+'. '+result.reason;
     const rows=document.createElement('dl');
     ['Direct · Receipt().label()','Generic · export(Receipt())','Existential · (Receipt() as any Format).label()'].forEach((title,i)=>{
       const name=document.createElement('dt'),value=document.createElement('dd');
-      name.textContent=title;value.textContent=result.calls[i];rows.append(name,value);
+      name.textContent=title;
+      value.textContent=result.calls[i];
+      rows.append(name,value);
     });
-    output.replaceChildren(feedback,rows);review.hidden=false;
+    const experiment=document.createElement('p');
+    experiment.textContent='Next falsifiable experiment: '+result.nextExperiment;
+    output.replaceChildren(feedback,rows,experiment);
+    review.hidden=false;
     host.querySelectorAll('[data-break]').forEach(b=>b.disabled=false);
   });
   host.querySelectorAll('[data-break]').forEach(button=>button.onclick=()=>{

@@ -2,7 +2,7 @@ import {mountObservationTransfer} from '../content/observation-lab.js';
 // A one-shot queue owns the callback. The screen never owns that callback.
 export function receiptOutcome(capture, queued) {
   const aliveAfterDismissal = queued && capture === 'strong';
-  const callback = !queued ? 'none' : capture === 'none' ? 'independent' :
+  const callback = !queued ? 'none' : capture === 'none' ? 'independent' : capture === 'unowned' ? (queued ? 'trap' : 'none') :
     aliveAfterDismissal ? 'refresh' : 'skipped';
   return {aliveAfterDismissal, callback};
 }
@@ -16,6 +16,7 @@ export function mountOwnership(host) {
       <select id="arc-capture" name="capture">
         <option value="strong">Strong self capture</option>
         <option value="weak">Weak self capture</option>
+        <option value="unowned">Unowned self capture</option>
         <option value="none">No capture of self</option>
       </select></p>
       <p><label><input type="checkbox" name="queued" checked> Queue the callback before dismissal</label></p>
@@ -52,7 +53,8 @@ export function mountOwnership(host) {
       none: 'No callback was queued and nothing else owns the screen. It deinitializes at dismissal.',
       independent: 'The screen deinitializes at dismissal. The callback can log a copied receipt ID but cannot refresh the screen.',
       refresh: 'The queued callback keeps the screen alive and can refresh it after dismissal. The screen deinitializes when the queue releases the last owning callback.',
-      skipped: 'The screen deinitializes at dismissal. The callback still runs, but weak self is nil, so it skips the refresh.'
+      skipped: 'The screen deinitializes at dismissal. The callback still runs, but weak self is nil, so it skips the refresh.',
+      trap: 'The screen deinitializes at dismissal because unowned does not retain it. If the queued callback later reads self, the program traps: the lifetime assumption was false.'
     }[callback];
     result.textContent = (correct ? 'Correct. ' : 'Not quite. ') + detail;
     transfer.hidden=false;

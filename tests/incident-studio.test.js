@@ -5,7 +5,7 @@ import {selectedIncident,incidentDecision,incidentMarkup} from '../site/platform
 const data=JSON.parse(fs.readFileSync(new URL('../site/content/ios.json',import.meta.url)));
 test('legacy route and three stable case links resolve uniquely',()=>{
   assert.equal(selectedIncident(data.incidents,'#incidents'),data.incidents[0]);
-  assert.equal(new Set(data.incidents.map(i=>i.id)).size,3);
+  assert.equal(new Set(data.incidents.map(i=>i.id)).size,4);
   for(const incident of data.incidents)assert.equal(selectedIncident(data.incidents,'#incidents/'+incident.id),incident);
   assert.equal(selectedIncident(data.incidents,'#incidents/missing'),undefined);
 });

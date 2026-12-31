@@ -17,8 +17,16 @@
 - This review increment is outside the concluded 100-iteration sprint; no retroactive increase to the original 3/100 result. Proxy evidence: pilot presented an expanded mobile navigation and a continuous long lesson, with no resume, playground directory or interview directory. Implemented an original Swift-accented responsive shell, mobile curriculum collapse, four lesson segments, previous/next navigation, last-lesson resume, theme preference, playground and interview directories, preserving original curriculum and storage keys. Reference inspiration: https://learnsystem.design/ (indexed content, not direct visual inspection). No Swift lesson text or provisional rubric scores changed.
 - Actual Chromium inline DOM regression: 320/390/768/1440px passed layout, navigation/search, role, sections, replay, quiz, evidence fixture, resume, playground, interview, theme and incidents. Found/fixed mobile collapse and long-text overflow. HTTP navigation is blocked by environment policy; tests load exact local CSS/app with fetch/storage fixtures, not real origin persistence or network/module loading. Existing HTTP browser test updated for section navigation but not rerun successfully. Actual Node 22.16.0: all 9 test groups passed on reconstructed review-branch baseline with matching engine, curriculum, package and tests. Syntax checks passed. No native Xcode, full accessibility, real learner outcomes, or Vercel preview certification. Existing shared replay model remains; topic-specific labs and richer visualizations still needed. Review branch only.
 
+## 2026-12-31 — V4-160 (ARC unowned lifetime lab)
+- Added a conceptual unowned-capture path that distinguishes a temporary strong lifetime extension from a retain cycle, safe weak late delivery, and an unsafe unowned lifetime assumption.
+- Added wrong-path feedback, explicit lifetime prediction, and transfer to delegate invalidation and deterministic native ownership evidence.
 
-## 2026-12-30 — V4-129 (review branch)
-- Native copy-on-write transfer: added atomic batch replacement to ReceiptBuffer. Validate all indices and reject duplicates before storage detachment; empty batches are no-ops. This avoids partial writes and unnecessary detachment on invalid input.
-- Added three deterministic XCTest cases: invalid second index leaves earlier values and storage identity unchanged; duplicate index is rejected without detachment; valid batch detaches once while preserving the snapshot; empty batch is a no-op.
-- Focused Swift 6.2.1 Linux run: 10 ReceiptBufferTests passed, 0 failed in a minimal reconstructed package. The source and existing test baseline were fetched from main; this is not a full package run. Browser/accessibility, independent technical review, full suite, CI and deployment remain unverified.
+## 2026-12-31 — V4-165 (native copy-on-write indexed removal)
+- Added a bounds-checked `ReceiptBuffer.remove(at:)` exercise that validates before copy-on-write detachment, returns the removed value, and preserves shared snapshots.
+- Added deterministic tests for invalid indices, shared-storage detachment, and unique-storage identity preservation.
+
+
+## 2026-12-30 — V4-129 (merged candidate)
+- Native copy-on-write transfer: added atomic batch replacement to ReceiptBuffer. Validates all indices and rejects duplicates before storage detachment; empty batches are no-ops. Invalid batches preserve values and storage identity; valid batches detach once while preserving snapshots.
+- Added deterministic tests for invalid later indices, duplicate indices, valid snapshot-preserving replacement, and empty no-op.
+- Full CI and independent review remain required before delivery; no learner outcome or live deployment claim.
