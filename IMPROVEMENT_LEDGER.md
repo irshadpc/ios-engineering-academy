@@ -32,6 +32,7 @@
 - Published merge: 0f9388b199266ae520f7a5647e7d072ee44d2a96 (PR #95). Vercel production deployment for this exact SHA is READY (dpl_Gf2VRQxuAH4ucEg8B8Lzk8MLveWX). No learner outcome claims; independent learner evidence remains absent.
 
 
-## 2026-12-31 — V4-170 (protocol conformance break-test candidate)
-- Reconciled PR #94 against current main after the prior COW delivery. The protocol-dispatch break test now distinguishes a missing required witness (invalid conformance) from a valid dispatch outcome, with explicit wrong-prediction feedback and transfer documentation.
-- Candidate changes are being verified on the current main baseline; no learner outcome or deployment claim until full CI and exact-SHA checks pass.
+## 2026-12-31 — V4-170 (V4-127 delivered)
+- Learner-facing protocol-dispatch break test now distinguishes a missing required witness (invalid conformance) from a valid dispatch outcome, with explicit wrong-prediction feedback, a compiler-authority boundary, and transfer documentation.
+- Full GitHub Actions run 52991637524 passed: npm, Swift starter/reference suite, browser smoke/regression matrices, and macOS interoperability.
+- Published merge: 0b8fbda61b419a93a990566e2b76229d1025bd1d (PR #94). No learner outcome claims; independent learner evidence remains absent.
