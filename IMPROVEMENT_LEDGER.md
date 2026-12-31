@@ -57,3 +57,8 @@
 - Added one learner-facing incident to `site/content/ios.json`: an older asynchronous search response overwrites a newer query. Learners choose a deterministic completion-order experiment, distinguish response correctness from freshness, then transfer the fix to repeated identical query text with distinct request identities.
 - Includes wrong-path feedback, explicit evidence prompts (expected/observed, assumptions, request identity and completion order), a commit-boundary freshness rule, cancellation caveat, senior trade-off defense and a minimal-reproduction escalation step. No measured learning claim.
 - Content parsed as JSON after the write; fetched branch content contains the unique incident and four total incidents. Automated Node/browser/Swift suites and independent technical review have not run. CI and preview verification remain pending; not release-ready and not merged.
+
+## V4-158 CI repair — stale-search incident count
+- Updated the existing incident-studio assertions from three to four scenarios after adding the deterministic stale-search case.
+- Kept the stable existing case links and browser navigation checks unchanged.
+
