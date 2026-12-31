@@ -44,6 +44,14 @@ public struct ReceiptBuffer {
         storage.lines[index] = line
     }
 
+    /// Removes one element while preserving value semantics across shared snapshots.
+    @discardableResult
+    public mutating func remove(at index: Int) throws -> ReceiptLine {
+        guard storage.lines.indices.contains(index) else { throw ReceiptBufferError.indexOutOfBounds }
+        ensureUniqueStorage()
+        return storage.lines.remove(at: index)
+    }
+
     @discardableResult
     public mutating func removeLast() -> ReceiptLine? {
         guard !storage.lines.isEmpty else { return nil }
