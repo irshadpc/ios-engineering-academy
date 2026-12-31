@@ -130,3 +130,12 @@ test('associated-type exercise separates prediction from compiler evidence and t
   assert.ok(topic.exercise.includes('compile-time rejection'));
   assert.ok(topic.exercise.includes('change the writer'));
 });
+
+test('error-handling exercise requires typed recovery evidence and transfer',()=>{
+  const topic=topics.find(t=>t.id==='errors');
+  assert.ok(topic.exercise.includes('Before hints, predict'));
+  assert.ok(topic.exercise.includes('invalidField'));
+  assert.ok(topic.exercise.includes('try?'));
+  assert.ok(topic.exercise.includes('propagate'));
+  assert.ok(topic.exercise.includes('connectivity failures'));
+});
