@@ -25,3 +25,8 @@
 - Added a bounds-checked `ReceiptBuffer.remove(at:)` exercise that validates before copy-on-write detachment, returns the removed value, and preserves shared snapshots.
 - Added deterministic tests for invalid indices, shared-storage detachment, and unique-storage identity preservation.
 
+
+## 2026-12-30 — V4-129 (merged candidate)
+- Native copy-on-write transfer: added atomic batch replacement to ReceiptBuffer. Validates all indices and rejects duplicates before storage detachment; empty batches are no-ops. Invalid batches preserve values and storage identity; valid batches detach once while preserving snapshots.
+- Added deterministic tests for invalid later indices, duplicate indices, valid snapshot-preserving replacement, and empty no-op.
+- Full CI and independent review remain required before delivery; no learner outcome or live deployment claim.
