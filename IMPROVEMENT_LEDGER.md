@@ -37,6 +37,7 @@
 - Full GitHub Actions run 52991637524 passed: npm, Swift starter/reference suite, browser smoke/regression matrices, and macOS interoperability.
 - Published merge: 0b8fbda61b419a93a990566e2b76229d1025bd1d (PR #94). No learner outcome claims; independent learner evidence remains absent.
 
-## 2026-12-31 — V4-171 (V4-124 closure input validation delivered candidate)
-- Reconciled the closure/escaping-closure exercise against current main. Unsupported callback modes and non-boolean cancellation inputs now fail fast with a clear RangeError; valid live, snapshot, inline, cancellation, and one-shot semantics remain unchanged.
-- Added deterministic Node tests for all valid modes and malformed input paths. Full CI and exact-SHA deployment verification remain required before delivery.
+## 2026-12-31 — V4-171 (V4-124 delivered)
+- Learner-facing closure/escaping-closure exercise now rejects unsupported callback modes and non-boolean cancellation inputs with a clear RangeError; valid live, snapshot, inline, cancellation, and one-shot semantics remain unchanged.
+- Full GitHub Actions run 53000131399 passed: npm, Swift starter/reference suite, browser smoke/regression matrices, and macOS interoperability.
+- Published merge: 4ce5d0abfac1ffa3ed6fab20e6f222b374d18c30 (PR #92). No learner outcome claims; independent learner evidence remains absent.
