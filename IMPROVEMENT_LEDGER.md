@@ -21,3 +21,7 @@
 - Added a conceptual unowned-capture path that distinguishes a temporary strong lifetime extension from a retain cycle, safe weak late delivery, and an unsafe unowned lifetime assumption.
 - Added wrong-path feedback, explicit lifetime prediction, and transfer to delegate invalidation and deterministic native ownership evidence.
 
+## 2026-12-31 — V4-165 (native copy-on-write indexed removal)
+- Added a bounds-checked `ReceiptBuffer.remove(at:)` exercise that validates before copy-on-write detachment, returns the removed value, and preserves shared snapshots.
+- Added deterministic tests for invalid indices, shared-storage detachment, and unique-storage identity preservation.
+
