@@ -33,3 +33,14 @@
 - Evidence: PR #93's CI run 52596579665 passed npm, Swift and the broad browser suite, then failed at the *correct-answer* assertion because the same broad `.revision [role=status]` selector still matched both the revision status and nested dispatch-break live region.
 - Changed only that second assertion to select the first revision status, preserving the exact "Correct" assertion and both accessible live regions. No runtime or learner-facing behavior was altered.
 - Full validation is delegated to the repository's unchanged GitHub Actions gates after PR creation; no local browser execution is claimed. Keep the candidate unmerged until npm, Swift, browser, macOS interoperability, independent review and deployment gates are satisfied.
+
+## 2026-12-30 — V4-137 (review branch)
+- Main baseline: `1e2a57297883cf462990b8a201902006d35406ed`. Inspected open PRs #91–#102; this increment is isolated from the existing retry, stale-search, copy-on-write and protocol work.
+- Learner-visible native Swift improvement: `ApprovalBudget.approve` now rechecks cancellation and available budget after its async validator resumes, before committing the debit in the same actor turn. This addresses actor reentrancy: actor isolation does not preserve a pre-await invariant.
+- Added deterministic XCTest coverage for competing approvals with controlled completion order, cancellation after suspended validation, and validation rejection.
+- Swift 6.2.1 Linux minimal reconstructed package: 3 tests passed, 0 failures. Full repository suite, browser matrix, independent review, CI and Vercel exact-SHA deployment remain unverified. No learner outcome or production deployment claimed.
+
+## CI regression repair — PR #103
+- Reproduced the failing GitHub Actions step from run 52694867216: a broad `.revision [role=status]` locator matched both the protocol-dispatch feedback and an independent empty live region.
+- Narrowed the assertion to the status element containing the expected `Reconsider` feedback. This preserves the two live regions and tests the intended learner feedback rather than hiding or deleting accessible output.
+- Python syntax validation performed locally; full investigation browser suite and all CI gates must pass on the updated PR before merge. This repair is not counted as a separate scheduled V4 delivery until the authenticated scheduler occurrence and successful publication gates are established.
