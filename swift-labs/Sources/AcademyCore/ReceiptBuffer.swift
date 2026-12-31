@@ -51,7 +51,7 @@ public struct ReceiptBuffer {
         guard replacements.allSatisfy({ storage.lines.indices.contains($0.index) }) else {
             throw ReceiptBufferError.indexOutOfBounds
         }
-        let indices = replacements.map(\\.index)
+        let indices = replacements.map(\.index)
         guard Set(indices).count == indices.count else { throw ReceiptBufferError.duplicateIndex }
         ensureUniqueStorage()
         for replacement in replacements {
