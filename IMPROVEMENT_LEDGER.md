@@ -62,3 +62,8 @@
 - Updated the existing incident-studio assertions from three to four scenarios after adding the deterministic stale-search case.
 - Kept the stable existing case links and browser navigation checks unchanged.
 
+## 2026-12-30 — V4-132 (reconciled learner lab)
+- Added an explicitly conceptual value trace to the Sendable capture exercise, separating compiler diagnostic prediction from the post-edit reference/scalar value.
+- Regression coverage verifies mutable-reference capture observes ₹150, scalar snapshot capture remains ₹100, and unsupported selections are rejected.
+- This remains a simulation and does not claim native execution or learner outcome evidence.
+
