@@ -26,7 +26,8 @@
 - Added deterministic tests for invalid indices, shared-storage detachment, and unique-storage identity preservation.
 
 
-## 2026-12-30 — V4-129 (merged candidate)
-- Native copy-on-write transfer: added atomic batch replacement to ReceiptBuffer. Validates all indices and rejects duplicates before storage detachment; empty batches are no-ops. Invalid batches preserve values and storage identity; valid batches detach once while preserving snapshots.
-- Added deterministic tests for invalid later indices, duplicate indices, valid snapshot-preserving replacement, and empty no-op.
-- Full CI and independent review remain required before delivery; no learner outcome or live deployment claim.
+## 2026-12-31 — V4-166 (V4-129 delivered)
+- Learner-facing native copy-on-write exercise: ReceiptBuffer.replace(_) validates every index and rejects duplicate indices before detaching or mutating; empty batches are no-ops. Invalid batches preserve values and storage identity; valid batches detach once while preserving snapshots.
+- Deterministic tests cover invalid later indices, duplicate indices, valid snapshot-preserving replacement, and empty no-op. Full GitHub Actions run 52957811452 passed: npm, Swift starter/reference suite, browser smoke/regression matrices, and macOS interoperability.
+- Published merge: 0f9388b199266ae520f7a5647e7d072ee44d2a96 (PR #95). Vercel production deployment for this exact SHA is READY (dpl_Gf2VRQxuAH4ucEg8B8Lzk8MLveWX). No learner outcome claims; independent learner evidence remains absent.
+
