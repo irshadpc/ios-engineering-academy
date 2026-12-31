@@ -44,3 +44,10 @@
 - Reproduced the failing GitHub Actions step from run 52694867216: a broad `.revision [role=status]` locator matched both the protocol-dispatch feedback and an independent empty live region.
 - Narrowed the assertion to the status element containing the expected `Reconsider` feedback. This preserves the two live regions and tests the intended learner feedback rather than hiding or deleting accessible output.
 - Python syntax validation performed locally; full investigation browser suite and all CI gates must pass on the updated PR before merge. This repair is not counted as a separate scheduled V4 delivery until the authenticated scheduler occurrence and successful publication gates are established.
+
+## 2026-12-30 — V4-136 (review branch)
+- Main baseline: `1e2a57297883cf462990b8a201902006d35406ed`. Open PRs #91–#101 were inspected; this increment does not overlap the associated-type, protocol dispatch, COW, Sendable or stale-search changes.
+- Implemented the previously unfilled `RetryingBalanceTransport` lab: at most one retry for `URLError.timedOut` only; exact account ID is preserved; HTTP responses and non-timeout errors pass through; cancellation is checked before/after transport and after the injected wait; wait errors stop before a second request.
+- Added a problem-first V4 lesson with prediction, deterministic trace cases, independent transfer and explicit non-retry safety boundary. The exercise does not recommend retrying payment writes or layered retry clients.
+- Swift 6.2.1 Linux: minimal package harness using the exact changed source and existing test file passed all 9 `RetryingBalanceTransportTests` (0 failures), including pre-cancel, cancellation during first/second transport, cancellation during wait, 429/503, non-timeout errors, wait failure and timeout exhaustion.
+- Not run: full repository Swift suite, npm suite, browser viewport/theme/focus/deep-link matrix, native Xcode, independent 20-point/10-point review, GitHub CI or Vercel exact-SHA READY verification. No learner outcomes or production latency claims. Review branch only; do not mark release-ready.
