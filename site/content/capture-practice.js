@@ -1,5 +1,7 @@
 // Single-threaded conceptual model of ExportCallbackTests.
 export function exportReceipt(mode,cancel){
+  if(!['live','snapshot','inline'].includes(mode)||typeof cancel!=='boolean')
+    throw new RangeError('Choose a supported callback mode and a boolean cancellation state');
   let amount=100;
   const submitted=amount;
   const sent=[];
